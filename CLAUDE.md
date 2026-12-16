@@ -86,7 +86,8 @@ src/
                     layers.ts (overlay sources/layers), icons.ts (canvas marker images),
                     types.ts (props), map.css (themes MapLibre's controls)
     linear/         LinearTripView
-    wizard/         trip wizard steps
+    wizard/         ✓ StepRoutes, StepStops, StepWhen, StepPreview, parts (StepBar, stop rows, folded list)
+    trip/           ✓ TripSummary (routes · when · from → to)
   data/             ✓ realtimeTypes.ts (Worker JSON, shared with worker/), types.ts (static data format), loader.ts (memoised, hash
                     cache-busting), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta)
   hooks/            ✓ useRealtime (visibility-aware polling, backoff, mock clock), useNow
@@ -104,6 +105,8 @@ src/
                     alertCountsByRoute, nextByStop, routeCancellations, stopDay,
                     boardableHeadsigns, shortHeadsign)
     format.ts       ✓ formatClock/Eta (day-aware)/Delay/Age (via lib/time)
+    trip/           ✓ draft (URL encode/decode, checkDraft, pruneStops, connectingRoutes, autoTripName,
+                    draftToTrip), stopList (boardSections, alightItems, foldBetweenTimepoints); trip.test.ts
     search.ts       ✓ searchRoutes (number first, then name), searchStops (name words / sign number)
     geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine), project.ts
                     (point → distance along shape, loop-aware via a hint; pointAtDistance, bearingDeg)
@@ -120,8 +123,8 @@ src/
                     RouteDetail (/explore/route/:id), StopDetail (/explore/stop/:id);
                     DevRealtime (/dev/realtime check page, not in nav);
                     DevMap (/dev/map?route=5-NAN check page, not in nav);
-                    ✓ placeholders: Trips (list), TripNew;
-                    later TripDetail, wizard steps
+                    TripWizard (/trips/new, /trips/:id/edit; draft in the URL),
+                    Trips (interim list), TripDetail (interim summary + Edit; Phase 8 replaces)
   test/             ✓ sampleData.ts (sample feed in memory, local() helper),
                     sampleRealtime.ts (decoded sample .pb, SNAPSHOT_NOW)
   types.ts          ✓ all entity types: one source of truth
@@ -175,6 +178,8 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
   window), and `AppShell` handles top-on-new-screen / restore-on-Back. Keep
   per-screen UI state that should survive Back (search, direction tab) in the
   URL's search params.
+- **Wizard draft lives in the URL** (`lib/trip/draft.ts`), never in Dexie
+  until Save. Saved trips keep only the routes that connect board → alight.
 - **Never call Dexie directly from a component.** Go through `src/db/repo.ts`.
   Reactive reads use `useLiveQuery`. Bump the Dexie version and add a migration
   on any change to the stored shape.

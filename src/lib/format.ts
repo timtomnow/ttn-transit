@@ -11,6 +11,12 @@ export function formatClock(ms: number): string {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
+/** A wall-clock 'HH:MM' (24 h) as '8:15 am'. No date or time zone involved. */
+export function formatHhmm(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
@@ -22,11 +28,16 @@ export function formatEta(at: number, now: number): string {
   if (diff < 45_000) return 'Now';
   const min = Math.round(diff / 60_000);
   if (min < 60) return `${min} min`;
+  const day = formatDay(at, now);
+  return day === 'Today' ? formatClock(at) : `${day} ${formatClock(at)}`;
+}
+
+/** 'Today', 'Tomorrow', or a weekday ('Sat'), Nanaimo local date. */
+export function formatDay(at: number, now: number): string {
   const a = localParts(at);
   const n = localParts(now);
-  if (a.ymd === n.ymd) return formatClock(at);
-  const day = a.ymd === addDaysYmd(n.ymd, 1) ? 'Tomorrow' : WEEKDAYS[a.weekday];
-  return `${day} ${formatClock(at)}`;
+  if (a.ymd === n.ymd) return 'Today';
+  return a.ymd === addDaysYmd(n.ymd, 1) ? 'Tomorrow' : WEEKDAYS[a.weekday];
 }
 
 /** True when formatEta gave a countdown (so a clock time is worth showing too). */

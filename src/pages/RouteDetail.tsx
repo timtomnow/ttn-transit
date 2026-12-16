@@ -163,7 +163,7 @@ export function RouteDetail() {
         )}
       </div>
 
-      <Link to={`/trips/new?route=${encodeURIComponent(route.id)}`} className="btn-secondary w-full">
+      <Link to={`/trips/new?routes=${encodeURIComponent(route.id)}&step=stops`} className="btn-secondary w-full">
         <Plus size={16} /> Create trip on route {route.short}
       </Link>
 

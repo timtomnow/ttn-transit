@@ -10,7 +10,8 @@ import { Explore } from '@/pages/Explore';
 import { RouteDetail } from '@/pages/RouteDetail';
 import { StopDetail } from '@/pages/StopDetail';
 import { Trips } from '@/pages/Trips';
-import { TripNew } from '@/pages/TripNew';
+import { TripWizard } from '@/pages/TripWizard';
+import { TripDetail } from '@/pages/TripDetail';
 import { Settings } from '@/pages/Settings';
 import { About } from '@/pages/About';
 import { DevRealtime } from '@/pages/DevRealtime';
@@ -38,7 +39,9 @@ export function App() {
             <Route path="/explore/route/:routeId" element={<RouteDetail />} />
             <Route path="/explore/stop/:stopId" element={<StopDetail />} />
             <Route path="/trips" element={<Trips />} />
-            <Route path="/trips/new" element={<TripNew />} />
+            <Route path="/trips/new" element={<TripWizard />} />
+            <Route path="/trips/:id" element={<TripDetail />} />
+            <Route path="/trips/:id/edit" element={<TripWizard />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/about" element={<About />} />
             {/* Developer check page (Phase 4); not in the nav. */}

@@ -1,0 +1,183 @@
+// Create / edit trip wizard (Phase 7): /trips/new and /trips/:id/edit.
+// Routes → Stops → When → Preview. The draft lives in the URL, so a refresh or
+// the phone's Back button never loses progress (each step is a history entry).
+
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, ChevronLeft, ChevronRight, Save } from 'lucide-react';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { StepBar } from '@/components/wizard/parts';
+import { StepRoutes } from '@/components/wizard/StepRoutes';
+import { StepStops } from '@/components/wizard/StepStops';
+import { StepWhen } from '@/components/wizard/StepWhen';
+import { StepPreview } from '@/components/wizard/StepPreview';
+import { useRoutes, useSchedule, useStops } from '@/data/hooks';
+import { createSavedTrip, updateSavedTrip, useFavouriteRouteIds, useSavedTrip } from '@/db/repo';
+import { useNow } from '@/hooks/useRealtime';
+import {
+  autoTripName,
+  checkDraft,
+  draftFromParams,
+  draftFromTrip,
+  draftToParams,
+  draftToTrip,
+  pruneStops,
+  WIZARD_STEPS,
+  type TripDraft,
+  type WizardStep,
+} from '@/lib/trip';
+
+export function TripWizard() {
+  const { id } = useParams();
+  const editing = id !== undefined;
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const saved = useSavedTrip(id);
+  const [saving, setSaving] = useState(false);
+
+  const { data: routes } = useRoutes();
+  const { data: stops } = useStops();
+  const routeById = useMemo(() => new Map(routes?.map((r) => [r.id, r])), [routes]);
+  const stopById = useMemo(() => new Map(stops?.map((s) => [s.id, s])), [stops]);
+
+  // Editing: fill the URL from the saved trip once (unless a draft is already
+  // there, e.g. after a refresh). A name that is just the automatic one stays
+  // automatic, so it follows changes to routes or stops.
+  useEffect(() => {
+    if (!editing || !saved || params.has('routes') || !routes || !stops) return;
+    const d = draftFromTrip(saved);
+    const auto = autoTripName(d.routeIds, routeById, d.board ? stopById.get(d.board) : undefined, d.alight ? stopById.get(d.alight) : undefined);
+    setParams(draftToParams({ ...d, name: d.name === auto ? undefined : d.name }, 'preview'), { replace: true });
+  }, [editing, saved, params, setParams, routes, stops, routeById, stopById]);
+
+  const { draft, step } = draftFromParams(params);
+  const go = (d: TripDraft, s: WizardStep, replace = false) => setParams(draftToParams(d, s), { replace });
+  // Changes within a step replace the history entry; moving between steps adds one.
+  const update = (patch: Partial<TripDraft>) => go({ ...draft, ...patch }, step, true);
+
+  const favourites = useFavouriteRouteIds();
+  const { data: ctx } = useSchedule(draft.routeIds.length ? draft.routeIds : null);
+  const now = useNow(0, 30_000);
+
+  const files = useMemo(
+    () => (ctx ? draft.routeIds.map((r) => ctx.routes.get(r)).filter((f) => !!f) : []),
+    // routeIds as a string: the array is rebuilt from the URL every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ctx, draft.routeIds.join(',')],
+  );
+  const filesReady = files.length === draft.routeIds.length;
+  const check = checkDraft(draft, files);
+  const autoName = autoTripName(
+    check.connecting.length ? check.connecting : draft.routeIds,
+    routeById,
+    draft.board ? stopById.get(draft.board) : undefined,
+    draft.alight ? stopById.get(draft.alight) : undefined,
+  );
+
+  const done: Record<WizardStep, boolean> = {
+    routes: !check.routes.length,
+    stops: filesReady && !check.stops.length,
+    when: !check.when.length,
+    preview: false,
+  };
+  const index = WIZARD_STEPS.indexOf(step);
+  const canNext = done[step] && (step !== 'routes' || filesReady);
+
+  const next = () => {
+    if (step === 'routes') go(pruneStops(draft, files), 'stops');
+    else go(draft, WIZARD_STEPS[index + 1]);
+  };
+  // Back = the previous step (even if you arrived straight on a later one,
+  // e.g. from a route page); on the first step it cancels.
+  const back = () => (index > 0 ? go(draft, WIZARD_STEPS[index - 1]) : navigate(editing ? `/trips/${id}` : '/trips'));
+
+  const save = async () => {
+    if (!check.canSave || saving) return;
+    setSaving(true);
+    try {
+      const trip = draftToTrip(draft, check, autoName);
+      let tripId = id;
+      if (editing && id) await updateSavedTrip(id, trip);
+      else tripId = (await createSavedTrip({ ...trip, defaultView: 'map' })).id;
+      navigate(`/trips/${tripId}`, { replace: true });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (editing && saved === null) {
+    return <EmptyState icon={AlertTriangle} title="Trip not found" description="It may have been deleted." />;
+  }
+  if (!routes || !stops || (editing && !params.has('routes'))) {
+    return <p className="text-sm text-ink-500">Loading…</p>;
+  }
+
+  return (
+    <div>
+      <PageHeader title={editing ? 'Edit trip' : 'Create trip'} />
+      <StepBar step={step} done={done} onGo={(s) => go(s === 'routes' ? draft : pruneStops(draft, files), s)} />
+
+      {step === 'routes' && (
+        <StepRoutes
+          routes={routes}
+          selected={draft.routeIds}
+          favourites={favourites}
+          boardStop={draft.board ? stopById.get(draft.board) : undefined}
+          onToggle={(r) =>
+            update({ routeIds: draft.routeIds.includes(r) ? draft.routeIds.filter((x) => x !== r) : [...draft.routeIds, r] })
+          }
+        />
+      )}
+      {step === 'stops' &&
+        (filesReady ? (
+          <StepStops
+            files={files}
+            routeById={routeById}
+            stopById={stopById}
+            board={draft.board}
+            alight={draft.alight}
+            check={check}
+            onBoard={(b) => update({ board: b, alight: undefined })}
+            onAlight={(a) => update({ alight: a })}
+          />
+        ) : (
+          <p className="text-sm text-ink-500">Loading stops…</p>
+        ))}
+      {step === 'when' && <StepWhen draft={draft} problems={check.when} onChange={update} />}
+      {step === 'preview' && (
+        <StepPreview
+          draft={draft}
+          check={check}
+          ctx={ctx}
+          routeById={routeById}
+          stopById={stopById}
+          autoName={autoName}
+          now={now}
+          onName={(name) => update({ name })}
+        />
+      )}
+
+      {/* Back / Next, kept in reach above the phone's tab bar. */}
+      <div className="sticky bottom-[calc(72px+var(--safe-bottom))] z-20 -mx-4 mt-6 border-t border-ink-200 bg-ink-50/95 px-4 py-3 backdrop-blur dark:border-ink-800 dark:bg-ink-950/95 md:bottom-0 md:mx-0 md:rounded-2xl md:border">
+        <div className="flex items-center gap-2">
+          <button type="button" className="btn-secondary" onClick={back}>
+            <ChevronLeft size={16} /> {index > 0 ? 'Back' : 'Cancel'}
+          </button>
+          <span className="min-w-0 flex-1 truncate text-center text-xs text-ink-500">
+            {!done[step] && step !== 'preview' && (check[step as 'routes' | 'stops' | 'when'][0] ?? '')}
+          </span>
+          {step === 'preview' ? (
+            <button type="button" className="btn-primary" disabled={!check.canSave || saving} onClick={() => void save()}>
+              <Save size={16} /> {editing ? 'Save changes' : 'Save trip'}
+            </button>
+          ) : (
+            <button type="button" className="btn-primary" disabled={!canNext} onClick={next}>
+              Next <ChevronRight size={16} />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

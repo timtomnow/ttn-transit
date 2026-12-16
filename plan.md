@@ -25,7 +25,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 4 | Realtime client layer | ✅ |
 | 5 | Map foundation | ✅ |
 | 6 | Explore bus routes | ✅ |
-| 7 | Create-trip wizard (single leg, either/or routes) | ⬜ |
+| 7 | Create-trip wizard (single leg, either/or routes) | ✅ |
 | 8 | Saved trips + trip detail (map view) | ⬜ |
 | 9 | Linear view | ⬜ |
 | 10 | Login + cloud sync (Supabase), minimal account data | ⬜ |
@@ -756,7 +756,7 @@ stop and see live arrivals, and see the 30-NAN stop-closure alert (mock).
     stopping"
   - search, and dark mode
 
-### Phase 7 — Create-trip wizard ⬜
+### Phase 7 — Create-trip wizard ✅
 Single leg, either/or routes. Route: `/trips/new` and `/trips/:id/edit`.
 1. **Routes** — multi-select route chips; helper text "Pick more than one if any
    of them works for you". (Multi-*step* journeys are disabled with a "coming
@@ -772,6 +772,59 @@ Single leg, either/or routes. Route: `/trips/new` and `/trips/:id/edit`.
 
 **Done when:** you can create, edit and re-save "5 or 15" trips; invalid
 combinations (alight before board, no shared pattern) are impossible to save.
+
+**As built:**
+- **Pages:** `pages/TripWizard.tsx` (new + edit), with steps in
+  `components/wizard/` (`StepRoutes`, `StepStops`, `StepWhen`, `StepPreview`,
+  plus `parts`: step bar, stop rows, folded lists).
+- **Draft in the URL:** `?step=&routes=&board=&alight=&when=&time=&days=&name=`
+  (`lib/trip/draft.ts`).
+  - A refresh keeps everything.
+  - Each step is a history entry; edits within a step replace it.
+  - The wizard's Back goes to the previous step.
+  - The step bar jumps to any step whose earlier steps are complete.
+- **Shortcuts from Phase 6:** "Create trip on this route" opens
+  `?routes=<id>&step=stops`. "Create trip from this stop" opens
+  `?board=<id>`, lists that stop's routes first, then goes straight to "Where
+  do you get off?".
+- **Routes:** checkbox rows (the stop's routes / Favourites / All), with a
+  "transfers coming later" note.
+- **Stops:**
+  - Get on: one section per selected route + direction, badged with every
+    selected route at each stop (`boardSections`). A route's last stop is
+    left out (you can't board there).
+  - Get off: only stops reachable from the get-on stop, nearest first, with
+    ride time and the routes that make the ride (`alightItems`). Wrong-way or
+    unreachable stops can't be picked.
+  - Timed stops are shown; untimed ones fold into "N more stops"
+    (`foldBetweenTimepoints`).
+  - There's also search and a tappable map (`TransitMap`, which in the
+    get-off phase shows only reachable stops).
+- **Invalid trips can't be saved** (`checkDraft`, tested): missing
+  route/stops/time/days, same stop twice, or no selected route going from
+  board to alight. **Selected routes that don't connect the stops are
+  dropped on save**, with a note ("Route 15 doesn't go between these stops").
+  Changing routes keeps the chosen stops only while they still work
+  (`pruneStops`).
+- **When:** Now / At a set time (native time picker; day chips Mon–Sun with
+  Weekdays / Weekends / Every day shortcuts; default Mon–Fri 08:00).
+- **Preview:**
+  - An editable name. Blank uses the automatic name (`autoTripName`, e.g.
+    "5/15 · Sarum Rise Way → Black Diamond Dr"; `shortStopName` drops "Bay X
+    at … Exch" and keeps the cross street of "Road at Cross St").
+  - When editing, a name equal to the automatic one stays automatic, so it
+    follows route/stop changes. A typed name is kept.
+  - A summary, plus the next 3 scheduled buses from now or from the set time
+    (`tripOptions` + `departureAnchor`).
+- **Saving:** `createSavedTrip` / `updateSavedTrip` store only route_id /
+  stop_id, then go to `/trips/:id`.
+- **Interim screens until Phase 8:** `/trips` lists trips (name + summary)
+  and `/trips/:id` shows the summary with Edit (`components/trip/TripSummary`).
+- **Small fixes:** `.btn-primary` no longer looks enabled while hovered when
+  disabled. `formatHhmm` / `formatDay` were added to `lib/format`.
+- **Verified at 390×844:** created a 5-or-15 trip (refresh mid-wizard kept
+  it), saved, edited (dropped route 15, switched to Now), re-saved, renamed;
+  tested both shortcuts.
 
 ### Phase 8 — Saved trips + trip detail (map view) ⬜
 - **List** (`/trips`): cards with name, routes, next departure (live if
