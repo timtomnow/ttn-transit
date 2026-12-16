@@ -83,17 +83,21 @@ src/
   db/               ✓ schema.ts (Dexie `ttn-transit`, v1: savedTrips, settings), repo.ts (CRUD + live hooks,
                     soft delete + restore), repo.test.ts (fake-indexeddb)
   lib/
-    schedule/       pure schedule engine: service days, departures, tripOptions
+    schedule/       ✓ pure engine over makeContext(routeFiles, services): departuresAt,
+                    tripOptions(+Around), routeStopLists, stopsServedBy, alightOptions,
+                    departureAnchor, feedWindowStatus. schedule.test.ts uses the sample feed
     realtime/       client, polling hook, merge, vehicle projection, alert filter
     geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine); later projection
     color.ts        ✓ WCAG contrast, readableTextColor for route chips
-    time.ts         ✓ TRANSIT_TZ, formatYmd; Phase 2 adds service-day maths
+    time.ts         ✓ Intl-based tz maths: localParts, localToMs (DST gap/overlap),
+                    serviceDayStartMs (GTFS noon−12h), gtfsTimeToMs, YMD helpers
     id.ts           ✓ newId()
     accent.ts       ✓ accent presets + applyAccent() (mirrored in index.html bootstrap)
   pages/            ✓ Welcome, Home, Settings (theme/accent/poll interval), About (attribution
                     + schedule-data coverage), Explore (route list from data);
                     ✓ placeholders: Trips (list), TripNew;
                     later RouteDetail/StopDetail, TripDetail, wizard steps
+  test/             ✓ sampleData.ts: builds the sample feed in memory for tests (pst() helper)
   types.ts          ✓ all entity types: one source of truth
 sample-files/       BC Transit snapshot from 2026-12-16, the fixture set for dev + tests
 docs/               data-sources.md (GTFS primer, feed URLs, terms)
@@ -131,6 +135,9 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
 - **Attribution:** keep "Transit data provided by BC Transit" plus the map
   attributions visible (About screen and map corner). Never use BC Transit's
   name or logo as branding.
+- **TypeScript projects:** `tsconfig.app.json` (app, no Node types; excludes
+  tests and `src/test/`), `tsconfig.test.json` (tests + Node types; tests can
+  import `scripts/`), `tsconfig.node.json` (configs + `scripts/`).
 - **Tests** run against `sample-files/` (static) and `sample-files/GTFS/*.pb`
   (realtime). Don't hit the network in unit tests.
 - **Privacy / data minimisation (plan.md §5.4).**

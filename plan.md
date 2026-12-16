@@ -20,7 +20,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 |---|---|---|
 | 0 | Scaffold & infrastructure | ✅ |
 | 1 | GTFS static pipeline (build-time) | ✅ |
-| 2 | Schedule engine (pure, tested) | ⬜ |
+| 2 | Schedule engine (pure, tested) | ✅ |
 | 3 | Realtime proxy — Cloudflare Worker | ⬜ |
 | 4 | Realtime client layer | ⬜ |
 | 5 | Map foundation | ⬜ |
@@ -433,7 +433,7 @@ working nav; PWA installs from `npm run preview`.
 **Done when:** `npm run gtfs:sample` produces data; tests pass; a dev page lists
 routes with colours from the generated data; total data size reported.
 
-### Phase 2 — Schedule engine ⬜
+### Phase 2 — Schedule engine ✅
 Pure functions in `src/lib/schedule/`, fully unit-tested, no React:
 - **Service day** resolution in `America/Vancouver` (DST-safe; a 24:30 trip on
   service day D is 00:30 on D+1). Uses `Intl` — no timezone library.
@@ -448,6 +448,30 @@ Pure functions in `src/lib/schedule/`, fully unit-tested, no React:
 
 **Done when:** tests cover 5-or-15 either/or, a late-night >24h trip, a DST
 boundary date, and a stop served in both directions.
+
+**As built:**
+- **Context.** `src/lib/schedule/` works over a `ScheduleContext` (loaded route
+  files + a service-day index) built with `makeContext()`. Callers load data.
+  The engine never fetches.
+- **Service days.** Service-day starts follow the GTFS "noon minus 12h" rule,
+  so DST days are correct. Every query scans from *yesterday's* service day,
+  so trips past midnight show up.
+- **Loop routes.** 14 patterns start and end at the same stop. A stop can
+  appear twice in a pattern, and board/alight picks the shortest valid ride.
+  You can't board at a trip's last stop.
+- **`tripOptions` / `tripOptionsAround`** return a `TripOption` per trip, with
+  board/alight times, ride length, and the `tripId` / `serviceDay` /
+  `startSec` that realtime matching needs. A `'between'` choice adds a
+  boarding window.
+- **Wizard helpers:**
+  - `routeStopLists` merges patterns per direction (short-turn stops marked
+    `partial`).
+  - `stopsServedBy` gives route badges per stop.
+  - `alightOptions` lists reachable stops, nearest first.
+- **`departureAnchor`** handles fixed-time trips: the next matching weekday,
+  with a 30-minute grace period today.
+- **`feedWindowStatus`** reports the feed as ok / expiring (≤ 3 days left) /
+  expired / not-started.
 
 ### Phase 3 — Realtime proxy (Cloudflare Worker) ⬜
 - `worker/` package: `wrangler.toml` (name `ttn-transit-rt`), `src/index.ts`.
