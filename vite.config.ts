@@ -1,0 +1,88 @@
+import { defineConfig, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Served at https://<user>.github.io/ttn-transit/ on GitHub Pages. The app is
+// branded "Nansit", but the repo and base path stay `ttn-transit` (plan.md §8 #7).
+// Vite uses this as the base for asset URLs and as `import.meta.env.BASE_URL`,
+// which the router reads (main.tsx) to prefix all routes.
+const BASE = '/ttn-transit/';
+
+// GitHub Pages has no server-side rewrite, so a cold load of a client-side
+// route (e.g. /ttn-transit/trips, or a hard refresh) returns 404 before the
+// service worker exists. Pages serves 404.html for unknown paths, so we copy
+// the built index.html to 404.html: the SPA then boots and the router takes over.
+function spaPagesFallback(): Plugin {
+  return {
+    name: 'spa-pages-404-fallback',
+    apply: 'build',
+    closeBundle() {
+      const index = path.resolve(__dirname, 'dist/index.html');
+      const fallback = path.resolve(__dirname, 'dist/404.html');
+      if (fs.existsSync(index)) fs.copyFileSync(index, fallback);
+    },
+  };
+}
+
+const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')) as {
+  version: string;
+};
+
+export default defineConfig({
+  base: BASE,
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
+  plugins: [
+    react(),
+    VitePWA({
+      // `prompt`, not `autoUpdate`: a new deploy is surfaced in-app (see
+      // PwaUpdater) with a Refresh button instead of silently waiting.
+      registerType: 'prompt',
+      includeAssets: ['favicon.svg', 'icon.svg', 'icon-maskable.svg'],
+      manifest: {
+        name: 'Nansit',
+        short_name: 'Nansit',
+        description:
+          'Nanaimo buses: explore routes with live bus positions and save trips to see when your next bus is coming.',
+        theme_color: '#0d9488',
+        background_color: '#fafafa',
+        display: 'standalone',
+        orientation: 'portrait',
+        start_url: BASE,
+        scope: BASE,
+        // Placeholder SVG icons made from the bold "Nansit" wordmark. PNG sizes
+        // (and apple-touch-icon) land in Phase 11.
+        icons: [
+          { src: `${BASE}icon.svg`, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          {
+            src: `${BASE}icon-maskable.svg`,
+            sizes: 'any',
+            type: 'image/svg+xml',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+        // Generated GTFS data (Phase 1) changes nightly. It is runtime-cached,
+        // not precached, so a data refresh doesn't trigger an app-update prompt.
+        globIgnores: ['data/**'],
+      },
+    }),
+    spaPagesFallback(),
+  ],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, 'src'),
+    },
+  },
+  server: {
+    port: 5175,
+  },
+  preview: {
+    port: 5175,
+  },
+});

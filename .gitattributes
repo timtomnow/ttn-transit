@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Keep downloaded GTFS fixtures byte-identical (BOMs, CRLF, binary .pb/.shp)
+sample-files/** -text

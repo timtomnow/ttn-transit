@@ -1,0 +1,147 @@
+# CLAUDE.md
+
+Notes for future Claude (or human) sessions working on this project.
+
+## What this is
+**Nansit** (repo and base path `ttn-transit`) is a free, personal-use PWA for Nanaimo (Regional District of
+Nanaimo) buses. It lets you explore routes with live bus positions, save trips
+through a wizard (with "5 *or* 15" either/or routes), and see the next bus to your
+stop in a map view or a linear view. It is a sibling of **ttn-chords** and
+**ttn-list** and uses the same stack, conventions and deploy pipeline.
+
+- **[plan.md](plan.md)** holds the product spec, the architecture, the phased
+  build plan with a status table, and the open questions. **Read it first.**
+  Work the phases in order.
+- **[docs/data-sources.md](docs/data-sources.md)** is a GTFS primer and lists the
+  live feed URLs, BC Transit's terms of use, and the quirks of the data. Read it
+  before touching anything data-related.
+
+## Session rules that matter
+- **Claude makes no git commits and no pushes on this project**, and never
+  deploys anything (no `wrangler deploy`, no Supabase migrations against a remote
+  project). When a task or phase is done, end with a proposed **commit title** in
+  imperative mood (≤ 72 chars) and a **commit description** (what changed and why,
+  plus anything the user must do by hand) for the user to review and commit.
+- **One phase at a time.** When a phase is done:
+  1. Mark it ✅ in plan.md's status table and phase heading.
+  2. Update this file's code map and conventions if they changed.
+  3. Run `npm run check`.
+  4. Give the proposed commit message.
+- The plan.md §8 decisions are settled. If something new comes up that blocks
+  the work, ask.
+- **No new top-level dependencies** without adding them to plan.md §4 with a
+  reason.
+
+## Quick start (from Phase 0 onwards)
+```bash
+nvm use                # Node 20
+npm install
+npm run gtfs:sample    # (Phase 1) build public/data/ from sample-files/
+npm run worker:dev     # (Phase 3) realtime proxy on :8787 (MOCK=1 for fixtures)
+npm run dev            # http://localhost:5175/ttn-transit/
+npm run preview        # serve the production build on :5175 (test PWA install)
+npm run check          # lint + typecheck + test + build
+```
+
+## Stack
+- **Vite + React 18 + TypeScript (strict)**, **Tailwind 3** (`darkMode: 'class'`,
+  accent via CSS variables, mirroring ttn-chords), **react-router v6**
+  (`basename = import.meta.env.BASE_URL`, `base: '/ttn-transit/'`).
+- **Dexie** (IndexedDB) for all user data. Guest mode stores data only on the
+  device.
+- **vite-plugin-pwa** with `registerType: 'prompt'`, `PwaUpdater`, and a
+  `404.html` SPA fallback. Copy these from ttn-chords.
+- **MapLibre GL + OpenFreeMap** tiles (free, no key).
+- **Cloudflare Worker** (`worker/`) is the realtime proxy. It decodes protobuf to
+  JSON and caches at the edge for about 15 s.
+- **Supabase** (Phase 10 only) handles auth and syncs saved trips and settings.
+  It never stores schedule data.
+- **GitHub Actions** builds the static GTFS data and deploys to Pages, on every
+  push and nightly.
+
+## Code map (✓ = exists; the rest is planned. Keep this up to date as phases land.)
+```
+scripts/gtfs/       build.ts: GTFS zip/folder → public/data/*.json (Phase 1)
+worker/             Cloudflare Worker realtime proxy + fixtures + tests (Phase 3)
+supabase/           migrations/ (Phase 10: accounts/sync; 10B: usage_daily + admin RPCs; 13: on-time)
+src/
+  app/              ✓ App (routes), theme provider, RequireMode (→ /welcome until guest/login chosen)
+  components/
+    layout/         ✓ AppShell, Sidebar (md+), BottomNav (phone), nav (shared list),
+                    ✓ Logo: the ONLY place the logo is drawn (bold text wordmark for now)
+    PwaUpdater.tsx  ✓ "new version → Refresh" pill
+    ui/             ✓ PageHeader, EmptyState; later RouteChip, LiveBadge, DataAge, AlertBanner, ArrivalRow
+    map/            TransitMap (lazy-loaded MapLibre)
+    linear/         LinearTripView
+    wizard/         trip wizard steps
+  data/             loader.ts: typed fetch + cache of public/data JSON
+  db/               ✓ schema.ts (Dexie `ttn-transit`, v1: savedTrips, settings), repo.ts (CRUD + live hooks,
+                    soft delete + restore), repo.test.ts (fake-indexeddb)
+  lib/
+    schedule/       pure schedule engine: service days, departures, tripOptions
+    realtime/       client, polling hook, merge, vehicle projection, alert filter
+    geo/            polyline decode, projection onto shape, distance
+    time.ts         America/Vancouver helpers, GTFS >24h times
+    id.ts           ✓ newId()
+    accent.ts       ✓ accent presets + applyAccent() (mirrored in index.html bootstrap)
+  pages/            ✓ Welcome, Home, Settings (theme/accent/poll interval), About (attribution),
+                    ✓ placeholders: Explore, Trips (list), TripNew;
+                    later RouteDetail/StopDetail, TripDetail, wizard steps
+  types.ts          ✓ all entity types: one source of truth
+sample-files/       BC Transit snapshot from 2026-12-16, the fixture set for dev + tests
+docs/               data-sources.md (GTFS primer, feed URLs, terms)
+```
+
+## Conventions
+- **User data stores only stable ids: `route_id` and `stop_id`.** Never persist
+  `trip_id`, `shape_id`, `service_id` or pattern ids, because they change
+  whenever BC Transit regenerates the feed (several times a day).
+- **All schedule and realtime maths lives in `src/lib/`** as pure, unit-tested
+  functions. Components never parse GTFS or compute times.
+- **Time:** inside the code, schedule times are seconds since service-day
+  midnight. They can exceed 86 400, because GTFS allows `24:05:00`. The timezone
+  is always `America/Vancouver`, handled through `Intl` with no tz library.
+  Convert to `Date` or display strings only at the view layer. Stored timestamps
+  are unix-ms numbers.
+- **Always label a time as Live or Scheduled.** Show the data's age. When the
+  data is stale or offline, fall back to scheduled times visibly; never fail
+  silently.
+- **Realtime matching:** match on `tripId` first, then fall back to
+  `routeId + startDate + startTime`. Anything left unmatched still shows on the
+  map as "live bus, trip unknown".
+- **Never call Dexie directly from a component.** Go through `src/db/repo.ts`.
+  Reactive reads use `useLiveQuery`. Bump the Dexie version and add a migration
+  on any change to the stored shape.
+- **IDs** come from `crypto.randomUUID()` via `newId()`.
+- **Tailwind classes only.** Use `style={{}}` only for genuinely dynamic values
+  such as route colours and vehicle positions. **One responsive layout,
+  mobile-first.**
+- **Polling** happens only while the document is visible. Back off on errors.
+- **Branding:** the user-facing name is **Nansit** everywhere (manifest,
+  `<title>`, headers). Paths, package names, the Worker (`ttn-transit-rt`) and the
+  Dexie DB stay `ttn-transit`. The logo comes only from `Logo.tsx` (a bold text
+  wordmark for now). There is no ttn-backup integration.
+- **Attribution:** keep "Transit data provided by BC Transit" plus the map
+  attributions visible (About screen and map corner). Never use BC Transit's
+  name or logo as branding.
+- **Tests** run against `sample-files/` (static) and `sample-files/GTFS/*.pb`
+  (realtime). Don't hit the network in unit tests.
+- **Privacy / data minimisation (plan.md §5.4).**
+  - Collect as little as possible: accounts hold an email only.
+  - Analytics are **allow-listed anonymous counters**, with no user, device or
+    install IDs, no IPs, no location and no stop IDs.
+  - The admin sees aggregates only, never another user's trips.
+  - Never add a field, event, log line or third-party SDK that could identify
+    a person or device. Any new event or stored field needs a line in plan.md
+    §5.4 with a reason.
+- **Secrets:** only `VITE_*` public values go in the frontend env. The Worker has
+  no secrets. Never commit `.env.local` or `.dev.vars`.
+
+## Data refresh model
+- The static feed covers a **rolling ~3-week window**. CI rebuilds `public/data/`
+  from the live zip nightly and on every push. Locally, use `gtfs:sample` for a
+  deterministic build or `gtfs:live` for fresh data.
+- `public/data/` is git-ignored and generated. The service worker runtime-caches
+  it rather than precaching it, so a nightly data change doesn't trigger an "app
+  update" prompt.
+- The app warns when "today" is within 3 days of `meta.feedEnd`.

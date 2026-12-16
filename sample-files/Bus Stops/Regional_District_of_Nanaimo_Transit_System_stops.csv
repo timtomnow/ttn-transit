@@ -1,0 +1,864 @@
+stopid,stopname,stopsite,latitude,longitude,syscode,system,muni
+110108,Albert at Milton (NB),NB_Albert_NS_Milton,49.1600634643269,-123.940935069902,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110517,Woodgrove Centre Exchange Bay A,Woodgrove_Centre_Exchange_Bay_A,49.2370155434609,-124.053345268678,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109926,Woodgrove Centre Exchange Bay B,Woodgrove_Centre_Exchange_Bay_B,49.2368614513752,-124.053085176549,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104860,Woodgrove Centre Exchange Bay D,Woodgrove_Centre_Exchange_Bay_D,49.2366201712168,-124.052712250455,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110518,Woodgrove Centre Exchange Bay C,Woodgrove_Centre_Exchange_Bay_C,49.2367503393105,-124.052907412405,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109925,Woodgrove Centre Exchange Bay E,Woodgrove_Centre_Exchange_Bay_E,49.2363760071072,-124.052629940508,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104859,Front St at Gabriola Ferry Term (EB),EB_Front St_FS_Gabriola Ferry Term,49.1653144614335,-123.931703622407,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104999,Albert at Milton (SB),SB_Albert_FS_Milton,49.159878372282,-123.941278016581,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104980,Norwell at 105th St (EB),EB_Norwell_FS_105th St,49.2086479945067,-124.010562495972,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104117,Royal Dornoch at Gallery Close (WB),WB_MacPhee_FS_Hooker Rd,49.1394109279956,-123.867867159298,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104114,Eaglecrest at Harlequin Rd (SB),,49.1344845461355,-123.870068307132,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104126,Duke Point Hwy at Maughan Rd (NB),NB_Duke Point Hwy_FS_Maughan Rd,49.1260268487465,-123.863295031946,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+904002,Nanaimo Transit Yard departure gate,Nanaimo Transit Yard departure gate,49.2354399957646,-124.040196,NAN,Regional District of Nanaimo Transit System,Nanaimo
+904001,Nanaimo Transit Yard arrival gate,Nanaimo Transit Yard arrival gate,49.2356799957646,-124.042513,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104975,Boxwood Rd at Northfield Rd (SB),SB_Boxwood_FS_Northfield,49.1904633621677,-123.996734220533,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104974,Boxwood Rd at Northfield Rd (NB),NB_Boxwood_NS_Northfield,49.1914215904241,-123.996487513755,NAN,Regional District of Nanaimo Transit System,Nanaimo
+904000,Nanaimo Transit System,,49.235236750022,-124.041459740805,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104077,Pintail Dr at Johnstone (WB),WB_Pintail Dr_AT_Johnstone,49.3521899575755,-124.379219764943,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104174,Emerald Dr AT Uplands Dr (WB),WB_Emerald Dt_FS_Uplands Dr,49.2135067941706,-123.999626480798,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104159,Island Hwy at Rath Rd (WB),WB_Island Hwy_AT_Rath Rd,49.3143695787071,-124.275816477842,NAN,Regional District of Nanaimo Transit System,Parksville
+104160,Island Hwy E farside Huntley (EB),EB_Island Hwy_E_FS_Huntley,49.3071193019216,-124.264289540771,NAN,Regional District of Nanaimo Transit System,Parksville
+104162,River Rd FS Fisheries Rd (WB),WB_River Rd_FS_Fisheries Rd,49.3967453167728,-124.612996861546,NAN,Regional District of Nanaimo Transit System,Qualicum
+104169,Island Hwy E at Morello Rd (SB),SB_Island Hwy_E_FS_Morello Rd,49.263406820316,-124.203429461153,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+104073,Dalmation at Karls Way (EB),EB_Dalmation_FS Karls Way,49.3497275661672,-124.372372504848,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104075,Island Hwy W at Columbia Dr (NB),NB_Island Hwy_W_FS_Columbia Dr,49.3494290547266,-124.368932018726,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104069,Columbia acr Sharon Plc (NB),NB_Columbia_ACR_Sharon Plc,49.3494488645166,-124.367457297907,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104070,Columbia at Viking Way (NB),NB_Columbia_FS_Viking Way,49.3526336334006,-124.367606202107,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104071,Columbia at Admiral Tyron Blvd (NB),NB_Columbia_NS_Admiral Tyron Blvd,49.3532228135067,-124.367623435122,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104996,Wakesiah at Fourth (NB),NB_Wakesiah_FS_Fourth,49.1594443862352,-123.961062858722,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104175,Sunrise at Island Hwy W (WB),WB_Sunrise_FS_Island Hwy_W,49.3491792612889,-124.368630068496,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104988,Meredith at Tulsa (EB),EB_Meredith_FS_Tulsa,49.1883360889951,-123.990136581377,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104158,Berwick Rd at Garden Rd E (SB),SB_Berwick Rd_FS_Garden Rd_E,49.3420869735499,-124.43908507445,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104161,Island Hwy NS Fisheries Rd (WB),WB_Island Hwy_NS_Fisheries Rd,49.3964351043549,-124.610205387958,NAN,Regional District of Nanaimo Transit System,Qualicum
+104163,Island Hwy ACR Lions Way (WB),WB_Island Hwy_ACR_Lions Way,49.4043653573968,-124.631181976028,NAN,Regional District of Nanaimo Transit System,Nanaimo H
+104164,Island Hwy ACR Magnolia Court (WB),WB_Island Hwy_ACR_Magnolia Court,49.4348174915041,-124.674180542789,NAN,Regional District of Nanaimo Transit System,Nanaimo H
+104165,Island Hwy NS Fisheries Rd (EB),EB_Island Hwy_NS_Fisheries Rd,49.3969709463471,-124.611308218836,NAN,Regional District of Nanaimo Transit System,Qualicum
+104171,Berwick Rd AT 885 Block (SB),SB_Berwick Rd_AT_885 Block,49.3402718940775,-124.439129364575,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104993,Wakesiah at Foster (NB),NB_Wakesiah_NS_Foster,49.160678736225,-123.961095438206,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104992,Comox at Cliffe (EB),EB_Comox_FS_Cliffe,49.1701652767103,-123.939203835729,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104998,Metral at Dunbar (SB),SB_Metral_FS_Dunbar,49.226277711057,-124.043192741216,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104976,Lantzville Rd at Snaw-Naw-As Rd (EB),EB_Lantzville Rd_AT_Snaw-Naw-As Rd,49.2525657562932,-124.121945910031,NAN,Regional District of Nanaimo Transit System,Nanoose
+104987,Meredith Rd at Boxwood (EB),EB_Meredith Rd_FS_Boxwood,49.1883394545544,-123.995792753828,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104981,Lantzville Rd at 7900 Blk (EB),EB_Lantzville Rd_AT_7900 Blk,49.2528931907312,-124.1158039378,NAN,Regional District of Nanaimo Transit System,Nanoose
+104982,Lantzville Rd at Benwaldun Rd (EB),EB_Lantzville Rd_AT_Benwaldun Rd,49.2542544625283,-124.109609572055,NAN,Regional District of Nanaimo Transit System,Lantzville
+104986,Meredith at Boxwood (WB),WB_Meredith_NS_Boxwood,49.1884007077049,-123.995873085485,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104989,Meredith Rd at Tulsa (WB),WB_Meredith Rd_NS_Tulsa,49.188404746372,-123.989928542987,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104167,Alberni Hwy at Oceanside Health Centre (EB),EB_Alberni Hwy_AT_Oceanside_Health_Centre,49.3103220984642,-124.324073708627,NAN,Regional District of Nanaimo Transit System,Parksville
+104120,Hwy 19A at Milner Gardens (WB),WB_Hwy 19A_AT_Milner Gardens,49.3536378638139,-124.415078225592,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104141,Island Hwy W at 2711 Blk (WB),WB_Island Hwy W_AT_2711,49.3557762581841,-124.441162708366,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104995,Wakesiah FS Foster (NB),NB_Wakesiah_FS_Foster,49.1610367220817,-123.961085123587,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104122,Hwy 19A at Hall Rd (WB),WB_Hwy 19A_FS_Hall Rd,49.3563890475837,-124.425136678894,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104072,Admiral Tyron at Dalmation (WB),WB_Admiral Tyron_NS_Dalmaton Dr,49.3529294251931,-124.373808087533,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104188,Tenth at 479 Blk (EB),EB_Tenth_AT_479 Blk,49.1360177432466,-123.947434842399,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104190,Tenth at Douglas (EB),EB_Tenth_NS_Douglas,49.1360331142302,-123.938153352477,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104125,Dogwood at Qualicum Rd (EB),EB_Dogwood_NS_Qualicum Rd,49.3530908888259,-124.421172356777,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104139,Crescent Rd W at Beach (EB),EB_Crescent Rd W_NS_Beach,49.3524905944399,-124.448610956434,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104140,Crescent Rd W at Memorial (EB),EB_Crescent Rd W_NS_Memorial,49.3524614645514,-124.443766026341,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104151,Mill Rd at Arbutus (EB),EB_Mill Rd_FS_Arbutus,49.3496243105877,-124.463152881597,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104152,Mill Rd at Alder St (EB),EB_Mill Rd_FS_Alder St,49.3496060915347,-124.457868298851,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104022,Fern at Primrose  (EB),EB_Fern_NS_Primrose,49.3461193986427,-124.444640436774,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104024,Fern at Berwick Rd S (EB),EB_Fern_NS Berwick Rd S,49.3460537432802,-124.439477420248,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104028,Rupert Rd E at Berwick (EB),EB_Rupert Rd E_FS_Berwick,49.3392521384128,-124.438686671966,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104029,Rupert Rd E at Qualicum (EB),EB_Rupert Rd E_FS_Qualicum,49.3392569183787,-124.420296950417,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104060,Rupert Rd E at Hollywood Rd (EB),EB_Rupert Rd E_FS_Hollywood,49.3392949536872,-124.409715778222,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104061,Rupert Rd E at Bluebird Plc (EB),EB_Rupert Rd E_FS_Bluebird Plc,49.3393032510814,-124.405541225081,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104065,Ormonde Rd at Devon (EB),EB_Ormonde_FS_Devon,49.3435622664568,-124.391493774738,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104983,Northfield at Bowen (EB),EB_Northfield_FS_Bowen,49.1919623860914,-123.991373846438,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104066,Ormonde at Yambury (EB),EB_Ormonde_NS_Yambury Rd,49.3429408856668,-124.388063212884,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104186,Bruce at Mulberry (SB),SB_Bruce_FS_Mulberry,49.1377664840059,-123.949806144034,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104157,Arbutus at Hoylake Rd (SB),SB_Arbutus_AT_Hoylake Rd,49.351394222145,-124.463892262197,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104806,Bruce at Eighth (SB),SB_Bruce_FS_Eighth,49.1435965888144,-123.949789378153,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104123,Hemsworth ACR Quatsino Rd (SB),SB_Hemsworth_ACR_Quatsino Rd,49.3554707489634,-124.42823267698,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104124,Hemsworth at Dogwood Rd (SB),SB_Hemsworth_NS_Dogwood Rd,49.3532857610919,-124.42827523575,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104026,Berwick at Sixth Ave E (SB),SB_Berwick_FS_Sixth Ave_E,49.3436494574627,-124.439079894098,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104197,Boundary at Nelson (SB),SB_Boundary_NS_Nelson,49.1875409384771,-123.972394603479,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104771,Hallberg at Seabird (SB),SB_Hallberg_NS_Seabird,49.0508088950294,-123.883892013432,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+104772,Hallberg at Pelter (SB),SB_Hallberg_FS_Pelter Pl,49.0470132750291,-123.884003579519,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+104187,Bruce at Mulberry (NB),NB_Bruce_NS_Mulberry,49.1377629062251,-123.949618333446,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104807,Bruce at Eighth (NB),NB_Bruce_FS_Eighth,49.1439843034036,-123.949528595416,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104133,Arbutus at Birch Ave (NB),NB_Arbutus_FS_Birch Ave,49.3466015057262,-124.463820383541,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104134,Arbutus at First Ave W (NB),NB_Arbutus_FS_First Ave W,49.3486058266527,-124.463781316053,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104135,Arbutus at Harlech Rd (NB),NB_Arbutus_FS_Harlech Rd,49.3514390019549,-124.463741968433,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104064,Chartwell at Miraloma Dr (NB),NB_Chartwell_FS_Miraloma Dr,49.3424002797666,-124.39319286688,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104984,Northfield at Sarnia (WB),WB_Northfield_FS_Sarnia,49.1920464478222,-123.989609335008,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104113,Eaglecrest farside Mallard (SB),SB_Eaglecrest_FS_Mallard,49.3520114613065,-124.395143849913,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104195,South Wellington at Morden (SB),SB_South Wellington_NS_Morden,49.0939340176202,-123.889090626044,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+104288,Hallberg at Carden (SB),SB_Hallberg_NS_Carden,49.0545624256961,-123.883894732725,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+104189,Tenth at 479 Blk (WB),WB_Tenth_AT_479 Blk,49.1362193860417,-123.94731630478,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104191,Tenth at Douglas (WB),WB_Tenth_FS_Douglas,49.1361234133294,-123.938667709888,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104185,Fourth at Hillcrest (WB),WB_Fourth_FS_Hillcrest,49.1590398147317,-123.960035391369,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104118,Royal Dornoch at Troon Close (WB),WB_Royal Dornoch_FS_Troon Close,49.3527990916713,-124.403315739801,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104078,Pintail at Point Mercer Dr (WB),WB_Pintail_NS_Point Mercer Dr,49.3528552960245,-124.382813348802,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104079,Pintail at Yambury Rd (WB),WB_Pintail_FS_Yambury Rd,49.3539390211929,-124.388285037336,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104080,Pintail at Eaglecrest Dr (WB),WB_Pintail_NS_Eaglecrest Dr,49.3545870485277,-124.39290106687,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104115,Harlequin ACR Wood Duck Pl (WB),WB_Harlequin_ACR_Wood Duck Pl,49.3504382197871,-124.394856104814,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104192,Tenth at Southside (EB),EB_Tenth_AT_Southside,49.1352420575985,-123.929429000773,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104193,Tenth at Southside (WB),WB_Tenth_FS_Southside,49.1358950365629,-123.930540680558,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104194,Schoolhouse at Morden (NB),NB_Schoolhouse_FS_Morden,49.0939029692695,-123.885131469562,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+104198,Boundary at Nelson (NB),NB_Boundary_FS_Nelson,49.1874100934107,-123.972138082319,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104199,Vowels at Angus (WB),WB_Vowels_FS_Angus,49.057549979003,-123.880539593301,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+104773,Timberlands at Timberlands Park (EB),EB_Timberlands_ACR_Timberlands Park,49.0436531793758,-123.880455506102,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+104774,Timberlands at Trans-Canada Hwy (EB),EB_Timberlands_NS_Trans-Canada Hwy,49.0450804035962,-123.874590939301,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+104170,Prideaux Street Exchange Bay H,Prideaux_Street_Exchange_Bay_H,49.1641484724858,-123.943475973638,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104173,Northwest Bay Rd AT Island Hwy (SB),SB_Northwest Bay Rd_NS_Island Hwy,49.2642346142439,-124.199495736056,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+104166,Leon Rd FS Horne Lake Rd (EB),EB_Leon Rd_FS_Horne_Lake Rd,49.3871523736182,-124.61093366204,NAN,Regional District of Nanaimo Transit System,Nanaimo H
+104796,Schoolhouse at Fielding (NB),NB_Schoolhouse_FS_Fielding,49.1055548020718,-123.894675311942,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+104797,Island Hwy W at Baylis (NB),NB_Island Hwy W_FS_Baylis,49.3734039329104,-124.557082162942,NAN,Regional District of Nanaimo Transit System,Nanaimo H
+104798,Island Hwy W at Baylis (SB),SB_Island Hwy W_FS_Baylis,49.3727678460378,-124.55467866171,NAN,Regional District of Nanaimo Transit System,Nanaimo H
+104116,Royal Dornoch ACR Fairways DR (NB),NB_Royal Dornoch_ACR_Fairways Dr,49.3497714818154,-124.399044071573,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104119,Country Club ACR Fairways Dr (SB),SB_Country Club_ACR_Fairways Dr,49.3511601376247,-124.405060653471,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104121,Hwy 19A at Qualicum Rd (WB),WB_Hwy 19A_FS_Qualicum Rd,49.3556826839846,-124.421372263812,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104076,Johnstone at Sumar Ln (NB),NB_Johnstone_NS_Sumar Ln,49.3477742743653,-124.377418878393,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104130,Jones at Rupert Rd W (SB),SB_Jones_NS_Rupert Rd W,49.339652491726,-124.449146319145,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104131,Arbutus at McRae Plc (NB),NB_Arbutus_NS_McRae Plc,49.3419826401958,-124.46182580501,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104132,Chestnut at 797 Block (EB),EB_Chestnut_AT_797 Block,49.3436843261112,-124.462124785892,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104136,Crescent Rd W farside Arbutus (EB),EB_Crescent Rd W_FS_Arbutus,49.3531970244344,-124.463340894832,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104137,Crescent Rd W Nearside Alder (EB),EB_Crescent Rd W_NS_Alder,49.3525637807838,-124.458575193798,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104138,Garrett at Garrett Turn-About (SB),SB_Garrett_AT_Garrett Turn-About,49.3537420106422,-124.476522280558,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104142,Island Hwy W at 2831 Island Hwy (WB),WB_Island Hwy W_NS_2831 Island Hwy W,49.3543879632956,-124.448596005614,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104143,Island Hwy W ACR Bay St (WB),WB_Island Hwy W_ACR_Bay ,49.3540292233973,-124.453139458629,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104144,Island Hwy W at 3108 Island Hwy W (WB),WB_Island Hwy W_AT_3108 Island Hwy W,49.3559090950379,-124.464028641684,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104145,Island Hwy W acr Crescent Rd W (WB),WB_Island Hwy W_ACR_Crescent Rd W,49.3585569722937,-124.468007932915,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104146,Island Hwy W ACR Beach Dr (WB),WB_Island Hwy W_ACR_Beach Dr,49.3595742971043,-124.470339881228,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104147,Garrett at Parkridge (SB),SB_Garrett_NS_Parkridge,49.3572346176373,-124.471321966004,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104148,Crescent Rd W at Rye  (EB),EB_Crescent Rd W_FS_Rye ,49.3525113266994,-124.4516784468,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104149,Canyon at 727 (EB),EB_Canyon_AT_727,49.3550984070122,-124.472749265894,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104150,Canyon at Hoylake Rd W (SB),SB_Canyon_NS_Hoylake Rd W,49.3530274923443,-124.469339187323,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104153,Mill Rd at Rye St (EB),EB_Mill Rd_NS_Rye St,49.349596946974,-124.45304020075,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104154,Mill Rd at Beach Rd (EB),EB_Mill Rd_NS_Beach Rd,49.349481404081,-124.447939132061,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104155,Beach at First Ave W (SB),SB_Beach Rd_FS_First Ave W,49.3484812685062,-124.447256773154,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104062,Rupert Rd E at Ravensbourne Ln (EB),EB_Rupert Rd E_FS_Ravensbourne Ln,49.3415870889416,-124.399230536243,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104063,Miraloma acr Chartwest Cres (EB),EB_Miraloma_ACR_Chartwest Cres,49.3429529822799,-124.398480281059,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104068,Boultbee acr Bunker Plc (NB),NB_Boultbee_ACR_Bunker Plc,49.3439460493879,-124.384719279061,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104994,Nanaimo Port Authority (SB),SB_Nanaimo Port Authority,49.1614826933793,-123.924528084326,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104997,Jingle Pot at Black Diamond (EB),EB_Jingle Pot_NS_Black Diamond,49.1666570943745,-123.974372277775,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104011,Jingle Pot Rd ACR Ashlee Rd (WB),WB_Jingle_Pot Rd_ACR_Ashlee Rd,49.1702973279257,-123.991776038379,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104177,Downtown Nanaimo Exch Bay A (SB),SB_Downtown Nanaimo Exch_Bay A,49.1643445385917,-123.93154042107,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104196,Front St at Museum Way (EB),EB_Front St_FS_Museum Way,49.1658404661436,-123.934493820234,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104775,Nanaimo Airport Entr (NB),NB_Nanaimo Airport Entr,49.0526497497106,-123.874839894127,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+104776,Lawlor at Eleventh (NB),NB_Lawlor_FS_Eleventh,49.1302500085779,-123.923885860409,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104168,Wembley Mall AT Wembley Rd (SB),SB_Wembley Mall_AT_Wembley Rd,49.3292052435435,-124.343729361906,NAN,Regional District of Nanaimo Transit System,Parksville
+104808,Fitzwilliam at Prideaux (WB),WB_Fitzwilliam_FS_Prideaux,49.1648660049814,-123.944360355181,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104172,Jingle Pot Rd AT 1972 Block (WB),WB_Jingle Pot Rd_AT_1972 Block,49.1683067936491,-123.979558585817,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104178,Downtown Nanaimo Exch Bay B (SB),SB_Downtown Nanaimo Exch_Bay B,49.1644690285753,-123.931407838767,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104179,Downtown Nanaimo Exch Bay C (SB),SB_Downtown Nanaimo Exch_Bay C,49.1645940943391,-123.931277571135,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104180,Downtown Nanaimo Exch Bay D (NB),NB_Downtown Nanaimo Exch_Bay D,49.1641584307273,-123.931591630407,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104181,Downtown Nanaimo Exch Bay E (NB),NB_Downtown Nanaimo Exch_Bay E,49.164330071238,-123.93145018971,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104182,Downtown Nanaimo Exch Bay F (NB),NB_Downtown Nanaimo Exch_Bay F,49.1644578200435,-123.93131996875,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104183,Downtown Nanaimo Exch Bay G (NB),NB_Downtown Nanaimo Exch_Bay G,49.1645821966035,-123.931195395833,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104184,Fourth at Hillcrest (EB),EB_Fourth_NS_Hillcrest,49.1588989636911,-123.960189490266,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104156,Fern Rd AT Beach Rd (WB),WB_Fern Rd_FS_Beach Rd,49.3462001445514,-124.447339454192,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104990,Despard at Springwood Elementary (EB),EB_Despard_AT_Spingwood Elementary,49.3120017695609,-124.327157563817,NAN,Regional District of Nanaimo Transit System,Parksville
+104991,Despard at Hackberry (WB),WB_Despard_FS_Hackberry Pl,49.3121647765205,-124.327941142622,NAN,Regional District of Nanaimo Transit System,Parksville
+104834,Albert at Selby St (EB),EB_Albert_FS_Selby St,49.161739995744,-123.93881,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104818,Bowen at Meredith Rd (NB),NB_Bowen_FS_Meredith Rd,49.1887599957515,-123.98766,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104819,1800 Block of Bowen Rd (NB),NB_Bowen Rd_AT_1800 Block,49.1842799957503,-123.98277,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104833,Bowen at Townsite Rd (NB),NB_Bowen_FS_Townsite Rd,49.1824199957497,-123.98064,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104809,Bowen at Northfield Rd (SB),SB_Bowen_NS_Northfield Rd,49.1928319957526,-123.992653,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104794,Island Hwy at Rutherford (NB),NB_Island Hwy_FS_Rutherford,49.2150972481443,-124.029827876541,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104795,Island Hwy at Mostar (SB),SB_Island Hwy_FS_Mostar,49.2136991874661,-124.028933990432,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104023,Fern at Memorial (EB),EB_Fern_NS_Memorial,49.346111125787,-124.442293860838,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104067,Ormonde at Boultbee (EB),EB_Ormonde_NS_Boultbee Dr,49.3429646923714,-124.385131717666,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+109774,Front at Esplanade (NB),NB_Front_FS_Esplanade,49.1638846309734,-123.932044327927,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109873,Downtown Nanaimo Exchange Bay H (SB),SB_Downtown Nanaimo Exchange_Bay H,49.163893771101,-123.93228862027,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104056,Deep Bay Marina,Deep_Bay_Marina,49.4644328822604,-124.725777087597,NAN,Regional District of Nanaimo Transit System,Nanaimo H
+110299,Jensen Ave E at Craig (WB),WB_Jensen Ave E_NS_Craig,49.3184956003698,-124.311427969235,NAN,Regional District of Nanaimo Transit System,Parksville
+104058,Island highway W at Wembley Mall (SB),SB_800 block_Island Highway W ,49.3309939661151,-124.344331371381,NAN,Regional District of Nanaimo Transit System,Parksville
+110388,Jensen Ave E at McCarter (EB),EB_Jensen Ave E_NS_McCarter,49.3181355284978,-124.310706000204,NAN,Regional District of Nanaimo Transit System,Parksville
+109802,Country Club Exchange Bay H,Country_Club_Exchange_Bay_H,49.2066430455733,-124.003054907668,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110358,Jones at Fern Rd W (SB),SB_Jones_FS_Fern Rd W,49.3458879958272,-124.450119000101,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+109880,Departure Bay Ferry (NB),NB_Trans-Canada_NS_Horseshoe Bay-Departure Bay Ferry,49.1917199960367,-123.953188999667,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104059,Island Highway W at Wembley Mall (NB),NB_800 block_Island Highway W,49.3318620479099,-124.344874232189,NAN,Regional District of Nanaimo Transit System,Parksville
+110495,East Wellington 2450 block (SB),SB_2450_block_East Wellington,49.1783309955315,-124.014048999925,NAN,Regional District of Nanaimo Transit System,Nanaimo C
+110496,Island Hwy E 2320 block (WB),WB_2320_block_Island Hwy E,49.26391107928,-124.201755428449,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+109780,Townsite at Terminal Ave N (WB),WB_Townsite_FS_Terminal Ave N,49.1771647294339,-123.948136192639,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110416,Island Hwy E at Hillview (EB),EB_Island Hwy E_FS_Hillview,49.2523702409556,-124.15819196033,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+109966,Stewart at Cypress (SB),SB_Stewart_FS_Cypress,49.1798369958198,-123.945665999417,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110000,Mostar at Boban (NB),NB_Mostar_FS_Boban,49.2094410770591,-124.0350198607,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110125,Bruce at Hewgate (NB),NB_Bruce_NS_Hewgate,49.1493192399692,-123.949551465532,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110126,Bruce at 6th St (NB),NB_Bruce_NS_6th St,49.1510679954794,-123.949502000301,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110127,Bruce at Duke (NB),NB_Bruce_FS_6th,49.1516288610318,-123.949505327573,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110129,Bruce at 6th St (SB),SB_Bruce_FS_6th St,49.1508739959463,-123.949699999894,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110130,Bruce at Hewgate (SB),SB_Bruce_FS_Hewgate,49.1493659959965,-123.949716000155,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110143,Park at 5th St (NB),NB_Park_FS_5th St,49.155552256226,-123.943693892356,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110021,Labieux at Autumnwood (EB),EB_Labieux_NS_Autumnwood,49.1991219385878,-124.003893412967,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110176,Cranberry at Extension (NB),NB_Cranberry_FS_Extension,49.1242411052363,-123.919907879115,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110073,Wakesiah at Beaconsfield (NB),NB_Wakesiah_FS_Beaconsfield,49.1648729958329,-123.960958000624,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110492,Mostar at Boban (SB),SB_Mostar_FS_Boban,49.207879488738,-124.035341175291,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110090,Norwell at 107th St (EB),EB_Norwell_FS_107th St,49.2077068307521,-124.006547869664,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110094,Pine at Durham (NB),NB_Pine_NS_Durham,49.1594298465815,-123.946191669067,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110234,Lantzville at Tweedhope (EB),EB_Lantzville_FS_Tweedhope,49.2510329961627,-124.07623900003,NAN,Regional District of Nanaimo Transit System,Lantzville
+110235,Dickinson at Jacks (EB),EB_Dickinson_FS_Jacks,49.2512129958244,-124.070602999439,NAN,Regional District of Nanaimo Transit System,Lantzville
+110111,Pine at Hamilton (SB),SB_Pine_NS_Hamilton,49.1586941313113,-123.945581351982,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109768,Wakesiah at Beaconsfield (SB),SB_Wakesiah_NS_Beaconsfield,49.1651389959147,-123.961131999758,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109921,Hammond Bay 6150 block (WB),WB_6150_block_Hammond Bay,49.2343144802546,-124.033178980416,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109841,Ross at Dingle Bingle (EB),EB_Ross_NS_Dingle Bingle,49.2148619958661,-124.01171500026,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109842,Ross at Summit (EB),EB_Ross_FS_Summit,49.2136619953669,-124.010174999806,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109843,Ross at Shammys (EB),EB_Ross_FS_Shammys,49.2124879961734,-124.007619000425,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109844,Ross at Emerald (EB),EB_Ross_NS_Emerald,49.2114719957479,-124.003531999782,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109933,Hammond Bay at Calinda (EB),EB_Hammond Bay_FS_Calinda,49.2341979954261,-124.038893999538,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109940,Hammond Bay at Fillinger (EB),EB_Hammond Bay_NS_Fillinger,49.233801795193,-123.995702555842,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109951,Hammond Bay at Oakridge (WB),WB_Hammond Bay_FS_Oakridge,49.2192939959339,-123.951860000157,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110458,Rutherford at Wills (WB),WB_Rutherford_FS_Wills,49.2150939957252,-124.0268020003,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110466,Bowen at James (SB),SB_Bowen_FS_James,49.1849629953974,-123.983861000345,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110474,Haliburton at Highview (EB),EB_Haliburton_NS_Highview,49.14271211226,-123.926097904941,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109883,Brechin at Estevan (WB),WB_Brechin_NS_Estevan,49.1903781508161,-123.963289531765,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109984,Boundary at Nightingale (NB),NB_Boundary_FS_Nightingale,49.1857755218328,-123.972191467451,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109991,Bowen at Northfield (NB),NB_Bowen_FS_Northfield,49.1928209961007,-123.992351000036,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109993,Labieux at Autumnwood (WB),WB_Labieux_NS_Autumnwood,49.1992336775722,-124.003359960515,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104051,Island Hwy at Riverside (WB),WB_Island Hwy_FS_Riverside,49.3153080696817,-124.279275587079,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104052,Island Hwy at Riverside (EB),EB_Island Hwy_FS Riverside,49.3143950671002,-124.277141654895,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104048,Leon at Horne Lake (WB),WB_Leon_NS_Horne Lake,49.387250674055,-124.610939229096,NAN,Regional District of Nanaimo Transit System,Nanaimo H
+104054,Island Highway 6900 block (EB),EB_6900 block_Island Highway,49.4347113448184,-124.674348227534,NAN,Regional District of Nanaimo Transit System,Nanaimo H
+104055,Thompson Clark at Henry Morgan (NB),NB_Thompson Clark_AT_Henry_Morgan,49.4387193330211,-124.677637277307,NAN,Regional District of Nanaimo Transit System,Nanaimo H
+104035,Mostar at Jordan (NB),NB_Mostar_NS_Jordan,49.2119932451668,-124.034870887411,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104045,Island Hwy at Tuan (EB),EB_Island Hwy_FS_Tuan,49.3092918575127,-124.267524755969,NAN,Regional District of Nanaimo Transit System,Parksville
+104046,Island Hwy at Resort Way (WB),WB_Island Hwy_FS_Resort Way,49.3095579728012,-124.267284232019,NAN,Regional District of Nanaimo Transit System,Parksville
+104049,Island Hwy at Lee (NB),NB_Island Hwy_FS_Lee,49.3451421171359,-124.359144392837,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+104050,Island Hwy at Lee (SB),SB_Island Hwy_NS_Lee,49.3462201616703,-124.360728617309,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+800023,Prideaux Street Exchange,Prideaux Street Exchange,49.1645409957101,-123.943792999502,NAN,Regional District of Nanaimo Transit System,Nanaimo
+800024,Country Club Exchange,Country Club Exchange,49.2070659954189,-124.00450199975,NAN,Regional District of Nanaimo Transit System,Nanaimo
+800025,Woodgrove Centre Exchange,Woodgrove Centre Exchange,49.2366201712168,-124.052712250455,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110289,McMillan at Island Hwy W (NB),NB_McMillan_NS_Island Hwy W,49.3215707157421,-124.316619822124,NAN,Regional District of Nanaimo Transit System,Parksville
+110072,Wakesiah at Foster (NB),NB_Wakesiah_FS_Foster,49.1612827909564,-123.961073279875,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110491,Bowen at Labieux (SB),SB_Bowen_FS_Labieux,49.1993476510793,-123.998867774227,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110394,Island Hwy E at Mills (EB),EB_Island Hwy E_NS_Mills,49.3186187802073,-124.300804550176,NAN,Regional District of Nanaimo Transit System,Parksville
+109923,Hammond Bay at Marlin (WB),WB_Hammond Bay_FS_Marlin,49.234464187751,-124.04168561767,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109927,Island Hwy N 6900 block (EB),EB_6900_block_Island Hwy N,49.2386408702541,-124.052232854572,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110004,Metral at Emporer (NB),NB_Metral_NS_Emporer,49.2248903208339,-124.042821785866,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110007,Metral 6530 block (NB),NB_6530_block_Metral,49.2330082434005,-124.048129847018,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110134,Howard at 8th St (SB),SB_Howard_FS_8th St,49.1432269957995,-123.955563999846,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110142,Park at 6th St (NB),NB_Park_FS_6th St,49.1513749958273,-123.94374700031,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110162,Extension at Lenwood (SB),SB_Extension_FS_Lenwood,49.1170669649228,-123.924255614163,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110177,Cedar at Nanaimo (EB),EB_Cedar_FS_Nanaimo,49.1246109959145,-123.915083999813,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110178,Cedar at Fielding (EB),EB_Cedar_NS_Fielding,49.1234083406033,-123.911338701611,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110179,Cedar at Frew (EB),EB_Cedar_FS_Frew,49.1206199957398,-123.903511000356,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110186,Cedar at Brix (EB),EB_Cedar_FS_Brix,49.1066809954986,-123.861724000443,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110300,Mary Ellen 6690 block (SB),SB_6690_block_Mary Ellen,49.2394550061087,-124.054649528941,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110497,Bastion at Skinner (WB),WB_Bastion_NS_Skinner,49.1664469955756,-123.937510000514,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110203,Cedar at Frew (WB),WB_Cedar_NS_Frew,49.1207319958655,-123.903416999824,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110205,Cedar at Maki (WB),WB_Cedar_FS_Maki,49.1248457254549,-123.915638977411,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110112,Park at 5th St (SB),SB_Park_NS_5th St,49.1553119955859,-123.943858999777,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110237,Dickinson at Schook (SB),SB_Dickinson_AT_Schook Rd,49.2468038302278,-124.057060116959,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110238,Dickinson at Groveland (SB),SB_Dickinson_NS_Groveland,49.2441299954151,-124.054076999545,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109791,Glenayr at Marlborough (NB),NB_Glenayr_FS_Marlborough,49.1963149961308,-123.976110999665,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109793,Glenayr at Lynburn (NB),NB_Glenayr_NS_Lynburn,49.2019876932981,-123.976110053498,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109892,Departure Bay at Merry Men (EB),EB_Departure Bay_FS_Merry Men,49.2083249960629,-123.977393999942,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109900,Hammond Bay at Planta (EB),EB_Hammond Bay_FS_Planta,49.2200469095564,-123.948712268772,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109813,Uplands at Songbird (WB),WB_Uplands_NS_Songbird,49.2189649958552,-124.024216000343,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109825,Mary Ellen at Dover (SB),SB_Mary Ellen_FS_Dover,49.2413008581098,-124.054045582506,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109928,Mary Ellen 6680 block (NB),NB_6680_block_Mary Ellen,49.2387139955034,-124.054017000533,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109938,Hammond Bay at Norasea (EB),EB_Hammond Bay_NS_Norasea,49.2339568843868,-124.009941137961,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109941,Hammond Bay at Dunn (EB),EB_Hammond Bay_FS_Dunn,49.2331509960722,-123.992426999572,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109950,Hammond Bay at Overlook (SB),SB_Hammond Bay_FS_Overlook,49.2223710081309,-123.950372980807,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109955,Hammond Bay 3010 block (SB),SB_3010_block_Hammond Bay,49.2097400421416,-123.96476033258,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109959,Departure Bay at Argyle (SB),SB_Departure Bay_NS_Argyle,49.1979869953048,-123.971396999618,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110461,Rosstown at Sparrow (EB),EB_Rosstown_NS_Sparrow,49.1955039960755,-124.008319999846,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110333,Wembley Mall Exchange Bay A,Wembley_Mall_Exchange_Bay_A,49.3304719955227,-124.345007000652,NAN,Regional District of Nanaimo Transit System,Parksville
+109861,Estevan at Brechin (EB),EB_Estevan_FS_Brechin,49.1895680134047,-123.962484761254,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109882,Brechin at Ocean (WB),WB_Brechin_NS_Ocean,49.1903119958737,-123.958126000088,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109987,Meredith at Thunderbird (WB),WB_Meredith_FS_Thunderbird,49.1882989960483,-123.974110999651,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110006,Metral at Enterprise (NB),NB_Metral_FS_Enterprise,49.2311624021624,-124.043783230185,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110015,Mostar at Dunster (SB),SB_Mostar_FS_Dunster,49.2129729961768,-124.034611819953,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110131,Bruce at 7th St (SB),SB_Bruce_NS_7th St,49.1479039953922,-123.949726999714,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110035,Waddington at St George (SB),SB_Waddington_NS_St George,49.1815172349917,-123.963221025235,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110041,Comox at Kennedy (EB),EB_Comox_NS_Kennedy,49.17031099547,-123.94887600042,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110174,Extension at Lenwood (EB),EB_Extension_FS_Lenwood,49.1172952601806,-123.923580044083,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110485,5th St at Shepherd (EB),EB_5th St_FS_Shepherd,49.1550759953512,-123.950877000684,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110501,Bowen at Cienar (NB),NB_Bowen_NS_Cienar,49.2009959961348,-123.99986200062,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110088,Norwell at Victoria (EB),EB_Norwell_FS_Victoria,49.2079437549838,-124.014931558209,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109769,Wakesiah at Foster (SB),SB_Wakesiah_NS_Foster,49.1616755180656,-123.961171219066,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109781,Townsite at Churchill (WB),WB_Townsite_NS_Churchill,49.1770579956956,-123.95220199938,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109785,Princess Royal at Hemlock (NB),NB_Princess Royal_NS_Hemlock,49.183025995969,-123.952737000092,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109885,Departure Bay at Argyle (NB),NB_Departure Bay_FS_Argyle,49.1979771779692,-123.971211728352,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109888,Departure Bay at Little John (WB),WB_Departure Bay_NS_Little John,49.2075027657878,-123.97186991378,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109890,Departure Bay at Smugglers Hill (WB),WB_Departure Bay_AT_Smugglers Hill,49.2102539958592,-123.983971999795,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109897,Hammond Bay at Nottingham (NB),NB_Hammond Bay_FS_Nottingham,49.2134535515536,-123.95632595147,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109906,Hammond Bay at McGuffie (WB),WB_Hammond Bay_NS_McGuffie,49.2310249958608,-123.973737999895,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109913,Hammond Bay at Norasea (WB),WB_Hammond Bay_FS_Norasea,49.2341180684349,-124.010539758456,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109914,Hammond Bay at Parkway (WB),WB_Hammond Bay_FS_Parkway,49.2341959955935,-124.017658000302,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109817,Uplands at Parkwood (NB),NB_Uplands_FS_Parkwood,49.2313399957764,-124.037045999432,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109819,Uplands at Ocean Walk (NB),NB_Uplands_FS_Ocean Walk,49.2364163549109,-124.036902799295,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109821,Dover at Blueback (WB),WB_Dover_FS_Blueback,49.2415648841921,-124.040642228827,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109834,Uplands at Turner (SB),SB_Uplands_NS_Turner,49.2260269955947,-124.035466999508,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109922,Hammond Bay at Uplands (WB),WB_Hammond Bay_FS_Uplands,49.2343789959165,-124.03820999952,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109931,Dover at McGirr (EB),EB_Dover_NS_McGirr,49.2413849655894,-124.032783791322,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109838,Uplands at Songbird (EB),EB_Uplands_FS_Songbird,49.2188940611233,-124.024692073898,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109944,Hammond Bay at Frontage (EB),EB_Hammond Bay_FS_Frontage,49.2313686172971,-123.980109035468,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109945,Hammond Bay at McGuffie (EB),EB_Hammond Bay_FS_McGuffie,49.2309996670611,-123.974375012817,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109958,Departure Bay at Loat (SB),SB_Departure Bay_NS_Loat,49.2033439961479,-123.971037000207,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109864,Princess Royal at Hemlock (SB),SB_Princess Royal_FS_Hemlock,49.1830779960353,-123.952956000448,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109871,Stewart at Dawes (SB),SB_Stewart_FS_Dawes,49.1735310108423,-123.942806127091,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109875,Fitzwilliam at Wesley (WB),WB_Fitzwilliam_NS_Wesley,49.165594996119,-123.941464000453,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109961,Brechin at Estevan (EB),EB_Brechin_FS_Estevan,49.1902479957614,-123.96260100024,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109962,Brechin at Bayview (EB),EB_Brechin_NS_Bayview,49.190184995383,-123.957719999588,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109965,Stewart at Larch (SB),SB_Stewart_FS_Larch,49.1849999957087,-123.947680999465,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109974,Comox at Kennedy (WB),WB_Comox_FS_Kennedy,49.1705191055418,-123.949071742772,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109976,Bowen at Wakesiah (WB),WB_Bowen_NS_Wakesiah,49.173195996176,-123.960238999957,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110118,Bruce at Weeks (SB),SB_Bruce_FS_Weeks,49.1404509958791,-123.949811999469,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110128,Bruce AT Dundas (SB),SB_Bruce_AT_Dundas,49.1531169957311,-123.949684000228,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110145,Irwin at Esplanade (SB),SB_Irwin_FS_Esplanade,49.1616940534623,-123.931648153624,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110147,Milton at Haliburton (WB),WB_Milton_FS_Haliburton,49.1580049953142,-123.933207000417,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110026,Meredith at Forest (EB),EB_Meredith_NS_Forest,49.1882049954434,-123.980942000382,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110160,Extension at Cranberry (SB),SB_Extension_FS_Cranberry,49.1234309958129,-123.920701999836,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110283,Despard at Moilliet St S (EB),EB_Despard_NS_Moilliet St S,49.3119859162015,-124.324220149102,NAN,Regional District of Nanaimo Transit System,Parksville
+110172,Richardson at Extension (NB),NB_Richardson_NS_Extension,49.111753996096,-123.928477999625,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110068,5th St at Hillcrest (WB),WB_5th St_NS_Hillcrest,49.1552379955994,-123.959554999896,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110504,Dover at Invermere (WB),WB_Dover_NS_Invermere,49.2415498522708,-124.03434139742,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110206,Cranberry at Cranberry Connector (NB),NB_Cranberry_NS_Cranberry Connector,49.1257749957273,-123.919833999445,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110211,Highland at Montrose (EB),EB_Highland_NS_Montrose,49.1920029961915,-123.971180000502,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110116,Park at Murray (SB),SB_Park_FS_Murray,49.1443299959679,-123.943974999882,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110117,8th St at Cassell (WB),WB_8th St_NS_Cassell,49.1438029954818,-123.948931000197,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110370,Bennett at Cardinal (SB),SB_Bennett_NS_Cardinal,49.3479834155184,-124.399042746314,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110389,Jensen Ave E at Weld (EB),EB_Jensen Ave E_FS_Weld,49.3181061761877,-124.307899536097,NAN,Regional District of Nanaimo Transit System,Parksville
+109788,Estevan at Brechin (WB),WB_Estevan_NS_Brechin,49.1897028724917,-123.962432051686,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109884,Departure Bay at Sandringham (NB),NB_Departure Bay_FS_Sandringham,49.1960814937135,-123.971124618491,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109795,Bay at Haliday (WB),WB_Bay_FS_Haliday,49.2062579958413,-123.980058000539,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109796,Bay at Newton (WB),WB_Bay_FS_Newton,49.2063009954003,-123.984188000364,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109797,Neyland at Crestwood (NB),NB_Neyland_FS_Crestwood,49.2073776165115,-123.988254091221,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109799,Departure Bay at Shamrock (WB),WB_Departure Bay_FS_Shamrock,49.2101529959197,-123.989410999599,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109801,Departure Bay at Mexicana (WB),WB_Departure Bay_FS_Mexicana,49.2084469954372,-123.99980499988,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109905,Hammond Bay at Morningside (WB),WB_Hammond Bay_FS_Morningside,49.2304209958585,-123.967611999336,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109929,Dover at Uplands (EB),EB_Dover_FS_Uplands ,49.2414192934665,-124.038803541854,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109930,Dover at Invermere (EB),EB_Dover_NS_Invermere,49.2413925385882,-124.035317046401,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110442,Pym St N at Blenkin (NB),NB_Pym St N_NS_Blenkin,49.32446994095,-124.337747444067,NAN,Regional District of Nanaimo Transit System,Parksville
+110454,Uplands 3450 block (EB),EB_3450_block_Uplands,49.2155319958067,-124.001019000077,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110464,Rosstown at Whitney (EB),EB_Rosstown_FS_Whitney,49.1957759960778,-123.997906999441,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110353,Village at Memorial (WB),WB_Village_NS_Memorial,49.3492225822689,-124.440579707112,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+109862,Estevan at Maple (SB),SB_Estevan_FS_Maple,49.1868996305699,-123.957951989048,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109869,Townsite at Terminal Ave N (EB),EB_Townsite_NS_Terminal Ave N,49.1770379954387,-123.947948999694,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109963,Brechin at Beach (EB),EB_Brechin_NS_Beach,49.1896889958134,-123.955513999803,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109879,Stewart at Maple (WB),WB_Stewart_FS_Maple,49.1871441906834,-123.94963680471,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109994,Labieux at Porcupine Hill (WB),WB_Labieux_NS_Porcupine Hill,49.199247995536,-124.008132000072,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109996,Labieux at Black Franks (WB),WB_Labieux_NS_Black Franks,49.1999729961294,-124.015738000511,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109998,Jingle Pot at Yon (WB),WB_Jingle Pot_FS_Yon,49.2056809960633,-124.026033999957,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109751,Jingle Pot at Bird Sanctuary (WB),WB_Jingle Pot_FS_Bird Sanctuary,49.1666823495858,-123.969445619773,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109756,Arbot at Westwood (WB),WB_Arbot_FS_Westwood,49.1666849957528,-123.996502999999,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109759,Mill at Westberry (WB),WB_Mill_NS_Westberry,49.1685639960158,-124.009307000466,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110309,Northwest Bay at Cross (NB),NB_Northwest Bay_NS_Cross,49.2767169809584,-124.190677548077,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110310,Northwest Bay at 2610 Blk (NB),NB_Northwest Bay_AT_2610 Blk,49.2829789816558,-124.188375633171,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110402,Northwest Bay at Terrien (EB),EB_Northwest Bay_FS_Terrien,49.2997618812416,-124.243017719608,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110403,Northwest Bay at Beaver Creek Wharf (EB),EB_Northwest Bay_FS_Beaver Creek Wharf,49.3029640087009,-124.234768371651,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110405,Northwest Bay at Wall Beach (EB),EB_Northwest Bay_NS_Wall Beach,49.2973495728442,-124.225798928034,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110406,Northwest Bay at Sanders (EB),EB_Northwest Bay_FS_Sanders,49.289494270337,-124.213019714418,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110407,Northwest Bay at Delanice (EB),EB_Northwest Bay_NS_Delanice,49.2879761986165,-124.199130497832,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110408,Northwest Bay at Claudet (EB),EB_Northwest Bay_FS_Claudet,49.2868559684836,-124.194151000246,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110409,Northwest Bay at Stewart (SB),SB_Northwest Bay_FS_Stewart,49.2860475017946,-124.189410915129,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110410,Northwest Bay 2590 block (SB),SB_2590_block_Northwest Bay,49.2830537041804,-124.188963285561,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110411,Northwest Bay at Cross (SB),SB_Northwest Bay_FS_Cross,49.2767661602098,-124.191412037134,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110317,Northwest Bay at Beaver Creek Wharf (WB),WB_Northwest Bay_NS_Beaver Creek Wharf,49.3033235964344,-124.235028791846,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+109773,Victoria at Albert (EB),EB_Victoria_FS_Albert,49.1634039953583,-123.935741999403,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110121,Howard at 860 Block (NB),NB_Howard_AT_860 Blk,49.1451309957643,-123.955373000448,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110122,Howard at 7th St (NB),NB_Howard_NS_7th St,49.1471067617877,-123.95537060854,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110137,Bruce at Weeks (NB),NB_Bruce_NS_Weeks,49.1405013067825,-123.949632038339,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110138,Bruce at Weber (NB),NB_Bruce_FS_Weber,49.1430006422583,-123.949611620716,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110139,Park at Murray (NB),NB_Park_NS_Murray,49.1443579956713,-123.943815000402,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110486,Bruce at Albion (NB),NB_Bruce_NS_Albion,49.1571902166611,-123.949501105615,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110194,Woobank at Ara (NB),NB_Woobank_NS_Ara,49.102138660132,-123.850257575157,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110196,Woobank at Starling (NB),NB_Woobank_FS_Starling,49.1101539953296,-123.850166999896,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110103,Howard at 3rd St (NB),NB_Howard_NS_3rd St,49.1626035662327,-123.955193344575,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110104,Howard at 2nd St (NB),NB_Howard_NS_2nd St,49.1661308649284,-123.955164907917,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110133,Howard at Nova (SB),SB_Howard_FS_Nova,49.1464449960379,-123.955515000474,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110135,Howard at 9th St (SB),SB_Howard_NS_9th St,49.1403929961982,-123.955585000627,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110159,Cranberry at Cassidy (SB),SB_Cranberry_FS_Cassidy,49.1260989954512,-123.920020000162,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110165,Cinnabar at Tait (SB),SB_Cinnabar_FS_Tait,49.1075489953995,-123.932113000689,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110190,Cedar at Gould Rd W (SB),SB_Cedar_NS_Gould Rd W,49.0959819956266,-123.850556999904,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110113,Park at 6th St (SB),SB_Park_FS_6th St,49.1512009955247,-123.943926000174,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110123,7th St at Georgia (EB),EB_7th St_NS_Georgia,49.147507995936,-123.953456999366,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110124,7th St at Bruce (EB),EB_7th St_NS_Bruce,49.1474859954725,-123.950331999773,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110132,7th St at Georgia (WB),WB_7th St_FS_Georgia,49.1476084693658,-123.953720673441,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110144,Pine at Hamilton (NB),NB_Pine_FS_Hamilton,49.1587564953483,-123.94553286531,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110146,Irwin at Milton (SB),SB_Irwin_NS_Milton,49.1581699959756,-123.931428999594,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110149,Victoria at Pine (SB),SB_Victoria_FS_Pine,49.1549129961662,-123.936102000158,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110150,Victoria at Needham (SB),SB_Victoria_NS_Needham,49.1535869956587,-123.936349999758,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110151,Victoria at Rainer (SB),SB_Victoria_NS_Rainer,49.1497129955497,-123.937014999999,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110154,Old Victoria at McKenzie (SB),SB_Old Victoria_NS_McKenzie,49.1391953009596,-123.928534741278,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110155,Old Victoria at Melideo (EB),EB_Old Victoria_FS_Melideo,49.1374229955412,-123.925762999465,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110156,Old Victoria at 1100 Block (SB),SB_Old Victoria_AT_1100 Blk,49.1357299954993,-123.923050999475,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110164,Cinnabar at Ranchview (SB),SB_Cinnabar_NS_Ranchview,49.1092029956124,-123.932096000239,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110166,Cinnabar at Stacey (SB),SB_Cinnabar_NS_Stacey,49.1044189961322,-123.932165000464,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110167,Stacey at Stannard (EB),EB_Stacey_NS_Stannard,49.1040166718019,-123.929999083745,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110168,Stacey at Szasz (NB),NB_Stacey_NS_Szasz,49.1054641279828,-123.927445819963,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110169,Porter at Richardson (EB),EB_Porter_NS_Richardson,49.1050370505256,-123.923943200294,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110170,Richardson at Torkko (NB),NB_Richardson_FS_Torkko,49.10664124466,-123.924712352761,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110173,Extension at Rajeena (NB),NB_Extension_NS_Rajeena,49.113757930084,-123.927144359371,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110180,Cedar at Clifford (EB),EB_Cedar_NS_Clifford,49.1193053225142,-123.889555802112,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110181,Cedar at Wilkinson (EB),EB_Cedar_NS_Wilkinson,49.1161701464221,-123.881519527637,NAN,Regional District of Nanaimo Transit System,Nanaimo River
+110182,Cedar at Torberg (EB),EB_Cedar_NS_Torberg,49.1142989956982,-123.874618000607,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110183,Cedar at Gerrand (EB),EB_Cedar_FS_Gerrand,49.1129313838453,-123.870496533351,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110184,Cedar at MacMillan (SB),SB_Cedar_FS_MacMillan,49.1117379955776,-123.868742000457,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110185,Cedar at Burchell (SB),SB_Cedar_FS_Burchell,49.1089049955239,-123.865343000129,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110187,Cedar at Hemer (SB),SB_Cedar_FS_Hemer,49.1044974725239,-123.859532606215,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110188,Cedar at Morland (EB),EB_Cedar_FS_Morland,49.1007739955171,-123.854795000505,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110189,Cedar at Woobank (EB),EB_Cedar_NS_Woobank,49.0989784508737,-123.851793931261,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110191,Gould Rd W at Yellow Point (EB),EB_Gould Rd W_NS_Yellow Point,49.0955967225137,-123.847627300777,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110192,Yellow Point at Gould Rd E (WB),WB_Yellow Point_FS_Gould Rd E,49.0969098017177,-123.848111330244,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110311,Northwest Bay at Stewart (WB),WB_Northwest Bay_FS_Stewart,49.2870920223319,-124.189549714135,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110312,Northwest Bay at Claudet (WB),WB_Northwest Bay_FS_Claudet,49.2874961617475,-124.194696285344,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110313,Northwest Bay at Delanice (WB),WB_Northwest Bay_FS_Delanice,49.288442402264,-124.199004463811,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110314,Northwest Bay at Sanders (WB),WB_Northwest Bay_NS_Sanders,49.2899388699569,-124.213190142195,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110315,Northwest Bay at Wall Beach (WB),WB_Northwest Bay_FS_Wall Beach,49.2976881600353,-124.225577074384,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110487,Bruce at 4th St (NB),NB_Bruce_FS_4th St,49.1592024320184,-123.949462701589,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110193,Cedar at Woobank (WB),WB_Cedar_NS_Woobank,49.0989674372378,-123.851580247193,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110195,Woobank at Blue Jay (NB),NB_Woobank_NS_Blue Jay,49.1053305151534,-123.850284866016,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110197,Woobank at Holden Corso (NB),NB_Woobank_NS_Holden Corso,49.1154349952865,-123.85038499955,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110198,Holden Corso at Canin (WB),WB_Holden Corso_NS_Canin,49.1155339952784,-123.855886999457,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110199,Holden Corso at MacMillan (WB),WB_Holden Corso_NS_MacMillan,49.1155649957121,-123.863382000396,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110201,Cedar at Wilkinson (WB),WB_Cedar_FS_Wilkinson,49.116306995535,-123.881687000552,NAN,Regional District of Nanaimo Transit System,Nanaimo River
+110202,Cedar at Clifford (WB),WB_Cedar_NS_Clifford,49.1191388585586,-123.888916615141,NAN,Regional District of Nanaimo Transit System,Nanaimo River
+110099,Howard at Foster (SB),SB_Howard_NS_Foster,49.1610559956344,-123.955364000147,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110102,Howard at Foster (NB),NB_Howard_FS_Foster,49.1612159671316,-123.955196908674,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110204,Cedar at 980 Block (WB),WB_Cedar_AT_980 Blk,49.1235415891045,-123.911389331938,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110213,Norwell at 107th St (WB),WB_Norwell_NS_107th St,49.2079599959382,-124.006981999745,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110214,Norwell at 105th St (WB),WB_Norwell_NS_105th St,49.2087104484093,-124.010464543906,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110216,Aulds at Clark (WB),WB_Aulds_FS_Clark,49.2346328690389,-124.062112578155,NAN,Regional District of Nanaimo Transit System,Lantzville
+110218,Aulds at Phantom (WB),WB_Aulds_NS_Phantom,49.2357278957647,-124.0741632,NAN,Regional District of Nanaimo Transit System,Lantzville
+110219,Aulds at Ware (WB),WB_Aulds_NS_Ware,49.2402469953244,-124.084057000052,NAN,Regional District of Nanaimo Transit System,Lantzville
+110220,Philip at Aulds (NB),NB_Philip_FS_Aulds,49.2404496326241,-124.086503348984,NAN,Regional District of Nanaimo Transit System,Lantzville
+110221,Philip at Andrea (NB),NB_Philip_FS_Andrea,49.2430549958676,-124.086478000361,NAN,Regional District of Nanaimo Transit System,Lantzville
+110222,Philip at Forest Turn (WB),WB_Philip_FS_Forest Turn,49.2469359959623,-124.090583000423,NAN,Regional District of Nanaimo Transit System,Lantzville
+110223,Vandenhoek at Superior (NB),NB_Vandenhoek_NS_Superior,49.248318779256,-124.101756206187,NAN,Regional District of Nanaimo Transit System,Lantzville
+110229,Lantzville at Superior (EB),EB_Lantzville_FS_Superior,49.2530089955036,-124.101116000019,NAN,Regional District of Nanaimo Transit System,Lantzville
+110230,Lantzville at 7570 Blk (EB),EB_Lantzville_AT_7570 Blk,49.2529239957311,-124.096474000151,NAN,Regional District of Nanaimo Transit System,Lantzville
+110231,Lantzville at Hall (EB),EB_Lantzville_NS_Hall,49.252887995803,-124.089352000628,NAN,Regional District of Nanaimo Transit System,Lantzville
+110232,Lantzville at Peterson (EB),EB_Lantzville_FS_Peterson,49.2529159961945,-124.084086000421,NAN,Regional District of Nanaimo Transit System,Lantzville
+110233,Lantzville at Huddlestone (EB),EB_Lantzville_NS_Huddlestone,49.2524269962056,-124.079529999493,NAN,Regional District of Nanaimo Transit System,Lantzville
+110236,Dickinson at Warick (EB),EB_Dickinson_FS_Warick,49.2502582516222,-124.064724941268,NAN,Regional District of Nanaimo Transit System,Lantzville
+110375,Sunrise at Nicolls (EB),EB_Sunrise_FS_Nicolls,49.3447289945828,-124.381825586133,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+110376,Sunrise at Drew (EB),EB_Sunrise_NS_Drew,49.3455558306497,-124.377293090124,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+109887,Departure Bay at Bay (NB),NB_Departure Bay_NS_Bay,49.2058917181755,-123.96972883541,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110400,Northwest Bay at Langara (SB),SB_Northwest Bay_FS_Langara,49.3021099956487,-124.255888999403,NAN,Regional District of Nanaimo Transit System,Parksville
+110404,Northwest Bay at Ballenas (SB),SB_Northwest Bay_NS_Ballenas,49.30102136906,-124.231188220556,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110415,Island Hwy E at Summerset (EB),EB_Island Hwy E_NS_Summerset,49.2608840140473,-124.195290700542,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+109896,Hammond Bay at Rickers Curve (EB),EB_Hammond Bay_FS_Rickers Curve,49.2112319561673,-123.95793798064,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109899,Hammond Bay at Meadow Lane (EB),EB_Hammond Bay_NS_Meadow Lane,49.2192186311066,-123.951779664546,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109902,Hammond Bay at Lagoon (WB),WB_Hammond Bay_FS_Lagoon,49.2254136440447,-123.954238131512,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109918,Waldbank at Rose (WB),WB_Waldbank_NS_Rose,49.2414859958454,-124.027213999752,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110425,Temple at Soriel (NB),NB_Temple_FS_Soriel,49.3322024876864,-124.333574894994,NAN,Regional District of Nanaimo Transit System,Parksville
+109826,Dover at Mary Ellen (EB),EB_Dover_FS_Mary Ellen,49.2416639958313,-124.053380999584,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109827,Dover at Dickinson (EB),EB_Dover_FS_Dickinson,49.2416179957547,-124.049859999579,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109828,Dover at Lewis (EB),EB_Dover_NS_Lewis,49.2415217958208,-124.045661595869,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109948,Hammond Bay at Overlook (EB),EB_Hammond Bay_NS_Overlook,49.2262895723238,-123.958469369592,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109949,Hammond Bay at Lagoon (EB),EB_Hammond Bay_NS_Lagoon,49.22516077364,-123.953913174149,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110316,Northwest Bay at Ballenas (NB),NB_Northwest Bay_FS_Ballenas,49.3011059203217,-124.230662142303,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110322,Island Hwy E at Arbutus (WB),WB_Island Hwy E_NS_Arbutus,49.307338952404,-124.263823076801,NAN,Regional District of Nanaimo Transit System,Parksville
+110473,Haliburton at 1060 Block (NB),NB_Haliburton_AT_1060 Blk,49.1391271323328,-123.921449439234,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110475,Haliburton at 840 Block (NB),NB_Haliburton_AT_840 Blk,49.1458239958399,-123.930763999889,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110476,Haliburton at Woodhouse (NB),NB_Haliburton_NS_Woodhouse,49.1474113681356,-123.93175370929,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110477,Haliburton at Robins (NB),NB_Haliburton_FS_Robins,49.1508193767624,-123.932252733708,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110339,Sunrise at Drew (WB),WB_Sunrise_FS_Drew,49.3455345492262,-124.377472851076,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+110350,Village at Qualicum (WB),WB_Village_FS_Qualicum,49.3489939954609,-124.421295999843,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110351,Village at Hemsworth (WB),WB_Village_NS_Hemsworth,49.3485730702962,-124.427976349213,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110479,Haliburton at Sabiston (NB),NB_Haliburton_FS_Sabiston,49.1554711705237,-123.932521238233,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109854,Bay at Newton (EB),EB_Bay_NS_Newton,49.2062023155303,-123.983729683244,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109855,Bay at Haliday (EB),EB_Bay_NS_Haliday,49.2061530922118,-123.980075517296,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109960,Departure Bay at Sandringham (SB),SB_Departure Bay_NS_Sandringham,49.1959089954236,-123.97127200057,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109980,Waddington at St George (NB),NB_Waddington_FS_St George,49.1810902108787,-123.963333450501,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109760,Ashlee at Mill (EB),EB_Ashlee_FS_Mill,49.1702349953039,-124.009258999507,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109762,Ashlee at Holland (EB),EB_Ashlee_NS_Holland,49.1701589957841,-123.99953100043,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104047,Barons at Departure Bay (WB),Barons_wb FS Departure Bay Rd,49.207614058638,-124.001737106271,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110014,Metral at Somerset (EB),EB_Metral_NS_Somerset,49.2154449299403,-124.031391147001,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110152,Victoria at Seventh (SB),SB_Victoria_NS_Seventh,49.1480599959784,-123.937340999503,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110157,Lawlor at 11th St (SB),SB_Lawlor_NS_11th St,49.1300106668804,-123.923962421801,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110070,VIU Exchange Bay C,VIU_Exchange_Bay_C,49.1581957338155,-123.966518484183,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110071,VIU Exchange Bay A,VIU_Exchange_Bay_A,49.1578979958599,-123.966783000248,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110490,Bowen at Kenworth (SB),SB_Bowen_FS_Kenworth,49.2024221101731,-124.001159525212,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110494,3rd St at Hillcrest (EB),EB_3rd St_FS_Hillcrest,49.1627159955324,-123.959247999778,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110207,Terminal Ave N 1220 block (SB),SB_1220_block_Terminal Ave N,49.1835887355298,-123.955731509362,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110210,Terminal Ave N 1280 block (NB),NB_1280_block_Terminal Ave N,49.1844709958615,-123.956440999604,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109770,Prideaux Street Exchange Bay C,Prideaux_Street_Exchange_Bay_C,49.1642797197355,-123.943601178833,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109776,Front at Church (NB),NB_Front_FS_Church,49.1684252218394,-123.93675753257,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109886,Departure Bay at Wingrove (NB),NB_Departure Bay_NS_Wingrove,49.2036189956567,-123.970638999633,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110418,Island Hwy N at Capilano (EB),EB_Island Hwy_ N_NS_Capilano,49.2511379962227,-124.132487000254,NAN,Regional District of Nanaimo Transit System,Lantzville
+109814,Uplands at Primrose (WB),WB_Uplands_FS_Primrose,49.2200949959094,-124.027518999408,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110467,Bowen at Dufferin (SB),SB_Bowen_FS_Dufferin,49.1829971427464,-123.981702645234,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109860,Departure Bay at Estevan (SB),SB_Departure Bay_AT_Estevan,49.1916629961071,-123.966716999779,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110042,Comox at Prideaux (EB),EB_Comox_FS_Prideaux,49.1701829955456,-123.944707000614,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110066,5th St at Georgia (WB),WB_5th St_NS_Georgia,49.1552443501799,-123.951873715957,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110505,Bastion at Skinner (EB),EB_Bastion_FS_Skinner,49.1662909961778,-123.937543999715,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109775,Front at Museum (NB),NB_Front_FS_Museum,49.1663025261857,-123.93522097902,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109777,Comox at Terminal (WB),WB_Comox_NS_Terminal,49.1702865166488,-123.940202216106,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109789,Departure Bay at Estevan (NB),NB_Departure Bay_FS_Estevan,49.1917169956305,-123.966361000342,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109911,Hammond Bay at Fillinger (WB),WB_Hammond Bay_NS_Fillinger,49.2339299955362,-123.996105999384,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109847,Country Club Exchange Bay G,Country_Club_Exchange_Bay_G,49.2064208773203,-124.003114506778,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109971,Prideaux Street Exchange Bay G,Prideaux_Street_Exchange_Bay_G,49.1646069960389,-123.944734999887,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109973,Comox at Prideaux (WB),WB_Comox_NS_Prideaux,49.1703569957857,-123.94522499977,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109983,Dufferin at Boundary (WB),WB_Dufferin_NS_Boundary,49.183268996065,-123.971806000567,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110215,Norwell at Victoria (WB),WB_Norwell_NS_Victoria,49.2079659959801,-124.015163000486,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110421,Memorial at Railway (NB),NB_Memorial_FS_Railway,49.3485189353078,-124.441463296631,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110352,Village 310 block (WB),WB_310_block_Village,49.3488092544182,-124.432928090913,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110354,Memorial at Fern Rd W (SB),SB_Memorial_NS_Fern Rd W,49.346360992772,-124.441724638919,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110362,Memorial 750 block (NB),NB_750_block_Memorial,49.3450160630521,-124.441572187186,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110509,Prideaux Street Exchange Bay E,Prideaux_Street_Exchange_Bay_E,49.1645223643254,-123.943812404541,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110510,Prideaux Street Exchange Bay F,Prideaux_Street_Exchange_Bay_F,49.1646237926709,-123.943911546711,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110522,Prideaux Street Exchange Bay B,Prideaux_Street_Exchange_Bay_B,49.1642260840697,-123.943404971205,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110508,Prideaux Street Exchange Bay A,Prideaux_Street_Exchange_Bay_A,49.1641417764846,-123.943316400215,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110511,Country Club Exchange Bay F,Country_Club_Exchange_Bay_F,49.206519046853,-124.003331960879,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110514,Country Club Exchange Bay C,Country_Club_Exchange_Bay_C,49.2068925432712,-124.004191628495,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110520,VIU Exchange Bay D,VIU_Exchange_Bay_D,49.1583019954034,-123.96655099998,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110521,Prideaux Street Exchange Bay D,Prideaux_Street_Exchange_Bay_D,49.1643031526777,-123.943504245801,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110512,Country Club Exchange Bay E,Country_Club_Exchange_Bay_E,49.2066586098789,-124.00366296448,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110513,Country Club Exchange Bay D,Country_Club_Exchange_Bay_D,49.2067556667201,-124.003872325958,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110515,Country Club Exchange Bay B,Country_Club_Exchange_Bay_B,49.2069901875925,-124.004416976549,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110516,Country Club Exchange Bay A,Country_Club_Exchange_Bay_A,49.2071877921913,-124.004911836331,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110011,Metral at Emporer (SB),SB_Metral_NS_Emporer,49.224996358567,-124.04301639266,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110022,Bowen 2320 block (EB),EB_2320_block_Bowen,49.1957926668036,-123.995377130316,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110065,Bruce at Albion (SB),SB_Bruce_FS_Albion,49.1566531247213,-123.949650142023,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110208,Terminal Ave N at Rosehill (SB),SB_Terminal Ave N_FS_Rosehill,49.1756961274653,-123.94681113939,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109908,Hammond Bay at Salmon Berry (WB),WB_Hammond Bay_NS_Salmon Berry,49.2311879962017,-123.984576999456,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109932,Hammond Bay at Marlin (EB),EB_Hammond Bay_NS_Marlin,49.2342909862605,-124.041987421531,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109863,Estevan at Brierley (EB),EB_Estevan_NS_Brierley,49.1850839961263,-123.955018000343,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109968,Wallace at Comox (SB),SB_Wallace_FS_Comox,49.1695779955009,-123.942215000192,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110364,Village 290 block (EB),EB_290_block_Village,49.3487201397145,-124.434011032278,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110076,Bowen at Caspers (WB),WB_Bowen_NS_Caspers,49.1783499957261,-123.973510000082,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109771,Fitzwilliam at Wesley (EB),EB_Fitzwilliam_FS_Wesley,49.1655249957531,-123.941129000659,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109786,Estevan at Brierley (WB),WB_Estevan_NS_Brierley,49.1850149959034,-123.95457500015,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110469,Bowen at Pryde (SB),SB_Bowen_NS_Pryde,49.1779949958234,-123.973316000582,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109972,Comox at Wallace (WB),WB_Comox_FS_Wallace,49.1702749957529,-123.942933999872,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110158,11th St 40 block (WB),WB_40_block_11th St,49.1302057135438,-123.922714550197,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110468,Bowen at East Wellington (EB),EB_Bowen_NS_East Wellington,49.1808179953373,-123.978986999454,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110480,Haliburton at Milton (NB),NB_Haliburton_FS_Milton,49.1586463968717,-123.932651949318,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109874,Victoria at Albert (WB),WB_Victoria_NS_Albert,49.1635789959508,-123.935918999919,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110001,Metral at Somerset (WB),WB_Metral_FS_Somerset,49.2155738413935,-124.031391374231,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110010,Metral 6300 block (SB),SB_6300_block_Metral,49.2288121374907,-124.043557647723,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110012,Metral at Turner (SB),SB_Metral_FS_Turner,49.2214149367659,-124.041275989709,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110030,Boundary at Nightingale (SB),SB_Boundary_NS_Nightingale,49.1856667508444,-123.972457596678,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110031,Dufferin at Boundary (EB),EB_Dufferin_FS_Boundary,49.1831319954876,-123.971807000053,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110038,Bowen at Buttertubs (EB),EB_Bowen_FS_Buttertubs,49.1763189960616,-123.966322000089,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110040,Bowen at Howard (EB),EB_Bowen_FS_Howard,49.1710929955612,-123.954825000012,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110075,Wakesiah 120 block (NB),NB_120_block_Wakesiah,49.169893995616,-123.96091600011,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110500,Wakesiah 110 block (SB),SB_110_block_Wakesiah,49.1700189960333,-123.961098000558,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110209,Terminal Ave N at Rosehill (NB),NB_Terminal Ave N_FS_Rosehill,49.1765115199099,-123.946934663166,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110226,Eastwind at Northwind (NB),NB_Eastwind_NS_Northwind,49.2477761844541,-124.118662192103,NAN,Regional District of Nanaimo Transit System,Lantzville
+110378,Sunrise at Island Hwy W (EB),EB_Sunrise_NS_Island Hwy W,49.3488490366349,-124.368375093573,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+109815,Uplands at Edgewater (NB),NB_Uplands_NS_Edgewater,49.2221709958276,-124.030808999407,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109836,Uplands at Edgewater (SB),SB_Uplands_FS_Edgewater,49.2220785004917,-124.031089240846,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109837,Uplands 4590 block (EB),EB_4590_block_Uplands,49.2199992330228,-124.027902756916,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109943,Hammond Bay at Malaspina (EB),EB_Hammond Bay_NS_Malaspina,49.2310299954521,-123.983751000061,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110465,Bowen at Meredith (SB),SB_Bowen_FS_Meredith,49.1879129956432,-123.98710400063,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110478,Haliburton at Needham (NB),NB_Haliburton_FS_Needham,49.1536587674107,-123.932409184197,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109848,Departure Bay at Wassell (NB),NB_Departure Bay_FS_Wassell,49.2076539961842,-124.000670999592,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109975,Bowen at Howard (WB),WB_Bowen_NS_Howard,49.1712069960018,-123.954716000462,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109977,Bowen at Buttertubs (WB),WB_Bowen_FS_Buttertubs,49.1773071470904,-123.968063932297,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109992,Bowen 2340 block (NB),NB_2340_block_Bowen,49.1961693118415,-123.995549267564,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109764,Jingle Pot at Calder (EB),EB_Jingle Pot_NS_Calder,49.1690937442451,-123.987044396876,NAN,Regional District of Nanaimo Transit System,Nanaimo
+104057,Wembley at Roberton Blvd (WB),WB_Wembley_AT_Roberton Blvd,49.3298559773721,-124.346369397952,NAN,Regional District of Nanaimo Transit System,Parksville
+110359,Jones at Fifth Ave W (SB),SB_Jones_FS_Fifth Ave W,49.3441088791302,-124.449197136103,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110366,Village at Qualicum (EB),EB_Village_FS_Qualicum,49.3489569959992,-124.420355999859,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110016,Boban at Mostar (EB),EB_Boban_FS_Mostar,49.2085759961177,-124.033548999594,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110136,9th St at Yee Pl (EB),EB_9th St_AT_Yee Pl,49.1399380057233,-123.95226933234,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110020,Labieux at Troy Anne (EB),EB_Labieux_FS_Troy Anne,49.1991455349482,-124.009378145087,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110025,Meredith at Robbie (EB),EB_Meredith_FS_Robbie,49.1882199957114,-123.98643400045,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110027,Meredith at Thunderbird (EB),EB_Meredith_FS_Thunderbird,49.188190995537,-123.973806000101,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110483,5th St at Hillcrest (EB),EB_5th St_FS_Hillcrest,49.155136311007,-123.959529055541,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110484,5th St at Calverley (EB),EB_5th St_NS_Calverley,49.1551091543353,-123.954554876622,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110503,4th St at Howard (EB),EB_4th St_FS_Howard,49.1589009957242,-123.954848999462,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110101,4th St at Wheatley (EB),EB_4th St_NS_Wheatley,49.1589109955405,-123.956182999681,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109767,Jingle Pot at Sarum Rise (EB),EB_Jingle Pot_NS_Sarum Rise,49.1665259954333,-123.963118000192,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109829,Dover at Applecross (EB),EB_Dover_FS_Applecross,49.2414159664473,-124.042379481377,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109936,Hammond Bay at Clipper (EB),EB_Hammond Bay_NS_Clipper,49.2341699578775,-124.024883389338,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109939,Hammond Bay at Yorkshire (EB),EB_Hammond Bay_FS_Yorkshire,49.2339032561925,-124.005979939359,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110452,Uplands at Long Lake (EB),EB_Uplands_NS_Long Lake,49.2168406583056,-124.008799498061,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110457,Wills 4900 block (EB),EB_4900_block_Wills,49.2138289955304,-124.026513999551,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110460,Rosstown at Sun Valley (EB),EB_Rosstown_FS_Sun Valley,49.1955349960483,-124.012160000097,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110462,Rosstown 2430 block (EB),EB_2430_block_Rosstown,49.1955112010568,-124.003898196333,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109761,Ashlee at Towerview (EB),EB_Ashlee_NS_Towerview,49.1701484236432,-124.002692038377,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110360,Garden Rd W at Beach (EB),EB_Garden Rd W_NS_Beach,49.3423249037068,-124.447850717753,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110361,Garden Rd W at Primrose (EB),EB_Garden Rd W_FS_Primrose,49.34229254246,-124.443345520707,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+109999,Boban at Mostar (WB),WB_Boban_NS_Mostar,49.2086979954,-124.033292000432,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110119,9th St at Yee (WB),WB_9th St_FS_Yee,49.1399866315338,-123.953449790767,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110084,Rosstown at Sparrow (WB),WB_Rosstown_FS_Sparrow,49.1955866623224,-124.008210118108,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110097,2nd St at Howard (WB),WB_2nd St_NS_Howard,49.1666199953173,-123.954895000098,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110100,4th St at Wheatley (WB),WB_4th St_NS_Wheatley,49.1589915049929,-123.955961465177,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110225,Southwind at Superior (WB),WB_Southwind_FS_Superior,49.2465069961573,-124.114863000569,NAN,Regional District of Nanaimo Transit System,Lantzville
+110449,Uplands at Long Lake (WB),WB_Uplands_FS_Long Lake,49.2169289954226,-124.008827999902,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110355,Garden Rd W at Primrose (WB),WB_Garden Rd W_NS_Primrose,49.3423970781884,-124.443356698669,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110356,Garden Rd W at Beach (WB),WB_Garden Rd W_FS_Beach,49.3423656799773,-124.44744796129,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+109988,Meredith at Manchester (WB),WB_Meredith_NS_Manchester,49.188332995411,-123.98107100067,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109750,Jingle Pot at Sarum Rise (WB),WB_Jingle Pot_FS_Sarum Rise,49.1666499960433,-123.963298999677,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110280,Finholm St S at Morison (SB),SB_Finholm St S_FS_Morison,49.3208427835503,-124.328774071313,NAN,Regional District of Nanaimo Transit System,Parksville
+110281,Finholm St S at Hirst Ave W (SB),SB_Finholm St S_NS_Hirst Ave W,49.3194487202117,-124.328787142549,NAN,Regional District of Nanaimo Transit System,Parksville
+110098,Howard at 3rd St (SB),SB_Howard_NS_3rd St,49.163250995829,-123.955321000457,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110114,Park at Honey (SB),SB_Park_NS_Honey,49.1495988685503,-123.943912091234,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110115,Park at 7th St (SB),SB_Park_FS_7th St,49.1468139956761,-123.94394699979,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109856,Glenayr at Wingrove (SB),SB_Glenayr_NS_Wingrove,49.2049969961117,-123.976192000237,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109857,Glenayr at Lynburn (SB),SB_Glenayr_NS_Lynburn,49.202210995545,-123.97626000046,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109865,Millstone at Cadogan (SB),SB_Millstone_NS_Cadogan,49.1813629955453,-123.954996000082,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110140,Park at 7th St (NB),NB_Park_NS_7th St,49.1472767528115,-123.943809253516,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110148,Victoria at Kennedy (SB),SB_Victoria_AT_Kennedy,49.1573089958542,-123.935669999381,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110255,Jingle Pot at Holland (WB),WB_Jingle Pot_FS_Holland,49.1721510488333,-123.999969305562,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110256,Jingle Pot at East Wellington (WB),WB_Jingle Pot_NS_East Wellington,49.1724059957184,-124.020992999469,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110260,Jingle Pot at Cavendish (NB),NB_Jingle Pot_NS_Cavendish,49.2004993480859,-124.035131485588,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110261,Jingle Pot at Monterey (SB),SB_Jingle Pot_NS_Monterey,49.1998372753756,-124.034874330219,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110265,Jingle Pot at East Wellington (EB),EB_Jingle Pot_FS_East Wellington,49.1722859955005,-124.020752999713,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110266,Jingle Pot at Holland (EB),EB_Jingle Pot_NS_Holland,49.1720559956647,-123.999886999933,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110267,Wright at Reid (EB),EB_Wright_NS_Reid,49.3391639961707,-124.355034000352,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+110273,Doehle at Allwood (WB),WB_Doehle_NS_Allwood,49.3302150935434,-124.332713234914,NAN,Regional District of Nanaimo Transit System,Parksville
+110274,Doehle at Tranfield (WB),WB_Doehle_FS_Tranfield,49.3301943629856,-124.335738075125,NAN,Regional District of Nanaimo Transit System,Parksville
+110017,Jingle Pot at Elmwood (EB),EB_Jingle Pot_FS_Elmwood,49.2058249955236,-124.02700600026,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110018,Jingle Pot at Sloan (EB),EB_Jingle Pot_FS_Sloan,49.2044550632743,-124.022543970788,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110019,Labieux at Black Franks (EB),EB_Labieux_FS_Black Franks,49.1999029956024,-124.015882000169,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110036,Townsite at Waddington (WB),WB_Townsite_FS_Waddington,49.1791349960671,-123.965346000279,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110037,Pryde at White (SB),SB_Pryde_FS_White,49.1783559958936,-123.972554000388,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110153,Old Victoria at Bowlsby (EB),EB_Old Victoria_NS_Bowlsby,49.1409209956589,-123.930359000094,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110278,Morison at Ballenas (EB),EB_Morison_FS_Ballenas,49.3211289956392,-124.334723000243,NAN,Regional District of Nanaimo Transit System,Parksville
+110279,Morison at Acacia St N (EB),EB_Morison_FS_Acacia St N,49.3210749040073,-124.330955935187,NAN,Regional District of Nanaimo Transit System,Parksville
+110171,Richardson at Ranchview (WB),WB_Richardson_NS_Ranchview,49.1094699957232,-123.926603000214,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110295,Stanford Ave E at Bagshaw (WB),WB_Stanford Ave E_FS_Bagshaw,49.3158020206666,-124.304678785796,NAN,Regional District of Nanaimo Transit System,Parksville
+110304,Island Hwy N at Mallard Way (WB),WB_Island Hwy N_FS_Mallard Way,49.251681904961,-124.131457450072,NAN,Regional District of Nanaimo Transit System,Nanoose
+110307,Northwest Bay 3190 block (NB),NB_3190_block_Northwest Bay,49.2641640329192,-124.19893167636,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110064,Bruce at 4th St (SB),SB_Bruce_FS_4th St,49.1586189961543,-123.949613999687,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110069,Wakesiah at Queen (NB),NB_Wakesiah_FS_Queen,49.1574500476505,-123.961050306996,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110074,Wakesiah 160 block (NB),NB_160_block_Wakesiah,49.1681179959257,-123.960937000328,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110489,107th St at Victoria (NB),NB_107th St_FS_Victoria,49.2071386080356,-124.007820234759,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110499,Collishaw at Uplands (SB),SB_Collishaw_FS_Uplands,49.2166799957015,-124.015971999453,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110200,MacMillan at Duke Point (NB),NB_MacMillan_FS_Duke Point,49.1179825434315,-123.86576936513,NAN,Regional District of Nanaimo Transit System,Nanaimo A
+110077,Bowen at East Wellington (WB),WB_Bowen_FS_East Wellington,49.1809130263408,-123.978448359453,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110081,Rosstown at Whitney (NB),NB_Rosstown_NS_Whitney,49.1956469961987,-123.997392000157,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110082,Rosstown at Woodside (WB),WB_Rosstown_FS_Woodside,49.1963749958088,-124.000844999335,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110085,Rosstown at Pheasant (WB),WB_Rosstown_NS_Pheasant,49.1956589954931,-124.013672999841,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110086,Pheasant at Stampede (NB),NB_Pheasant_FS_Stampede,49.1976159953704,-124.013981999861,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110092,Albert at Selby (SB),SB_Albert_NS_Selby,49.1616769957662,-123.939104999461,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110095,Pine at Fitzwilliam (NB),NB_Pine_FS_Fitzwilliam,49.1639709958248,-123.950195999554,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110096,Pine at Wentworth (NB),NB_Pine_NS_Wentworth,49.1656529957279,-123.950617999528,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110105,Pine at Wentworth (SB),SB_Pine_FS_Wentworth,49.1660289958456,-123.950889000074,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110212,Holyrood at Highland (SB),SB_Holyrood_NS_Highland,49.1943169961317,-123.975321999706,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110217,Aulds at Arbutus (WB),WB_Aulds_NS_Arbutus,49.2344749957643,-124.0655864,NAN,Regional District of Nanaimo Transit System,Lantzville
+110224,Superior at Stone (WB),WB_Superior_FS_Stone,49.2477009954109,-124.105857000333,NAN,Regional District of Nanaimo Transit System,Lantzville
+110228,Superior at Stone (EB),EB_Superior_FS_Stone,49.2476139000701,-124.105657011529,NAN,Regional District of Nanaimo Transit System,Lantzville
+110106,Pine at Fitzwilliam (SB),SB_Pine_NS_Fitzwilliam,49.163858995655,-123.950396999924,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110107,Pine at 4th St (SB),SB_Pine_NS_4th St,49.1591849961256,-123.946104999549,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110371,Sunrise at Lancaster (EB),EB_Sunrise_FS_Lancaster,49.3461249958787,-124.396555999538,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110372,Sunrise at Chartwell (EB),EB_Sunrise_NS_Chartwell,49.3461389955539,-124.393653000099,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110373,Sunrise at Sutton (EB),EB_Sunrise_FS_Sutton,49.3455023477224,-124.388281436559,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110374,Sunrise at Boultbee (EB),EB_Sunrise_NS_Boultbee,49.3453435958372,-124.38508761606,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+110380,Wright at Reid (WB),WB_Wright_FS_Reid,49.3392729957944,-124.355125000568,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+110381,Wembley at Lowrys (SB),SB_Wembley_FS_Lowrys,49.334888995439,-124.354698999789,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+110382,Island Hwy W at Wright (SB),SB_Island Hwy W_FS_Wright,49.3392699958763,-124.352893000085,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+110390,Corfield 280 block (SB),SB_280_block_Corfield,49.3159958918014,-124.307168903484,NAN,Regional District of Nanaimo Transit System,Parksville
+110396,Island Hwy E at Martindale (EB),EB_Island Hwy E_NS_Martindale,49.3162078872879,-124.288543213928,NAN,Regional District of Nanaimo Transit System,Parksville
+110399,Northwest Bay 1230 block (SB),SB_1230_block_Northwest Bay,49.3047027920126,-124.25921685669,NAN,Regional District of Nanaimo Transit System,Parksville
+109765,Jingle Pot 1950 block (EB),EB_1950_block_Jingle Pot,49.1679641636542,-123.978787831282,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109766,Jingle Pot at Bird Sanctuary (EB),EB_Jingle Pot_NS_Bird Sanctuary,49.166548886199,-123.969170340955,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109783,Millstone at Hunter (NB),NB_Millstone_NS_Hunter,49.1792824077316,-123.954897750245,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109784,Millstone at Cadogan (NB),NB_Millstone_FS_Cadogan,49.1814379955043,-123.954819999458,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109787,Estevan at Maple (NB),NB_Estevan_FS_Maple,49.1872749955083,-123.958106999426,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109790,Marlborough at Lynburn (WB),WB_Marlborough_NS_Lynburn,49.1937969955518,-123.971463999575,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109792,Glenayr at Argyle (NB),NB_Glenayr_FS_Argyle,49.1995431402752,-123.976162035128,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109794,Glenayr at Wingrove (NB),NB_Glenayr_FS_Wingrove,49.2049779636172,-123.976048595216,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109798,Neyland at Departure Bay (NB),NB_Neyland_NS_Departure Bay,49.209032632752,-123.987269386969,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109804,Barons 3110 block (WB),WB_3110_block_Barons,49.2089242193023,-124.002015550941,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110401,Northwest Bay at Gabriola (EB),EB_Northwest Bay_NS_Gabriola,49.2987039161984,-124.248703558527,NAN,Regional District of Nanaimo Transit System,Parksville
+109903,Hammond Bay at Overlook (WB),WB_Hammond Bay_FS_Overlook,49.2267167683071,-123.959190374622,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109909,Hammond Bay at Williamson (WB),WB_Hammond Bay_FS_Williamson,49.2323059953446,-123.989758999862,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109917,Brickyard at Sunset (NB),NB_Brickyard_FS_Sunset,49.2404380949543,-124.026271719435,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110437,Finholm St S at Hirst Ave W (NB),NB_Finholm St S_FS_Hirst Ave W,49.3195193762235,-124.328294981763,NAN,Regional District of Nanaimo Transit System,Parksville
+110438,Finholm St S at Morison (NB),NB_Finholm St S_NS_Morison,49.3208182186693,-124.3283387901,NAN,Regional District of Nanaimo Transit System,Parksville
+109805,Ross at Emerald (WB),WB_Ross_FS_Emerald,49.2116329957438,-124.003711000447,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109806,Ross at Shammys (WB),WB_Ross_NS_Shammys,49.2127109956146,-124.007751000008,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109807,Ross at Summit (WB),WB_Ross_NS_Summit,49.2136689961254,-124.009853999842,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109808,Ross at Dingle Bingle (WB),WB_Ross_FS_Dingle Bingle,49.2150639956198,-124.011762999717,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109809,Ross at Brighton (WB),WB_Ross_NS_Brighton,49.2157839959301,-124.014567999998,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109810,Collishaw at Uplands (NB),NB_Collishaw_NS_Uplands,49.2167949954032,-124.015714000654,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109811,Uplands at Stonewood (WB),WB_Uplands_NS_Stonewood,49.2173349957371,-124.01706999933,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109812,Uplands at Butternut (WB),WB_Uplands_NS_Butternut,49.2184249960486,-124.019261999837,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109818,Uplands at Leah (NB),NB_Uplands_FS_Leah,49.2348191949692,-124.036993609348,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109820,Uplands at McRobb (NB),NB_Uplands_NS_McRobb,49.2386519959343,-124.038230000265,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109823,Dover at Lewis (WB),WB_Dover_FS_Lewis,49.241657039254,-124.045996194306,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109824,Dover at Harrier (WB),WB_Dover_FS_Harrier,49.2417409961439,-124.049349000168,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109832,Uplands 5480 block (SB),SB_5480_block_Uplands,49.2336689188441,-124.037296160762,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109840,Ross at Brighton (EB),EB_Ross_NS_Brighton,49.2157699957264,-124.015071000354,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110318,Northwest Bay at Terrien (WB),WB_Northwest Bay_FS_Terrien,49.2999950466956,-124.243573604956,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110319,Northwest Bay at Gabriola (WB),WB_Northwest Bay_FS_Gabriola,49.2991030569476,-124.248431785364,NAN,Regional District of Nanaimo Transit System,Parksville
+110320,Northwest Bay at Langara (NB),NB_Northwest Bay_FS_Langara,49.3029696898274,-124.256389571563,NAN,Regional District of Nanaimo Transit System,Parksville
+110321,Northwest Bay 1230 block (NB),NB_1230_block_Northwest Bay,49.3050220438989,-124.258880285162,NAN,Regional District of Nanaimo Transit System,Parksville
+110444,Uplands at Departure Bay (NB),NB_Uplands_FS_Departure Bay,49.2099417947865,-123.997176689499,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110445,Uplands at Mexicana (NB),NB_Uplands_FS_Mexicana,49.211496995379,-123.998057000645,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110446,Uplands at Villa (NB),NB_Uplands_FS_Villa,49.21320619132,-123.998445804003,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110447,Uplands 3510 block (WB),WB_3510_block_Uplands,49.2160737674888,-124.002725534347,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110451,Uplands at Littleford (EB),EB_Uplands_FS_Littleford,49.2169248367972,-124.014432485352,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110456,Emerald at Crystal Plc (WB),WB_Emerald_NS_Crystal Place,49.2119669961201,-124.002404000652,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110459,Pheasant at Stampede (SB),SB_Pheasant_NS_Stampede,49.1974239955606,-124.014151000351,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110463,Rosstown at Woodside (EB),EB_Rosstown_NS_Woodside,49.1962709955696,-124.000716999861,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110470,Vancouver at Bryden (NB),NB_Vancouver_NS_Bryden,49.1739409955582,-123.944312000334,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110471,Vancouver at Townsite (NB),NB_Vancouver_NS_Townsite,49.1774129960993,-123.945851000053,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110472,Haliburton at Chase River (NB),NB_Haliburton_FS_Chase River,49.1362299960149,-123.921343999691,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110335,Island Hwy W at Wright (NB),NB_Island Hwy W_FS_Wright,49.3403968577411,-124.353951150467,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+110340,Sunrise at Nicolls (WB),WB_Sunrise_FS_Nicolls,49.3449683135529,-124.382479670872,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+110341,Sunrise at Boultbee (WB),WB_Sunrise_FS_Boultbee,49.3455284826894,-124.385677639626,NAN,Regional District of Nanaimo Transit System,Nanaimo G
+110342,Sunrise at Sutton (WB),WB_Sunrise_NS_Sutton,49.345599995429,-124.387977999765,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110343,Sunrise at Chartwell (WB),WB_Sunrise_FS_Chartwell,49.3462539961449,-124.393606000351,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110344,Sunrise at Lancaster (WB),WB_Sunrise_NS_Lancaster,49.3462389955537,-124.396636000627,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110345,Bennett at Cardinal (NB),NB_Bennett_FS_Cardinal,49.3479425271711,-124.398885303521,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110346,Island Hwy W 2010 block (WB),WB_2010_block_Island Hwy W,49.3500067763486,-124.402383195945,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110348,Village at Hollywood (WB),WB_Village_FS_Hollywood,49.3497428359271,-124.410487771435,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110349,Village at Nootka (WB),WB_Village_FS_Nootka,49.3493893406563,-124.416943284695,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110357,Jones at Sixth Ave W (NB),NB_Jones_FS_Sixth Ave W,49.3436729798763,-124.449043276453,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110481,Haliburton at Crace (NB),NB_Haliburton_NS_Crace,49.161588680432,-123.932804292025,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109852,Neyland at Departure Bay (SB),SB_Neyland_FS_Departure Bay,49.2093659953976,-123.987238000121,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109853,Neyland at Crestwood (SB),SB_Neyland_NS_Crestwood,49.2074629954881,-123.988356000567,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109858,Glenayr at Argyle (SB),SB_Glenayr_FS_Argyle,49.1991519958084,-123.976304000009,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109859,Glenayr at Marlborough (SB),SB_Glenayr_NS_Marlborough,49.1961629957039,-123.976266000442,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109866,Millstone at Hunter (SB),SB_Millstone_FS_Hunter,49.1791819957352,-123.955070999442,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109868,Townsite at Churchill (EB),EB_Townsite_FS_Churchill,49.1769269952942,-123.952281999715,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109877,Stewart at Cypress (NB),NB_Stewart_FS_Cypress,49.1803479545266,-123.945582970357,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109878,Stewart at Larch (NB),NB_Stewart_NS_Larch,49.184898245037,-123.94738653428,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109964,Stewart at Maple (EB),EB_Stewart_NS_Maple,49.1872269959242,-123.950152000261,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109969,Wallace at Campbell (SB),SB_Wallace_FS_Campbell,49.168237995497,-123.941894000484,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109970,Wentworth at Richards (WB),WB_Wentworth_NS_Richards,49.1670379953515,-123.94232399948,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109881,Brechin at Beach (WB),WB_Brechin_FS_Beach,49.1899649958955,-123.95579199942,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109978,Pryde at White (NB),NB_Pryde_NS_White,49.1781739954311,-123.972355000644,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109997,Labieux at Ardoon (WB),WB_Labieux_FS_Ardoon,49.2041189958131,-124.020842000243,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109755,Westwood at Rockwood (WB),WB_Westwood_NS_Rockwood,49.169372995407,-123.991207999796,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109757,Arbot at Fountain Gate (WB),WB_Arbot_NS_Fountain Gate,49.166751996047,-124.001444999388,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109758,Arbot at South View (WB),WB_Arbot_FS_South View,49.166769995606,-124.003532999795,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109763,Jingle Pot at Ashlee (EB),EB_Jingle Pot_FS_Ashlee,49.1699894573062,-123.991446756119,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110365,Village at Hemsworth (EB),EB_Village_FS_Hemsworth,49.3484539925024,-124.42799258334,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110367,Village at Nootka (EB),EB_Village_FS_Nootka,49.3493437067769,-124.416109316606,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110368,Village at Hollywood (EB),EB_Village_FS_Hollywood,49.3497096946141,-124.409085342005,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110369,Island Hwy W 1990 block (EB),EB_1990_block_Island Hwy W,49.3499715181836,-124.403138954691,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110002,Metral at Bergen Op Zoom (WB),WB_Metral_FS_Bergen Op Zoom,49.21806199558,-124.037362999729,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110003,Metral at Turner (NB),NB_Metral_FS_Turner,49.2220228851115,-124.041445090357,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110005,Metral 6300 block (NB),NB_6300_block_Metral,49.2287815748585,-124.043456071422,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110008,Metral 6530 block (SB),SB_6530_block_Metral,49.2329824830707,-124.048441479389,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110009,Metral at Enterprise (SB),SB_Metral_NS_Enterprise,49.2311472886931,-124.04408682225,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110013,Metral at Bergen Op Zoom (EB),EB_Metral_FS_Bergen Op Zoom,49.2177119960799,-124.037033999726,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110120,Howard at Weber (NB),NB_Howard_FS_Weber,49.1425927988279,-123.955436399505,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110141,Park at Honey (NB),NB_Park_NS_Honey,49.1494154910315,-123.943794724084,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110024,Bowen at Fern (SB),SB_Bowen_FS_Fern,49.189849843268,-123.989719788202,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110034,Waddington at Oakley (SB),SB_Waddington_FS_Oakley,49.1834279957584,-123.962795999774,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110039,Bowen at Wakesiah (EB),EB_Bowen_FS_Wakesiah,49.1730569955412,-123.960338999838,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110161,Extension at Roberta Rd E (SB),SB_Extension_FS_Roberta Rd E,49.11953764283,-123.922925433274,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110163,Extension at Country Hills (SB),SB_Extension_FS_Country Hills,49.1128813055066,-123.92851507585,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110175,Extension at Roberta Rd E (NB),NB_Extension_NS_Roberta Rd E,49.1193362203617,-123.922677441659,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110294,McVickers at Stanford Ave E (SB),SB_McVickers_NS_Stanford Ave E,49.3165979962272,-124.302584286352,NAN,Regional District of Nanaimo Transit System,Parksville
+110063,Fitzwilliam at MacHleary (WB),WB_Fitzwilliam_FS_MacHleary,49.1637129953954,-123.948909000199,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110482,Wakesiah at Queen (SB),SB_Wakesiah_NS_Queen,49.1578099956207,-123.961250000676,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110488,Fitzwilliam at MacHleary (EB),EB_Fitzwilliam_NS_MacHleary,49.1636119958143,-123.948740000434,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109772,Wallace at Fitzwilliam (SB),SB_Wallace_FS_Fitzwilliam,49.1655579961668,-123.939700999816,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109778,Stewart at Dawes (NB),NB_Stewart_FS_Dawes,49.1742573768939,-123.942811264177,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109779,Stewart at Mt Benson (NB),NB_Stewart_FS_Mt Benson,49.1758707790468,-123.94352425549,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109782,Townsite at Millstone (WB),WB_Townsite_NS_Millstone,49.1770749956518,-123.954538000277,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109800,Departure Bay at Rock City (WB),WB_Departure Bay_FS_Rock City,49.2099109960273,-123.994733999498,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109889,Departure Bay at Merry Men (NB),NB_Departure Bay_FS_Merry Men,49.2085016890411,-123.977398979396,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109891,Departure Bay at Charles (EB),EB_Departure Bay_NS_Charles,49.2101119956474,-123.984788000581,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109893,Departure Bay at Little John (EB),EB_Departure Bay_NS_Little John,49.207374844603,-123.97256912104,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109894,Hammond Bay at Friar Tuck (EB),EB_Hammond Bay_NS_Friar Tuck,49.2068754548307,-123.969293772902,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109895,Hammond Bay 3000 block (NB),NB_3000_block_Hammond Bay,49.2092549299243,-123.964661343081,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109898,Hammond Bay at Linley (NB),NB_Hammond Bay_NS_Linley,49.2171619953979,-123.955029999535,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109901,Hammond Bay at Overlook (NB),NB_Hammond Bay_FS_Overlook,49.2227206279631,-123.95058264311,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109904,Hammond Bay at Piper (WB),WB_Hammond Bay_FS_Piper,49.2285212303778,-123.963089825637,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109907,Hammond Bay at Frontage (WB),WB_Hammond Bay_NS_Frontage,49.2314869958389,-123.979656999848,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109910,Hammond Bay at Dunn (WB),WB_Hammond Bay_FS_Dunn,49.2333469959576,-123.992624000268,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109912,Hammond Bay at Yorkshire (WB),WB_Hammond Bay_NS_Yorkshire,49.2340039960018,-124.006661999401,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109915,Hammond Bay at Brickyard (WB),WB_Hammond Bay_NS_Brickyard,49.2342800999289,-124.025579983885,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109916,Brickyard at Broadway (NB),NB_Brickyard_FS_Broadway,49.2379689958732,-124.026244999552,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109919,McGirr at McRobb (SB),SB_McGirr_NS_McRobb,49.2396049956288,-124.031992000218,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109920,McGirr at Thyme (SB),SB_McGirr_AT_Thyme,49.2355048831305,-124.031888853068,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109816,Uplands at Turner (NB),NB_Uplands_FS_Turner,49.2264109960391,-124.035485999563,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109830,Uplands at McRobb (SB),SB_Uplands_NS_McRobb,49.2390389955979,-124.03884000013,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109831,Uplands 6100 block (SB),SB_6100_block_Uplands,49.2366289958112,-124.037244999479,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109833,Uplands at Parkwood (SB),SB_Uplands_NS_Parkwood,49.2312659953339,-124.037259999695,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109839,Uplands at Butternut (EB),EB_Uplands_NS_Butternut,49.2184859958179,-124.019827000117,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109934,Hammond Bay at Uplands (EB),EB_Hammond Bay_FS_Uplands,49.234141215618,-124.036649285307,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109935,Hammond Bay at Turner (EB),EB_Hammond Bay_FS_Turner,49.234104658698,-124.028539494152,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109937,Hammond Bay at Rutherford (EB),EB_Hammond Bay_FS_Rutherford,49.2340889957961,-124.018276999819,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109942,Hammond Bay at Williamson (EB),EB_Hammond Bay_FS_Williamson,49.2317472066642,-123.988763292533,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109946,Hammond Bay at Tiki (EB),EB_Hammond Bay_FS_Tiki,49.2305219957555,-123.969105000056,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109947,Hammond Bay at Piper (EB),EB_Hammond Bay_NS_Piper,49.22851999608,-123.963330999853,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109952,Hammond Bay at Linley (SB),SB_Hammond Bay_FS_Linley,49.2171889955557,-123.955220000606,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109953,Hammond Bay at Nottingham (SB),SB_Hammond Bay_NS_Nottingham,49.2135362471007,-123.956530907221,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109954,Hammond Bay at Rickers Curve (WB),WB_Hammond Bay_NS_Rickers Curve,49.2115100667912,-123.957590008006,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109956,Hammond Bay at Departure Bay (WB),WB_Hammond Bay_NS_Departure Bay,49.2069571559413,-123.969608133514,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109957,Departure Bay at Bay (SB),SB_Departure Bay_FS_Bay,49.2056779954048,-123.970075000352,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110450,Uplands at Bournemouth (WB),WB_Uplands_NS_Bournemouth,49.217016202336,-124.012629498553,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110453,Uplands at Sunrise (EB),EB_Uplands_NS_Sunrise,49.21617599596,-124.005498000012,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109845,Ross at Emerald (SB),SB_Ross_FS_Emerald,49.2104599957904,-124.002974999481,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109846,Ross at Knight (SB),SB_Ross_FS_Knight,49.20846099582,-124.005192999438,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109849,Departure Bay at Mexicana (EB),EB_Departure Bay_FS_Mexicana,49.2087269954643,-123.998212999528,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109850,Departure Bay at Rock City (EB),EB_Departure Bay_NS_Rock City,49.209813995327,-123.994547999508,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109851,Departure Bay at Shamrock (EB),EB_Departure Bay_FS_Shamrock,49.2100239955584,-123.989116000006,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109867,Townsite at Millstone (EB),EB_Townsite_FS_Millstone,49.1769539955393,-123.954243000125,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109870,Stewart at Mt Benson (SB),SB_Stewart_NS_Mt Benson,49.1758676800539,-123.943834676775,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109876,Stewart at Townsite (NB),NB_Stewart_FS_Townsite,49.178022255231,-123.944478975096,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109967,Stewart at Townsite (SB),SB_Stewart_FS_Townsite,49.1775339341333,-123.944570319751,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109979,Townsite at McKay (EB),EB_Townsite_NS_McKay,49.1793589955521,-123.966997000383,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109981,Waddington at Oakley (NB),NB_Waddington_NS_Oakley,49.1834609955918,-123.962586000301,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109989,Meredith at Robbie (WB),WB_Meredith_NS_Robbie,49.1883639954705,-123.986474000231,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109995,Labieux at Oriole (WB),WB_Labieux_NS_Oriole,49.1992659961937,-124.011124000364,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109752,Jingle Pot at Valley Oak (WB),WB_Jingle Pot_FS_Valley Oak,49.1668687608067,-123.97450191235,NAN,Regional District of Nanaimo Transit System,Nanaimo
+109754,Jingle Pot at Calder (WB),WB_Jingle Pot_FS_Calder,49.1692119958183,-123.987129000193,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110363,Village at Berwick Rd N (EB),EB_Village_NS_Berwick Rd N,49.349043928918,-124.440666119192,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+104053,Island Hwy W AT Lion's Way (SB),SB_Island Hwy_W_ At_Lion's Way,49.4043292022307,-124.631617409961,NAN,Regional District of Nanaimo Transit System,Nanaimo H
+104041,Pym at Sanderson (SB),SB_Pym_FS_Sanderson,49.3347108563452,-124.340561492262,NAN,Regional District of Nanaimo Transit System,Parksville
+104043,Pym at temple (SB),SB_Pym_FS_Temple,49.3366404677107,-124.340639108584,NAN,Regional District of Nanaimo Transit System,Parksville
+110271,Temple at Chinook (SB),SB_Temple_NS_Chinook,49.3337389958178,-124.335217000017,NAN,Regional District of Nanaimo Transit System,Parksville
+110272,Temple at Soriel (SB),SB_Temple_FS_Soriel,49.3314619954682,-124.33310700014,NAN,Regional District of Nanaimo Transit System,Parksville
+110275,Pym St N 440 block (SB),SB_440_block_Pym St N,49.3292023451971,-124.33794889969,NAN,Regional District of Nanaimo Transit System,Parksville
+110276,Pym St N at Brice (SB),SB_Pym St N_NS_Brice,49.3258379961913,-124.337895999624,NAN,Regional District of Nanaimo Transit System,Parksville
+110277,Pym St N at Forsyth (SB),SB_Pym St N_FS_Forsyth,49.3233149961088,-124.337945999806,NAN,Regional District of Nanaimo Transit System,Parksville
+110282,Chestnut at Mulberry (SB),SB_Chestnut_FS_Mulberry,49.3159099961216,-124.333128000241,NAN,Regional District of Nanaimo Transit System,Parksville
+110287,Hirst Ave W 330 block (EB),EB_330_block_Hirst Ave W,49.3191588916268,-124.320754214888,NAN,Regional District of Nanaimo Transit System,Parksville
+110290,Island Hwy E at McCarter (EB),EB_Island Hwy E_NS_McCarter,49.3206012568219,-124.311174786031,NAN,Regional District of Nanaimo Transit System,Parksville
+110292,Island Hwy E at Bagshaw (EB),EB_Island Hwy E_FS_Bagshaw,49.3192519150252,-124.303608689397,NAN,Regional District of Nanaimo Transit System,Parksville
+110293,McVickers at Island Hwy E (SB),SB_McVickers_FS_Island Hwy E,49.3185297500142,-124.302618090432,NAN,Regional District of Nanaimo Transit System,Parksville
+110296,Corfield 270 block (NB),NB_270_block_Corfield,49.3160489960307,-124.306970000457,NAN,Regional District of Nanaimo Transit System,Parksville
+110297,Corfield at Jensen Ave E (NB),NB_Corfield_NS_Jensen Ave E,49.3176129953855,-124.307018000312,NAN,Regional District of Nanaimo Transit System,Parksville
+110083,Rosstown 2440 block (WB),WB_2440_block_Rosstown,49.195627996202,-124.004196000625,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110384,Island Hwy W at Finholm St N (EB),EB_Island Hwy W_FS_Finholm St N,49.3246309961952,-124.328157999843,NAN,Regional District of Nanaimo Transit System,Parksville
+110385,Island Hwy W at Moilliet St N (EB),EB_Island Hwy W_FS_Moilliet St N,49.3229571721011,-124.32273557161,NAN,Regional District of Nanaimo Transit System,Parksville
+110391,Stanford Ave E at Bagshaw (EB),EB_Stanford Ave E_NS_Bagshaw,49.3154729704045,-124.304670357248,NAN,Regional District of Nanaimo Transit System,Parksville
+110392,McVickers at Stanford Ave E (NB),NB_McVickers_FS_Stanford Ave E,49.316239924968,-124.302185173658,NAN,Regional District of Nanaimo Transit System,Parksville
+110393,McVickers at Island Hwy E (NB),NB_McVickers_NS_Island Hwy E,49.3187446531588,-124.302197698922,NAN,Regional District of Nanaimo Transit System,Parksville
+110422,Pym St N 440 block (NB),NB_440_block_Pym St N,49.3293162461285,-124.337768917692,NAN,Regional District of Nanaimo Transit System,Parksville
+110423,Doehle at Tranfield (EB),EB_Doehle_NS_Tranfield,49.3301010533754,-124.336358470912,NAN,Regional District of Nanaimo Transit System,Parksville
+110424,Doehle at Allwood (EB),EB_Doehle_FS_Allwood,49.3300882663688,-124.332954403591,NAN,Regional District of Nanaimo Transit System,Parksville
+110426,Temple at Sanderson (NB),NB_Temple_NS_Sanderson,49.3344199955024,-124.335644000043,NAN,Regional District of Nanaimo Transit System,Parksville
+110427,Temple at Digby (WB),WB_Temple_FS_Digby,49.3358680672229,-124.337788168972,NAN,Regional District of Nanaimo Transit System,Parksville
+110431,Hirst Ave W 330 block (WB),WB_330_block_Hirst Ave W,49.3194454611536,-124.321194000151,NAN,Regional District of Nanaimo Transit System,Parksville
+110432,Moilliet St S at Hirst Ave W (SB),SB_Moilliet St S_FS_Hirst Ave W,49.3188063580664,-124.32397528641,NAN,Regional District of Nanaimo Transit System,Parksville
+110435,Despard at Moilliet St S (WB),WB_Despard_FS_Moilliet St S,49.3121544719512,-124.324410718784,NAN,Regional District of Nanaimo Transit System,Parksville
+110436,Chestnut at Mulberry (NB),NB_Chestnut_NS_Mulberry,49.3158179955311,-124.332900999661,NAN,Regional District of Nanaimo Transit System,Parksville
+110439,Morison at Acacia St N (WB),WB_Morison_FS_Acacia St N,49.321363096097,-124.331831786025,NAN,Regional District of Nanaimo Transit System,Parksville
+110440,Morison at Ballenas (WB),WB_Morison_NS_Ballenas,49.3212489962287,-124.334852999476,NAN,Regional District of Nanaimo Transit System,Parksville
+110441,Pym St N at Jenkins (NB),NB_Pym St N_NS_Jenkins,49.3216379962054,-124.337742999786,NAN,Regional District of Nanaimo Transit System,Parksville
+110325,Island Hwy E 670 block (WB),WB_670_block_Island Hwy E,49.3167169343485,-124.289071857225,NAN,Regional District of Nanaimo Transit System,Parksville
+110326,Island Hwy E 500 block (WB),WB_500_block_Island Hwy E,49.3180103777903,-124.296408642585,NAN,Regional District of Nanaimo Transit System,Parksville
+110328,Island Hwy W at Sutherland (WB),WB_Island Hwy W_NS_Sutherland,49.3223079958512,-124.318295000264,NAN,Regional District of Nanaimo Transit System,Parksville
+110329,Island Hwy W at Moilliet St N (WB),WB_Island Hwy W_FS_Moilliet St N,49.3237762778623,-124.324108071008,NAN,Regional District of Nanaimo Transit System,Parksville
+110330,Island Hwy W at Roscow (WB),WB_Island Hwy W_FS_Roscow,49.3244638337997,-124.32701302796,NAN,Regional District of Nanaimo Transit System,Parksville
+110331,Island Hwy W at Rushton (WB),WB_Island Hwy W_FS_Rushton,49.3267454255681,-124.334833666837,NAN,Regional District of Nanaimo Transit System,Parksville
+110033,Dufferin at Grant (EB),EB_Dufferin_NS_Grant,49.1843694323406,-123.9668103051,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110284,Moilliet St S at Harnish (NB),NB_Moilliet St S_FS_Harnish,49.3160087367359,-124.323555505728,NAN,Regional District of Nanaimo Transit System,Parksville
+110286,Moilliet St S at Jensen Ave W (NB),NB_Moilliet St S_FS_Jensen Ave W,49.3190387380112,-124.323510532927,NAN,Regional District of Nanaimo Transit System,Parksville
+110291,Island Hwy E at Corfield (EB),EB_Island Hwy E_FS_Corfield,49.3200325444987,-124.306676323204,NAN,Regional District of Nanaimo Transit System,Parksville
+110498,Wakesiah 170 block (SB),SB_170_block_Wakesiah,49.1677849956142,-123.961096999991,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110087,Jingle Pot at Chantrells (NB),NB_Jingle Pot_NS_Chantrells,49.205925996062,-124.018999000151,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110430,Hirst Ave W at Cheney (WB),WB_Hirst Ave W_FS_Cheney,49.3195045821633,-124.317298963306,NAN,Regional District of Nanaimo Transit System,Parksville
+110433,Moilliet St S at Jensen Ave W (SB),SB_Moilliet St S_FS_Jensen Ave W,49.3172044678159,-124.323829957981,NAN,Regional District of Nanaimo Transit System,Parksville
+110434,Moilliet St S at Harnish (SB),SB_Moilliet St S_NS_Harnish,49.3161540287493,-124.323804374543,NAN,Regional District of Nanaimo Transit System,Parksville
+110443,Pym St N at Brice (NB),NB_Pym St N_FS_Brice,49.3260139961175,-124.337706000296,NAN,Regional District of Nanaimo Transit System,Parksville
+104036,Stanhope at Parkside  (EB),EB_Stanhope_NS_Parkside,49.3335076773698,-124.345178838362,NAN,Regional District of Nanaimo Transit System,Parksville
+104037,Stanhope at Parkside (WB),WB_Stanhope_NS_Parkside,49.3336443073981,-124.344616310243,NAN,Regional District of Nanaimo Transit System,Parksville
+104038,Stanhope at Belson (EB),EB_Stanhope_FS_Belson,49.3335561037479,-124.341118007064,NAN,Regional District of Nanaimo Transit System,Parksville
+104039,Stanhope at Belson (WB),WB_Stanhope_NS_Belson,49.3336880306887,-124.341194628699,NAN,Regional District of Nanaimo Transit System,Parksville
+104040,Northboudn Pym at Sanderson,NB_Pym_NS_Sanderson,49.3347516032823,-124.340368957488,NAN,Regional District of Nanaimo Transit System,Parksville
+104042,Pym at Temple (NB),NB_Pym_NS_Temple,49.3366343345616,-124.340429154858,NAN,Regional District of Nanaimo Transit System,Parksville
+104044,McMillan at Harrison (SB),SB_McMillan_FS_Harrison,49.3202202596815,-124.317004870972,NAN,Regional District of Nanaimo Transit System,Parksville
+110032,Dufferin at Seafield (EB),EB_Dufferin_FS_Seafield,49.183700996004,-123.969186999567,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110285,Moilliet St S at Jensen Ave W (NB),NB_Moilliet St S_NS_Jensen Ave W,49.3176308524944,-124.323566071233,NAN,Regional District of Nanaimo Transit System,Parksville
+110288,McMillan at Harrison (NB),NB_McMillan_NS_Harrison,49.3202842738577,-124.316557760282,NAN,Regional District of Nanaimo Transit System,Parksville
+110386,McMillan at Island Hwy W (SB),SB_McMillan_FS_Island Hwy W,49.3216523888718,-124.316984319198,NAN,Regional District of Nanaimo Transit System,Parksville
+110387,McMillan at Jensen Ave W (SB),SB_McMillan_NS_Jensen Ave W,49.3187124280261,-124.31673640884,NAN,Regional District of Nanaimo Transit System,Parksville
+110395,Island Hwy E 510 block (EB),EB_510_block_Island Hwy E,49.3176270577468,-124.29649834976,NAN,Regional District of Nanaimo Transit System,Parksville
+109982,Dufferin at Seafield (WB),WB_Dufferin_FS_Seafield,49.184429995476,-123.967191999405,NAN,Regional District of Nanaimo Transit System,Nanaimo
+110298,Jensen Ave E at McCarter (WB),WB_Jensen Ave E_NS_McCarter,49.3183767388989,-124.309415571053,NAN,Regional District of Nanaimo Transit System,Parksville
+110308,Northwest Bay at Apollo (NB),NB_Northwest Bay_FS_Apollo,49.2729872943508,-124.192355200559,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110383,Island Hwy W at Rushton (EB),EB_Island Hwy W_NS_Rushton,49.3265679959336,-124.33494000031,NAN,Regional District of Nanaimo Transit System,Parksville
+110412,Northwest Bay at Apollo (SB),SB_Northwest Bay_NS_Apollo,49.2728809849456,-124.193087422662,NAN,Regional District of Nanaimo Transit System,Nanaimo E
+110347,Village 840 block (WB),WB_840_block_Village,49.3499378548847,-124.406902657474,NAN,Regional District of Nanaimo Transit System,Qualicum Beach
+110506,Pym St N at Morison (SB),SB_Pym St N_NS_Morison,49.321304393703,-124.337955539539,NAN,Regional District of Nanaimo Transit System,Parksville
+110507,Jensen Ave W at McMillan (WB),WB_Jensen Ave W_NS_McMillan,49.3185440028305,-124.316113822274,NAN,Regional District of Nanaimo Transit System,Parksville
+110519,VIU Exchange Bay B,VIU_Exchange_Bay_B,49.1581079582026,-123.966351433537,NAN,Regional District of Nanaimo Transit System,Nanaimo

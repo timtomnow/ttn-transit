@@ -1,0 +1,68 @@
+name: Deploy to GitHub Pages
+
+# Builds the Vite app and deploys dist/ to GitHub Pages on every push to main,
+# and nightly so the schedule data (GTFS, a rolling ~3-week window) stays fresh.
+# Set Settings → Pages → Source to "GitHub Actions" (no gh-pages branch needed).
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 10:00 UTC ≈ 2–3 am Pacific (depending on DST).
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a newer run supersede an in-flight deploy; never cancel a run mid-deploy.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Phase 1: download the live BC Transit GTFS zip and build public/data/.
+      # If the download fails the job fails, and the previous deployment stays live.
+      # - name: Build GTFS data
+      #   run: npm run gtfs:live
+
+      # Lint + typecheck + test + build (fails the deploy if any step fails).
+      # The Vite build inlines VITE_* values at build time. Public values only;
+      # never put a secret key here.
+      - name: Check and build
+        run: npm run check
+        env:
+          VITE_RT_BASE_URL: ${{ vars.VITE_RT_BASE_URL }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

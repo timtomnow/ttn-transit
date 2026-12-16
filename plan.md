@@ -1,0 +1,676 @@
+# Nansit — Product Spec & Build Plan
+
+> App name **Nansit**; repo / base path **`ttn-transit`** (see §8 #7).
+
+A free, personal-use PWA for **Nanaimo (RDN) transit**: explore routes with live
+bus positions, build saved trips with a short wizard, and glance at "when is my
+next bus" in a map view or a simple linear view. Published on GitHub Pages,
+installable on a phone, guest mode by default with optional login/sync.
+
+> **How to use this plan:** work one phase at a time, top to bottom. Each phase
+> lists its deliverables and a **Done when** checklist. When a phase is done,
+> mark it ✅ here, update [CLAUDE.md](CLAUDE.md) if conventions/code map changed,
+> and hand back a proposed commit title + description (Claude never commits).
+> The decisions made so far are in **§8**. Open questions #11–15 (privacy,
+> analytics, on-time) are at the end of §8 and only need answers before Phase 10B/13.
+
+Status legend: ⬜ not started · 🟡 in progress · ✅ done
+
+| # | Phase | Status |
+|---|---|---|
+| 0 | Scaffold & infrastructure | ✅ |
+| 1 | GTFS static pipeline (build-time) | ⬜ |
+| 2 | Schedule engine (pure, tested) | ⬜ |
+| 3 | Realtime proxy — Cloudflare Worker | ⬜ |
+| 4 | Realtime client layer | ⬜ |
+| 5 | Map foundation | ⬜ |
+| 6 | Explore bus routes | ⬜ |
+| 7 | Create-trip wizard (single leg, either/or routes) | ⬜ |
+| 8 | Saved trips + trip detail (map view) | ⬜ |
+| 9 | Linear view | ⬜ |
+| 10 | Login + cloud sync (Supabase), minimal account data | ⬜ |
+| 10B | Anonymous usage analytics + admin dashboard | ⬜ |
+| 11 | PWA polish, offline, attribution, help | ⬜ |
+| 12 | Multi-step trips (transfers) — future | ⬜ |
+| 13 | On-time performance tracking — future | ⬜ |
+
+---
+
+## 1. Product pillars
+
+1. **"When's my bus?" in one tap.** Opening a saved trip shows the next bus to
+   *my* stop, live, before anything else.
+2. **Honest data.** Always distinguish *live* (GPS/prediction) from *scheduled*
+   times, show data age, and surface alerts/cancellations/detours that affect
+   the user's routes and stops.
+3. **Free forever.** GitHub Pages + Cloudflare Workers free tier + Supabase free
+   tier. No paid map tiles, no API keys that cost money.
+4. **Guest-first.** Fully usable with no account; everything lives on-device.
+   Login only adds cross-device sync.
+5. **Same family as ttn-chords / ttn-list.** Same stack, conventions, look and
+   feel, deploy pipeline.
+6. **Collect as little as possible.** See §5.4 for details.
+   - **Accounts** hold an email address and nothing else: no name, phone, photo
+     or location.
+   - **Usage stats** are anonymous, aggregated counters. There are no user or
+     device IDs, no IP addresses, no location and no stop-level data.
+   - **The owner (admin)** sees only totals, behind a login with two-factor
+     authentication. They never see any one person's trips.
+
+## 2. User journey (target end state)
+
+1. Visit `https://<user>.github.io/ttn-transit/` → "Add to Home Screen".
+2. First launch → **Welcome**: `Continue as guest` (default) or `Log in`.
+3. **Home** has three big actions + settings:
+   - **Explore bus routes** → route list → route detail (map + stop list + live
+     buses + alerts) → stop detail (upcoming arrivals across routes).
+   - **Create trip** → wizard:
+     1. *Routes* — pick one or more routes. Multiple routes in one step =
+        **either/or** ("5 or 15, whichever comes first").
+     2. *Stops* — pick **board** and **alight** stops (once for the whole
+        either/or group). Timed stops shown first; in-between stops expandable.
+     3. *When* — **Now** (always "next buses from when I open the app") or a
+        **set time** (e.g. 8:15 am, Mon–Fri).
+     4. *Preview & confirm* — name the trip, see sample upcoming departures,
+        save → lands in **Saved trips** with the new trip open.
+   - **Saved trips** → list → **Trip detail**:
+     - Next bus to my stop (live ETA or scheduled, delay, which route of the
+       either/or group), then the following N buses.
+     - Alerts / cancellations / detours touching this trip's routes or stops.
+     - Toggle **Map view** ↔ **Linear view** (stop-to-stop line with buses
+       moving along it).
+     - Quick switcher between saved trips; quick edit of departure time;
+       "Edit in wizard"; delete.
+
+## 3. Architecture
+
+```
+                 build time (GitHub Actions, nightly + on push)
+BC Transit GTFS zip ──► scripts/gtfs/build.ts ──► public/data/*.json ──(vite build)──► GitHub Pages
+                                                                          │
+ Phone (PWA, React)  ◄──────────── static app + data JSON ────────────────┘
+   │  Dexie (IndexedDB): saved trips, settings, guest data
+   │
+   ├── poll every 15–30 s while visible ──► Cloudflare Worker (ttn-transit-rt)
+   │                                           │ fetch + decode protobuf → JSON
+   │                                           │ edge-cache ~15 s, CORS
+   │                                           └──► bct.tmix.se GTFS-Realtime .pb
+   │
+   ├── (Phase 10, logged-in only) ──► Supabase: auth + saved_trips/settings sync
+   │
+   └── (Phase 10B) anonymous counter pings ──► Worker POST /ev ──► Supabase RPC
+                                                 (allow-list, rate-limit,   (increments a
+                                                  IP never forwarded)        daily counter row)
+
+ Admin (owner) ── login + 2FA ──► /admin dashboard ──► admin-only aggregate RPCs
+
+ (Phase 13, future) Worker cron, every minute ──► watched routes' vehicle
+   positions ──► raw arrival observations ──► nightly CI job joins them with
+   the schedule ──► on-time aggregates ──► /admin
+```
+
+### Why this split
+- **Static GTFS is processed at build time in CI, not in a Worker.** Parsing
+  ~10 MB of `stop_times.txt` would blow the Workers free-tier CPU limit (10 ms
+  per request). GitHub Actions is free for public repos and has minutes to
+  spare. The feed covers ~3 weeks ahead, so a nightly rebuild leaves lots of
+  runway if one night fails.
+- **Realtime must go through a proxy** because the feeds send no CORS headers
+  (verified 2026-12-16). The Worker also decodes protobuf → small JSON so the
+  phone doesn't ship a protobuf library, and caches at the edge so many phones
+  = one upstream request per ~15 s. Free tier: 100 k requests/day — personal use
+  at 1 request/15 s while the app is open is far below that.
+- **Supabase only holds user data** (saved trips, settings), anonymous usage
+  counters, and (Phase 13) on-time observations. Schedules never go in the
+  database: they're public, change daily, and are cheapest as static files on
+  Pages.
+- **Analytics go through the Worker, not straight to Supabase.** The Worker
+  checks events against an allow-list, rate-limits them (in memory, never
+  stored), and does not pass the client's IP address on. That keeps IPs out of
+  Supabase's logs. Free-tier side effect: steady counter writes keep the
+  Supabase project from pausing for inactivity.
+
+## 4. Stack & key decisions
+
+| Concern | Choice | Notes |
+|---|---|---|
+| App | **Vite + React 18 + TypeScript (strict)** | Same as ttn-chords |
+| Styling | **Tailwind CSS 3**, `darkMode: 'class'`, accent via CSS vars | Mirror ttn-chords tokens |
+| Routing | **react-router-dom v6**, `basename = import.meta.env.BASE_URL` | `base: '/ttn-transit/'` |
+| Local data | **Dexie** + `dexie-react-hooks` | Saved trips, settings, sync queue |
+| PWA | **vite-plugin-pwa**, `registerType: 'prompt'` + `PwaUpdater` | Copy ttn-chords pattern; `404.html` SPA fallback |
+| Icons | **lucide-react** | |
+| Map | **MapLibre GL JS** + **OpenFreeMap** vector tiles (no key, free) | §8 #4 |
+| Realtime proxy | **Cloudflare Worker** (`worker/`, wrangler) + `gtfs-realtime-bindings` | Cache API for 15 s edge caching |
+| Static GTFS build | Node script (`tsx`) + `fflate` (unzip) + `papaparse` (CSV) | Runs in CI + locally against `sample-files/` |
+| Auth/sync | **Supabase** (`@supabase/supabase-js`) — Phase 10 | RLS per user; project choice at start of Phase 10 (§8 #3) |
+| Analytics | Own counters: Worker `POST /ev` → Supabase RPC `log_event` (upsert +1). **No third-party analytics SDK.** | Phase 10B; §5.4 |
+| Admin charts | Hand-rolled SVG (bar/line); add a chart lib only if this becomes painful | Phase 10B |
+| Tests | **Vitest** (unit, against `sample-files/`) + **fake-indexeddb** (Dexie repo tests in Node); Playwright MCP for manual UI checks | |
+| Deploy | GitHub Actions → GitHub Pages (`schedule` nightly + push) | Worker deployed with `wrangler deploy` (manual by user) |
+
+New top-level dependencies need a line in this table and a reason.
+
+## 5. Data model
+
+### 5.1 Generated static data (`public/data/`, git-ignored, built by Phase 1)
+
+Compact JSON, split so the phone downloads only what it needs.
+
+```
+data/
+  meta.json            { feedVersion, builtAt, feedStart, feedEnd, timezone, routeFiles: {routeId: hash} }
+  routes.json          [{ id, short, long, color, textColor, sort }]
+  stops.json           [{ id, code, name, lat, lon, wheelchair, routes: [routeId] }]
+  services.json        { [serviceId]: ["20261216", ...] }   // from calendar_dates
+  route/<routeId>.json {
+    patterns: [{
+      id, directionId, headsign, shapeId,
+      stops: [{ stopId, distM, timepoint }],         // ordered
+      offsets: number[],                              // seconds from trip start, per stop
+      trips: [[startSec, serviceId, tripId, blockId], ...]
+    }],
+    shapes: { [shapeId]: encodedPolyline }            // simplified (~5 m tolerance)
+  }
+```
+
+- **Pattern** = a unique ordered stop list for a route+direction+headsign. Trips
+  sharing a pattern share stop-offsets; when a trip's offsets differ from its
+  pattern's, emit a separate pattern (keeps it exact, still compact).
+- Expected size: low single-digit MB total raw, much less gzipped; each route
+  file is small. Cached by the service worker (runtime `StaleWhileRevalidate`,
+  keyed on `meta.json` hashes) — **not** precached, so a nightly data change
+  doesn't force an app update prompt.
+
+### 5.2 Realtime JSON (from the Worker, Phase 3)
+
+```ts
+GET /rt/all → {
+  fetchedAt: number,                    // unix ms, upstream header timestamp
+  vehicles: [{ id, tripId, routeId, startDate, startTime, lat, lon, bearing?,
+               stopId?, status?, ts }],
+  tripUpdates: [{ tripId, routeId, startDate, startTime, canceled: boolean,
+                  stops: [{ stopId, seq?, arr?: number, dep?: number, delay?: number, skipped?: boolean }] }],
+  alerts: [{ id, header, description, cause?, effect?, url?,
+             activePeriods: [{start?, end?}],
+             entities: [{ routeId?, stopId?, tripId? }] }]
+}
+```
+Plus `/rt/vehicles`, `/rt/trip-updates`, `/rt/alerts` individually.
+
+### 5.3 User data (Dexie now; mirrored to Supabase in Phase 10)
+
+```ts
+type StopChoice =
+  | { kind: 'stop'; stopId: string }                     // any real stop
+  | { kind: 'between'; fromStopId: string; toStopId: string }; // §8 #1 (reserved for later)
+
+type TripLeg = {
+  routeIds: string[];        // either/or group, e.g. ['5-NAN', '15-NAN']
+  board: StopChoice;
+  alight: StopChoice;
+};
+
+type Departure =
+  | { kind: 'now' }
+  | { kind: 'fixed'; time: 'HH:MM'; days: number[] /* 0=Sun..6 */; windowMin?: number };
+
+type SavedTrip = {
+  id: string;                // newId()
+  name: string;
+  legs: TripLeg[];           // length 1 until Phase 12
+  departure: Departure;
+  defaultView: 'map' | 'linear';
+  sortOrder: number;
+  createdAt: number; updatedAt: number; deletedAt?: number; // soft delete for sync
+};
+
+type AppSettings = { id: 'app'; mode: 'guest' | 'account'; theme; accent;
+                     pollSeconds: 15 | 30 | 60; lastOpenedTripId?: string; ... };
+```
+
+**Rule:** user data stores only stable identifiers — `route_id` and `stop_id`.
+Never `trip_id`, `shape_id`, `service_id` or pattern ids (they change when the
+feed regenerates). Direction is derived at query time from the board/alight
+order on each route's patterns.
+
+### 5.4 Privacy & usage analytics (Phase 10B)
+
+**Account data (Supabase, Phase 10).**
+- `auth.users` holds the email address, which magic-link login needs.
+- `profiles` holds only `id`, `is_admin` and `created_at`.
+- `saved_trips` and `user_settings` are readable by their owner only (RLS). The
+  admin has no policy to read them.
+- Settings → **Delete my account** removes the auth user and all of their rows.
+
+**Never collected, anywhere:**
+- names, phone numbers, photos or IP addresses
+- GPS location (nearby-stops maths stays on the device)
+- device fingerprints
+- user, device or install IDs in analytics
+- stop IDs in analytics, because a regular boarding stop can point to someone's
+  home
+
+**Anonymous usage counters.** There are no raw event rows, only counters:
+
+```sql
+usage_daily (
+  day date, hour smallint,          -- America/Vancouver local time
+  event text,                       -- allow-listed name (below)
+  route_id text null,               -- only for route-level events
+  platform text,                    -- 'ios' | 'android' | 'desktop' | 'other'
+  standalone boolean,               -- installed PWA vs browser tab
+  app_version text,
+  count integer,
+  primary key (day, hour, event, route_id, platform, standalone, app_version)
+)
+```
+`log_event(...)` validates its input and runs
+`insert … on conflict do update set count = count + 1`.
+
+**Events**, and how user counts work without IDs. The device keeps "already
+sent" flags locally, so each device counts once per period:
+
+| Event | Sent when | Answers |
+|---|---|---|
+| `first_open` | once per device, ever | installs / new users over time |
+| `active_day` / `active_week` / `active_month` | first open in that local day / ISO week / month | daily, weekly and monthly active users |
+| `app_open` | each cold start or return from background (>30 min) | how often it's used (`app_open ÷ active_day`) |
+| `mode_guest` / `mode_account` | with `active_day` | guest vs logged-in split |
+| `trip_created` / `trip_edited` / `trip_deleted` | on save or delete | trips over time |
+| `trip_viewed` (+ `route_id` per leg route) | opening trip detail | which routes people rely on |
+| `route_viewed` (+ `route_id`) | opening route detail | explore usage per route |
+| `view_linear` / `view_map` | toggling the trip view | feature usage |
+| `wizard_started` / `wizard_completed` | wizard funnel | where people drop off |
+
+Logged-in account totals come straight from `auth.users` and `saved_trips`
+counts (admin-only RPC). Guests' saved-trip totals are estimated as
+`trip_created − trip_deleted`.
+
+Known limits, which we accept for privacy: clearing site data or a new device
+counts as a new user, and there's no per-user retention or cohort analysis.
+
+**User control.**
+- Settings toggle "Share anonymous usage counts". Default per §8 #11.
+- Turned off automatically when the browser sends Global Privacy Control or Do
+  Not Track.
+- Never sent from `npm run dev`.
+- Plain-language note on the Welcome screen and the About page.
+
+**Admin access.**
+- `profiles.is_admin` is set by hand in SQL. There is no UI that grants it.
+- Admin RPCs are `security definer` and check both `is_admin` and an **MFA
+  session (`aal2`, TOTP)**, Supabase free tier.
+- The `/admin` route is only rendered for admins.
+
+### 5.5 On-time observations (Phase 13, future)
+
+```sql
+ontime_watch (route_id text primary key, added_at timestamptz)   -- which routes to track
+ontime_obs (                                                      -- raw, kept 60 days
+  service_date date, route_id text, trip_start text,  -- 'HH:MM:SS' (trip_ids aren't stable)
+  stop_id text, observed_at timestamptz, source text, -- 'vehicle' | 'tripupdate'
+  primary key (service_date, route_id, trip_start, stop_id)
+)
+ontime_daily (                                                    -- aggregates, kept forever
+  day date, route_id text, stop_id text null, hour smallint,
+  n integer, on_time integer, early integer, late integer,
+  avg_delay_s integer, p90_delay_s integer, canceled integer
+)
+```
+Stop IDs are fine here. These are public bus stops and buses, not users.
+
+## 6. Phases
+
+### Phase 0 — Scaffold & infrastructure ✅
+- Vite + React + TS strict + Tailwind + router + Dexie + vite-plugin-pwa,
+  mirroring ttn-chords (`vite.config.ts` with `base: '/ttn-transit/'`,
+  `spaPagesFallback`, `PwaUpdater`, theme + accent, eslint, vitest, `npm run check`).
+- Dev server port **5175** (ttn-chords uses 5174).
+- App shell: `Welcome` (Guest active; Log in disabled "coming soon"), `Home`
+  with the three actions + Settings, placeholder pages per route.
+- `src/db/schema.ts` + `src/db/repo.ts` with `savedTrips` and `settings` tables.
+- `.github/workflows/deploy.yml` (copy of ttn-chords, plus a `schedule:` cron,
+  e.g. `0 10 * * *` = ~2–3 am Pacific, and a data-build step stubbed for Phase 1).
+- Branding **Nansit** (§8 #7): manifest `name`/`short_name` "Nansit", `<title>`
+  Nansit, a `Logo` component holding the logo space that renders a bold text
+  wordmark "Nansit" for now, and placeholder SVG icons made from that wordmark.
+
+**Done when:** `npm run check` passes; `npm run dev` shows Welcome → Home with
+working nav; PWA installs from `npm run preview`.
+
+### Phase 1 — GTFS static pipeline ⬜
+- `scripts/gtfs/build.ts`: input = zip URL, zip file, or unzipped folder
+  (`--from sample-files/GTFS/<dir>`); output = `public/data/` per §5.1.
+  Strip BOMs; parse `HH:MM:SS` incl. >24h to seconds; derive patterns; encode
+  + simplify shapes; attach `routes[]` to each stop; hash per-route files.
+- npm scripts: `gtfs:sample` (from `sample-files/`), `gtfs:live` (download
+  live zip to `.cache/` then build). `predev`/`prebuild` ensure data exists.
+- CI: download live zip → build → `npm run check` → deploy. If the download
+  fails, fail the job (previous deployment stays live).
+- `src/data/loader.ts`: typed fetch of `meta.json`, `routes.json`,
+  `stops.json`, lazy `route/<id>.json` with in-memory + SW caching.
+- Unit tests (against sample-files): row counts, BOM handling, 24h+ times,
+  route 5 has a "to Westwood" short-turn pattern, every trip's stops resolve.
+
+**Done when:** `npm run gtfs:sample` produces data; tests pass; a dev page lists
+routes with colours from the generated data; total data size reported.
+
+### Phase 2 — Schedule engine ⬜
+Pure functions in `src/lib/schedule/`, fully unit-tested, no React:
+- **Service day** resolution in `America/Vancouver` (DST-safe; a 24:30 trip on
+  service day D is 00:30 on D+1). Uses `Intl` — no timezone library.
+- `departuresAt(stopId, { routeIds?, from: Date, limit })` → scheduled
+  arrivals with route, pattern, headsign, tripId, `timepoint`.
+- `tripOptions(leg, from, limit)` → for an either/or leg: every pattern on any
+  listed route that visits board *before* alight; returns merged, time-sorted
+  `{ routeId, tripId, boardTime, alightTime }`. Handles the `between` stop kind.
+- `stopsForRoutes(routeIds)` → ordered stop lists per direction/pattern for the
+  wizard, flagging timepoints and which routes serve each stop.
+- Feed-window guard: warn if `now` is within 3 days of `feedEnd`.
+
+**Done when:** tests cover 5-or-15 either/or, a late-night >24h trip, a DST
+boundary date, and a stop served in both directions.
+
+### Phase 3 — Realtime proxy (Cloudflare Worker) ⬜
+- `worker/` package: `wrangler.toml` (name `ttn-transit-rt`), `src/index.ts`.
+- Routes `/rt/all`, `/rt/vehicles`, `/rt/trip-updates`, `/rt/alerts`,
+  `/health`. Decode with `gtfs-realtime-bindings`, map to §5.2 JSON.
+- Edge cache via Cache API, TTL 15 s (configurable var); on upstream error
+  serve last good copy with `stale: true`.
+- CORS: allow `https://<user>.github.io` + `http://localhost:5175` only
+  (allow-list in a var). GET only.
+- `MOCK=1` mode serves decoded `sample-files/GTFS/*.pb` for offline dev and
+  deterministic tests (fixtures copied into `worker/fixtures/` at build).
+- Unit tests for the protobuf → JSON mapping using the sample `.pb` files
+  (expect the 30-NAN stop closure, 70-NAN detour, and a canceled trip).
+- README section: how to `wrangler login` and `wrangler deploy` (user runs it).
+
+**Done when:** `npm run worker:dev` serves JSON locally from live feeds and from
+mocks; tests pass; documented deploy steps.
+
+### Phase 4 — Realtime client layer ⬜
+- `src/lib/realtime/client.ts` + `useRealtime()` hook: polls `/rt/all` every
+  `pollSeconds` **only while the document is visible**; backs off on errors;
+  exposes `{ data, ageSec, status: 'live' | 'stale' | 'offline' }`.
+- **Merge** realtime into scheduled results: match by `tripId`; fallback match
+  by `routeId + startTime + startDate`; apply per-stop delay propagation
+  (last known delay carries forward); mark cancellations and skipped stops.
+- **Vehicle progress:** project a vehicle's lat/lon onto its pattern shape →
+  distance along route → "between stop A and B, x % of the way" (used by both
+  map and linear views).
+- **Alert relevance:** `alertsFor({ routeIds, stopIds, tripIds })`, active-period
+  filtering.
+- UI atoms: `LiveBadge` (live vs scheduled), `DataAge`, `AlertBanner`,
+  `ArrivalRow` ("3 min · Live · +2 late").
+
+**Done when:** a dev page shows next arrivals at a chosen stop with live
+deltas from the mock worker; tests cover merge + projection + alert filtering.
+
+### Phase 5 — Map foundation ⬜
+- `components/map/TransitMap.tsx` (MapLibre + OpenFreeMap style), centred on
+  Nanaimo, light/dark styles following the theme.
+- Layers: route shapes (route colour), stops (timepoints larger), vehicles
+  (route-coloured marker with bearing arrow, animate between polls), selected
+  stops (board/alight pins), "you are here" (optional geolocation).
+- Lazy-load the map bundle (`React.lazy`) so Home stays fast.
+- Attribution: OpenStreetMap / OpenFreeMap + "Transit data: BC Transit".
+
+**Done when:** a dev page shows route 5 shape, its stops and live/mock vehicles
+on a smooth mobile map in both themes.
+
+### Phase 6 — Explore bus routes ⬜
+- **Route list:** coloured route chips, long name, alert count, "N buses live".
+  Search by number/name.
+- **Route detail:** direction/headsign toggle; map (shape, stops, vehicles);
+  scrollable stop list (timepoints emphasised) with next arrival per stop;
+  alerts + cancellations for the route; "Create trip on this route" shortcut.
+- **Stop detail:** next arrivals across all routes, alerts for the stop, mini
+  map, "Create trip from this stop".
+
+**Done when:** you can browse all 22 routes, see live buses moving, open a
+stop and see live arrivals, and see the 30-NAN stop-closure alert (mock).
+
+### Phase 7 — Create-trip wizard ⬜
+Single leg, either/or routes. Route: `/trips/new` and `/trips/:id/edit`.
+1. **Routes** — multi-select route chips; helper text "Pick more than one if any
+   of them works for you". (Multi-*step* journeys are disabled with a "coming
+   later" note — Phase 12.)
+2. **Stops** — list (and small map) of stops served by the selected routes per
+   §8 #2 (union, badged by route); timepoints shown first with intermediate stops expandable between them;
+   tap board then alight; direction inferred and invalid alight stops disabled;
+   any real stop selectable (§8 #1).
+3. **When** — `Now` or `Set time` (time picker + weekday chips, default Mon–Fri).
+4. **Preview** — auto-name ("5/15 · Country Club → VIU"), editable; summary +
+   next 3 departures; `Save` → `/trips/:id`.
+- Draft state kept in the URL/session so a refresh doesn't lose progress.
+
+**Done when:** you can create, edit and re-save "5 or 15" trips; invalid
+combinations (alight before board, no shared pattern) are impossible to save.
+
+### Phase 8 — Saved trips + trip detail (map view) ⬜
+- **List** (`/trips`): cards with name, routes, next departure (live if
+  available), alert dot; reorder; swipe/overflow → Edit / Delete (with undo).
+- **Detail** (`/trips/:id`):
+  - Hero: next bus to my stop — route chip, ETA countdown, live/scheduled,
+    delay, and arrival at alight stop.
+  - "Then": next 4–6 options across the either/or routes.
+  - Alerts/cancellations relevant to this trip (routes ∩ stops ∩ trips).
+  - Map view: relevant shape segment(s), board/alight pins, live buses on the
+    trip's routes approaching the board stop.
+  - Trip switcher (horizontal chips / dropdown); departure quick-edit (time
+    sheet or toggle back to Now) without entering the wizard; "Edit trip";
+    delete.
+  - Remembers last opened trip; Home shows a "Next bus" card for it.
+
+**Done when:** all trip-detail interactions from §2 work against mock realtime
+and against the live worker.
+
+### Phase 9 — Linear view ⬜
+- Vertical (phone) line from a few stops *before* the board stop through to
+  the alight stop; timed stops labelled, intermediate stops as ticks.
+- Buses rendered at their projected position (Phase 4) and animated; colour by
+  route; label with ETA to my stop. Cancelled/skipped indicated.
+- Toggle persists per trip (`defaultView`).
+
+**Done when:** toggling map ↔ linear on a trip shows the same buses consistently.
+
+### Phase 10 — Login + cloud sync (Supabase), minimal account data ⬜
+- Supabase project (choose per §8 #3), migrations in `supabase/migrations/`:
+  - `profiles`: only `id`, `is_admin`, `created_at`.
+  - `saved_trips`: jsonb `legs` and `departure`, plus `updated_at` and
+    `deleted_at`.
+  - `user_settings`.
+  - RLS: owner-only, with no admin read policy on user content (§5.4).
+- Auth: email magic link only. No name or profile fields are collected. Social
+  login stays off unless asked for later, because it shares more data. Copy
+  the ttn-chords `AuthProvider` / `SupabaseConfigGate` patterns.
+- Settings → **Delete my account**: an RPC that removes the auth user and all
+  of their rows, behind a confirm step.
+- Sync: Dexie stays the source of truth for the UI; a sync worker pushes dirty
+  rows and pulls remote changes (last-write-wins on `updatedAt`); soft deletes.
+- Guest → account: on first login offer "Bring my guest trips into my account".
+- Log out keeps or clears local data (ask).
+- CI secrets `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+
+**Done when:**
+- Trips created on one device appear on another after login.
+- Guest mode still works with Supabase unset.
+- Deleting an account leaves no rows behind.
+
+### Phase 10B — Anonymous usage analytics + admin dashboard ⬜
+Design in §5.4. The rule: count things, never people.
+- **Migration:**
+  - `usage_daily`.
+  - `log_event` RPC: callable by anon; validates the event name against the
+    allow-list, the `route_id` format and the platform enum.
+  - Admin RPCs (`admin_usage_summary(from, to, grain)`, `admin_account_stats()`),
+    each checking `is_admin` and `aal2`.
+  - Retention: aggregates are kept forever. There are no raw rows to purge.
+- **Worker:** `POST /ev`.
+  - Same allow-list check.
+  - Batch up to 20 events.
+  - Per-IP rate limit held in memory only.
+  - Forwards to `log_event` with the anon key and drops the client IP.
+- **Client:** `src/lib/analytics.ts`.
+  - `track(event, { routeId? })` queues events in Dexie and flushes in
+    batches; it works offline.
+  - Once-per-period flags for `first_open` and `active_*`.
+  - Respects the opt-out toggle, GPC/DNT, and dev mode.
+  - Unit tests check that no identifiers or stop IDs can be sent.
+- **Admin:**
+  - Enrol TOTP MFA in Settings → Security (admins only).
+  - `/admin` dashboard covering:
+    - installs, DAU/WAU/MAU, opens per active day
+    - guest vs account split
+    - trips created/deleted over time
+    - top routes viewed or in trips
+    - wizard funnel
+    - installed vs browser
+    - app versions in use
+  - Date range picker (7/30/90 days, all), day/week/month grain, simple SVG
+    charts.
+- **Disclosure:** a short privacy note on the Welcome screen ("Anonymous usage
+  counts help improve Nansit. No personal info. Turn off in Settings.") and a
+  Privacy section on the About page listing exactly what's counted.
+
+**Done when:**
+- A guest session produces counter increments in `usage_daily`.
+- With the opt-out or GPC on, nothing is sent.
+- A non-admin, or an admin without MFA, gets nothing from admin RPCs.
+- The dashboard renders all the metrics above from real data.
+
+### Phase 11 — PWA polish, offline, attribution, help ⬜
+- PNG icon sizes made from the bold "Nansit" wordmark (or a real logo if one
+  exists by then), splash colours.
+- Offline: app + last-fetched static data work offline; trip detail shows
+  scheduled times with an "offline — scheduled only" banner.
+- About screen: "Transit data provided by BC Transit" + terms link +
+  disclaimer; not affiliated with BC Transit; map attributions; Privacy section
+  (from Phase 10B).
+- In-app Help (ttn-docs skill), feed-expiry warning, empty states, a11y pass
+  (contrast, focus, screen-reader labels for ETAs), reduced-motion support.
+- No ttn-backup integration (§8 #8).
+
+### Phase 12 — Multi-step trips (future) ⬜
+- Wizard: "Add another step" → leg 2 starts at (or near) leg 1's alight stop.
+- Engine: connect legs with a minimum transfer time; show feasible
+  combinations; live-aware ("your 15 is 4 min late — you'll still make the 40").
+- Linear view shows legs end-to-end with a transfer marker.
+
+### Phase 13 — On-time performance tracking (future) ⬜
+Goal: on "watched" test routes, measure how often buses actually reach the
+timed stops on schedule, and show the results in `/admin`. Data model in §5.5.
+
+- **Watch list.** The admin picks routes in `/admin` (`ontime_watch`). Default
+  seed: the routes in the admin's own saved trips. Only timepoint stops are
+  tracked, to keep volume small.
+- **Collector.** A scheduled job runs every minute (host per §8 #15).
+  - It fetches vehicle positions and keeps only watched routes.
+  - It detects when a vehicle is at, or has just passed, a timepoint:
+    `current_status = STOPPED_AT`, or `current_stop_sequence` moving past it.
+  - It upserts one `ontime_obs` row per (service date, route, trip start time,
+    stop). The trip-update delay is stored as a cross-check (`source`).
+  - Cancellations from trip updates are recorded too.
+  - Accuracy is about ±1 minute, set by the poll interval. Dashboards say so.
+- **Scorer.** A nightly GitHub Action that already has the static GTFS.
+  - It joins the day's observations with scheduled times.
+  - It writes `ontime_daily` (on-time / early / late / canceled counts, average
+    and p90 delay by route, stop and hour).
+  - It purges raw observations older than 60 days.
+  - On-time window per §8 #14.
+- **Admin dashboard.** On-time % by route over time, by timepoint, and by hour
+  of day; worst trips; and a "trips observed vs scheduled" coverage figure, so
+  missing GPS isn't counted as on-time.
+- **Later, optional:** feed the aggregates back into the app as hints like
+  "the 8:15 is usually ~3 min late" on trip detail (see parking lot).
+- **Free-tier check before starting:** estimate rows per day per watched route
+  (≈ trips × timepoints). Watching all 22 routes ≈ 20 k rows per day, so it
+  needs the 60-day purge. Workers free cron + 10 ms CPU for the small vehicle
+  feed should fit; measure it first.
+
+**Done when:** a week of observations for the watched routes produces on-time
+stats in `/admin` that match a manual spot-check against the live map.
+
+### Parking lot (not scheduled)
+- Push notifications ("bus is 5 min away" / "your trip has an alert") — needs a
+  Worker cron + Web Push (VAPID); iOS supports it for installed PWAs.
+- Nearby stops via geolocation; favourite stops.
+- Plain JSON export/import of saved trips in Settings (instead of ttn-backup).
+- Reverse-trip shortcut ("make the trip home").
+- Home-screen widgets / shortcuts (manifest `shortcuts` to a saved trip).
+- Arrive-by mode for fixed-time trips.
+- Reliability hints on trip detail ("the 8:15 is usually 3 min late"), built on
+  Phase 13 aggregates.
+
+## 7. Conventions (full list in CLAUDE.md)
+- Store only `route_id` / `stop_id` in user data; never trip/shape/service ids.
+- All schedule maths in `src/lib/schedule/` (pure, tested). Components never
+  parse GTFS or compute times themselves.
+- Always label times as **Live** or **Scheduled**.
+- Times are seconds-since-service-day-midnight internally; `Date` only at the
+  view layer; timezone is always `America/Vancouver`.
+- **Data minimisation:** never add a field, event or log line that identifies a
+  person or device. Analytics are allow-listed counters only (§5.4). Any new
+  event or stored field needs a line in §5.4 and a reason.
+
+## 8. Decisions (open questions resolved 2026-12-16)
+
+All defaults accepted except **#7 (name)** and **#8 (ttn-backup)**.
+
+1. **"Between two marked stops."** The wizard lists the timed stops
+   (timepoints) first. The in-between stops can be expanded, and any real stop,
+   timed or not, can be picked. GTFS has an estimated time for every stop. The
+   `StopChoice.kind = 'between'` variant stays in the data model so a "somewhere
+   between timed stop X and Y" option can be added later without a migration.
+2. **Either/or stop list.** It shows the **union** of stops on the selected
+   routes, each badged with the routes that serve it ("5 · 15", "5 only"). A trip
+   matches whichever routes serve both the board and alight stops in that order.
+3. **Supabase.** Login is deferred to Phase 10. Which project to use (the free
+   plan allows 2 active projects) is decided at the start of that phase. Free
+   projects pause after about a week of inactivity, which is acceptable for sync.
+4. **Map.** **MapLibre GL + OpenFreeMap** vector tiles (free, no key).
+5. **Fixed-time trips.** The detail view shows the buses around the set time:
+   one before and three after. If today's time has already passed, or today
+   isn't a selected weekday, it shows the next matching day. Arrive-by stays in
+   the parking lot.
+6. **sample-files** are committed to git (GTFS folder, `.pb` files,
+   shapefiles, KML) as test fixtures.
+7. **Name & branding: "Nansit"** ✏️ *(changed from the default)*
+   - App name, manifest `name` and `short_name`, `<title>`, headers and the About
+     screen all use **Nansit**.
+   - The repo and base path stay **`ttn-transit`**: `base: '/ttn-transit/'`,
+     URL `https://<user>.github.io/ttn-transit/`. The Worker stays
+     `ttn-transit-rt`, and the Dexie database is named `ttn-transit`.
+   - **Logo:** a `Logo` component (`src/components/layout/Logo.tsx`) holds a
+     space for a real logo. For now it renders a **bold text wordmark
+     "Nansit"**. The PWA icons in `public/` are generated from that bold-text
+     wordmark (SVG, with PNG sizes in Phase 11). Swapping in a real logo later
+     should only mean replacing those assets and the `Logo` component's contents.
+   - Same theme and accent system as ttn-chords.
+   - Never uses BC Transit's name or logo as branding.
+8. **ttn-backup integration: not included** ✏️ *(changed from the default)*.
+   There is no `window.TTNBackupAdapter` and no `/ttn-backup/client.js`. Signed-in
+   users get their backup and portability from Supabase sync. A plain JSON
+   export/import in Settings can be added later if wanted (parking lot).
+9. **Cloudflare.** The user deploys the Worker with `wrangler login` /
+   `wrangler deploy` in Phase 3.
+10. **Poll interval.** 15 s while a trip or route view is open, paused in the
+    background. The user can change it in Settings (15/30/60 s).
+
+### New open questions — privacy, analytics, on-time (added 2026-12-16)
+Defaults in **bold**. These don't block Phases 1–10. Answer before 10B / 13.
+
+11. **Analytics default.** **On by default, with an opt-out toggle and a clear
+    note on Welcome/About.** The counters can't identify anyone, and GPC/DNT is
+    honoured. Or would you prefer opt-in (more private, but far fewer numbers)?
+12. **Route-level counts.** Is it OK to count *which routes* are viewed or saved
+    in trips? **Default: yes for routes, never for stops.**
+13. **Admin login security.** **Default: magic link + required TOTP
+    two-factor (an authenticator app) for anything under `/admin`.**
+14. **What counts as "on time"?** **Default: 1 min early to 5 min late at
+    timepoints.** This is a common transit-industry window. "Early" is tracked
+    separately because an early bus is a missed bus.
+15. **On-time collector host.** **Default: Cloudflare Worker cron (every
+    minute, vehicle positions only).** If it exceeds the free 10 ms CPU limit,
+    the fallback is a Supabase Edge Function on `pg_cron`.

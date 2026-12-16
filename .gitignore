@@ -1,0 +1,59 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build output
+dist/
+dist-ssr/
+build/
+*.local
+
+# PWA generated files
+dev-dist/
+
+# Generated GTFS data (built from the live feed in CI, or from sample-files locally)
+public/data/
+
+# Cloudflare Worker (wrangler) local state + secrets
+.wrangler/
+worker/.wrangler/
+.dev.vars
+worker/.dev.vars
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.swp
+*.swo
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# TypeScript
+*.tsbuildinfo
+
+# Test
+coverage/
+.playwright-mcp/
+playwright-report/
+test-results/
+
+# Scratch downloads of the live GTFS zip
+.cache/
+*.gtfs.zip

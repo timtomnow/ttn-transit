@@ -1,0 +1,44 @@
+import { useEffect } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AppShell } from '@/components/layout/AppShell';
+import { PwaUpdater } from '@/components/PwaUpdater';
+import { ThemeProvider } from './theme';
+import { RequireMode } from './RequireMode';
+import { Welcome } from '@/pages/Welcome';
+import { Home } from '@/pages/Home';
+import { Explore } from '@/pages/Explore';
+import { Trips } from '@/pages/Trips';
+import { TripNew } from '@/pages/TripNew';
+import { Settings } from '@/pages/Settings';
+import { About } from '@/pages/About';
+import { getSettings } from '@/db/repo';
+import { applyAccent } from '@/lib/accent';
+
+export function App() {
+  useEffect(() => {
+    // The DB is the source of truth for the accent. The inline script in
+    // index.html already applied the localStorage mirror; this covers a fresh
+    // device or cleared storage.
+    void getSettings().then((s) => applyAccent(s.accentColor));
+  }, []);
+
+  return (
+    <ThemeProvider>
+      <PwaUpdater />
+      <Routes>
+        <Route path="/welcome" element={<Welcome />} />
+        <Route element={<RequireMode />}>
+          <Route element={<AppShell />}>
+            <Route index element={<Home />} />
+            <Route path="/explore/*" element={<Explore />} />
+            <Route path="/trips" element={<Trips />} />
+            <Route path="/trips/new" element={<TripNew />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/about" element={<About />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Route>
+      </Routes>
+    </ThemeProvider>
+  );
+}

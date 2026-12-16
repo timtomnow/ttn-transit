@@ -1,0 +1,23 @@
+﻿route_id,route_short_name,route_long_name,route_type,route_color,route_text_color
+1-NAN,1,Nanaimo Rapid Line,3,A54499,FFFFFF
+5-NAN,5,Fairview,3,8CC63F,FFFFFF
+6-NAN,6,Harewood,3,004B8D,FFFFFF
+7-NAN,7,Cinnabar,3,ED1D8F,FFFFFF
+8-NAN,8,Cedar,3,00AA4F,FFFFFF
+15-NAN,15,VIU Connector via Parkway,3,8E0C3A,FFFFFF
+20-NAN,20,Hammond Bay,3,0073AE,FFFFFF
+25-NAN,25,Ferry Shuttle,3,FFC20E,FFFFFF
+30-NAN,30,NRGH,3,F49A5D,FFFFFF
+40-NAN,40,VIU Express,3,00AEEF,FFFFFF
+70-NAN,70,NCX Nanaimo - Cowichan Express,3,77AE99,FFFFFF
+78-NAN,78,Cassidy/Airport,3,7C3F25,FFFFFF
+88-NAN,88,Parksville,3,B3AA7E,FFFFFF
+92-NAN,92,Hammond Bay,3,B2BB1E,FFFFFF
+97-NAN,97,Eaglecrest,3,00B5AD,FFFFFF
+98-NAN,98,Qualicum Beach,3,8177B7,FFFFFF
+99-NAN,99,Deep Bay,3,5D87A1,FFFFFF
+9-NAN,9,Intercity,3,4F6F19,FFFFFF
+15A-NAN,15A,VIU Connector via Jingle Pot,3,8E0C3A,FFFFFF
+20A-NAN,20A,Hammond Bay via Dover,3,0073AE,FFFFFF
+31-NAN,31,Lantzville,3,B06E0E,FFFFFF
+72-NAN,72,Downtown/Country Club,3,FCAF17,FFFFFF
