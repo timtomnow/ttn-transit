@@ -30,6 +30,7 @@ const sample: NewSavedTrip = {
 beforeEach(async () => {
   await db.savedTrips.clear();
   await db.settings.clear();
+  await db.outbox.clear();
 });
 
 describe('settings', () => {
@@ -86,6 +87,35 @@ describe('favourite routes', () => {
     const s = await getSettings();
     expect(s.favouriteRouteIds).toEqual([]);
     expect(s.pollSeconds).toBe(30);
+  });
+});
+
+describe('sync outbox (v3)', () => {
+  it('queues trip changes and synced preferences, but not device-only settings', async () => {
+    const a = await createSavedTrip(sample);
+    expect((await db.outbox.toArray()).map((e) => e.key)).toEqual([`trip:${a.id}`]);
+    await updateSettings({ lastOpenedTripId: a.id, mode: 'guest' });
+    expect(await db.outbox.get('settings')).toBeUndefined();
+    await updateSettings({ pollSeconds: 60 });
+    const s = await getSettings();
+    expect(await db.outbox.get('settings')).toEqual({ key: 'settings', updatedAt: s.prefsUpdatedAt });
+  });
+
+  it('migrates v2 (trips + settings) to v3: everything queued, prefsUpdatedAt set', async () => {
+    db.close();
+    await Dexie.delete('ttn-transit');
+    const v2 = new Dexie('ttn-transit');
+    v2.version(2).stores({ savedTrips: 'id, sortOrder, updatedAt, deletedAt', settings: 'id' });
+    await v2.table('settings').put({ id: 'app', accentColor: '#0d9488', pollSeconds: 15, favouriteRouteIds: ['5-NAN'], createdAt: 1, updatedAt: 7 });
+    await v2.table('savedTrips').put({ ...sample, id: 't1', sortOrder: 1, createdAt: 1, updatedAt: 3 });
+    v2.close();
+    await db.open();
+    expect(db.verno).toBe(SCHEMA_VERSION);
+    expect((await getSettings()).prefsUpdatedAt).toBe(7);
+    expect(await db.outbox.toArray()).toEqual([
+      { key: 'settings', updatedAt: 7 },
+      { key: 'trip:t1', updatedAt: 3 },
+    ]);
   });
 });
 

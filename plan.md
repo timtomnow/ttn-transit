@@ -28,7 +28,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 7 | Create-trip wizard (single leg, either/or routes) | ✅ |
 | 8 | Saved trips + trip detail (map view) | ✅ |
 | 9 | Linear view | ✅ |
-| 10 | Login + cloud sync (Supabase), minimal account data | ⬜ |
+| 10 | Login + cloud sync (Supabase), minimal account data | ✅ |
 | 10B | Anonymous usage analytics + admin dashboard | ⬜ |
 | 11 | PWA polish, offline, attribution, help | ⬜ |
 | 12 | Multi-step trips (transfers) — future | ⬜ |
@@ -147,7 +147,7 @@ BC Transit GTFS zip ──► scripts/gtfs/build.ts ──► public/data/*.json
 | Map | **MapLibre GL JS 6** (`maplibre-gl`, dependency) + **OpenFreeMap** vector tiles (no key, free) | §8 #4. Open-source WebGL vector map: smooth pinch/zoom on phones, GeoJSON layers for routes/stops/buses, built-in geolocate + attribution. Lazy-loaded (~304 KB gz chunk + 151 KB gz worker), never in the main bundle. Basemaps: `positron` (light) / `dark` |
 | Realtime proxy | **Cloudflare Worker** (`worker/`, wrangler) + `gtfs-realtime-bindings` | Cache API for 15 s edge caching |
 | Static GTFS build | Node script (`tsx`) + `fflate` (unzip) + `papaparse` (CSV), all **devDependencies** | Runs in CI + locally against `sample-files/`; nothing ships to the phone |
-| Auth/sync | **Supabase** (`@supabase/supabase-js`) — Phase 10 | RLS per user; project choice at start of Phase 10 (§8 #3) |
+| Auth/sync | **Supabase** (`@supabase/supabase-js` 2.120, dependency) — Phase 10 | Hosted login (bcrypt passwords, emailed codes, 2FA later) + Postgres with row-level security, free tier; building login ourselves on Cloudflare was the riskier option. Project `ttn-transit-production` (§8 #3). **Lazy-loaded** (~57 KB gz chunk) only when a session exists or the login screen opens, so guests never download it |
 | Analytics | Own counters: Worker `POST /ev` → Supabase RPC `log_event` (upsert +1). **No third-party analytics SDK.** | Phase 10B; §5.4 |
 | Admin charts | Hand-rolled SVG (bar/line); add a chart lib only if this becomes painful | Phase 10B |
 | Tests | **Vitest 4** (unit, against `sample-files/`) + **fake-indexeddb** (Dexie repo tests in Node); Playwright MCP for manual UI checks | |
@@ -249,7 +249,8 @@ type SavedTrip = {
 
 type AppSettings = { id: 'app'; mode: 'guest' | 'account'; theme; accent;
                      pollSeconds: 15 | 30 | 60; lastOpenedTripId?: string;
-                     favouriteRouteIds: string[]; ... };   // favourites: Phase 6, DB v2
+                     favouriteRouteIds: string[];           // favourites: Phase 6, DB v2
+                     prefsUpdatedAt: number; ... };         // Phase 10, DB v3: version of the synced prefs
 ```
 
 **Rule:** user data stores only stable identifiers — `route_id` and `stop_id`.
@@ -326,6 +327,22 @@ email_consent_log (                     -- CASL proof of consent; append-only
   shared by every rider, so they say nothing about where you live (unlike
   stops, which is why favourite stops aren't stored). In Phase 10 they sync
   with `user_settings` like other settings.
+- `settings.prefsUpdatedAt` (Phase 10): a timestamp for when a synced
+  preference last changed, so "newest edit wins" between devices. Not
+  personal.
+- `outbox` (Phase 10): which trips / settings changed and still need
+  uploading (key + timestamp only). Never sent while in guest mode.
+- `syncState` (Phase 10): the Supabase user id that the data on this device
+  belongs to (to ask "bring my trips in?" on login), the last pull position
+  and the last sync time. Stays on the device.
+- The login session (Phase 10): supabase-js keeps its access/refresh tokens
+  in localStorage (`ttn-transit-auth`) while logged in. Logging out removes
+  it.
+
+**Synced to the account (Supabase, Phase 10).** `saved_trips` (the
+SavedTrip fields, route/stop ids only) and `user_settings` (accent, poll
+interval, favourite route ids). Device-only and never uploaded: theme,
+mode, last opened trip.
 
 **Never collected, anywhere:**
 - plaintext passwords (Supabase stores a bcrypt hash; we never touch it)
@@ -933,7 +950,7 @@ and against the live worker.
   St at Howard Ave"), 17 min. Map and Line both show 1 bus. The choice
   persists across reload. Dark mode checked, and the 5/15 trip too.
 
-### Phase 10 — Login + cloud sync (Supabase), minimal account data ⬜
+### Phase 10 — Login + cloud sync (Supabase), minimal account data ✅
 - Supabase project (choose per §8 #3), migrations in `supabase/migrations/`:
   - `profiles` and `email_consent_log` (exact shape in §5.4).
   - `saved_trips`: jsonb `legs` and `departure`, plus `updated_at` and
@@ -970,6 +987,88 @@ and against the live worker.
   `email_consent_log`.
 - No password or hash appears in any table we own.
 - Deleting an account leaves no rows behind.
+
+**As built:**
+- **Project.** `ttn-transit-production`, in the slot freed by deleting
+  ttn-chords-dev (§8 #3). Cloudflare D1 was considered and rejected: the
+  database part is easy, but we'd have had to build password storage, login
+  emails, sessions and 2FA ourselves. Owner setup steps are in
+  [docs/supabase-setup.md](docs/supabase-setup.md).
+- **Database** (`supabase/migrations/0001_accounts.sql`):
+  - `profiles` and `email_consent_log` exactly as in §5.4.
+  - `saved_trips` (primary key `user_id + id`) and `user_settings`, holding
+    device unix-ms `updated_at` plus a server `server_updated_at` used for
+    "changed since".
+  - A `sync_guard` trigger ignores any write older than the stored row
+    (newest edit wins on the server too).
+  - The sign-up trigger refuses an account without `terms_version` and
+    writes the consent row from the sign-up metadata.
+  - `set_email_opt_in`, `accept_terms` and `delete_my_account` functions.
+  - RLS: own rows only. Profiles and the consent log can't be written
+    directly, so nobody can make themselves admin. The admin reads
+    everything only with `is_admin` and `aal2`. Anon gets nothing. Trips have
+    no hard delete.
+  - **Verified** in PGlite (in-memory Postgres, run from the scratchpad with
+    a stub `auth` schema; not a project dependency): 25 checks covering every
+    rule above, including deletion leaving no rows and no password/hash
+    columns.
+- **Login** (`app/auth.tsx`, `pages/Login.tsx`):
+  - Email + password, or an **emailed one-time code typed into the app**
+    instead of a magic link. A link opens the browser, not the installed
+    PWA. This also replaces "forgot password": log in with a code, then set
+    a new password in Settings.
+  - Sign-up has the required Terms checkbox and the unchecked email opt-in
+    (wording versioned in `lib/legal.ts`).
+  - With no Supabase env vars, "Log in" is hidden and the app is guest-only.
+- **Sync** (`db/sync.ts`; Dexie **v3** adds `outbox`, `syncState` and
+  `settings.prefsUpdatedAt`):
+  - The phone stays the source of truth. Every repo write queues an outbox
+    entry in the same transaction.
+  - A sync pulls trips changed since a server cursor (with a 5 s overlap)
+    and the settings row, applying a remote row only if it's newer. It then
+    pushes the outbox.
+  - A queue entry is removed only if the row didn't change again during the
+    upload. Version stamps always increase, even for two edits in the same
+    millisecond.
+  - Synced preferences are accent, poll interval and favourites. Mode, last
+    opened trip and theme stay on the device, so opening a trip never
+    overwrites another device's favourites.
+  - Runs on start, on return to the app, when back online, every 5 min while
+    visible, and 1.5 s after a change. Settings shows the status ("Synced
+    just now", "N changes waiting", offline) with Sync now.
+  - Tested with an in-memory fake server that follows the same rules.
+- **Guest → account** (`app/AccountSync.tsx`): on the first login on a
+  device that has trips or favourites, it asks "Bring them in" (upload, and
+  merge favourites with the account's) or "remove them from this device".
+  With nothing to bring, it links silently and pulls the account.
+- **Log out** asks each time: keep the trips here as guest data, or remove
+  them. It tries a final upload first (5 s limit) and logs out only this
+  device. If a session ends by itself, the trips stay as guest data.
+- **Settings → Account:**
+  - email, sync status, the email-updates toggle (logged), change/set
+    password, Terms/Privacy links, Log out
+  - Delete my account (type DELETE, plus the same keep/remove choice)
+- **Settings → About**, a card like ttn-list's: blurb, GitHub repo, "my other
+  apps" portfolio link, contact email (the address the portfolio already
+  publishes), © line, and a link to the attribution page.
+- **`/terms` and `/privacy`:** plain language, versioned by `TERMS_VERSION`.
+  A signed-in user on an older version gets an "I agree / Log out" prompt
+  (hidden while reading those pages). Privacy says plainly that there are no
+  usage stats yet; Phase 10B must update it.
+- **Verified in the browser at 390×844**, against a fake Supabase served by
+  Playwright (no real project yet):
+  - the v2 → v3 upgrade with existing trips
+  - guests don't download supabase-js
+  - sign-up can't proceed without the terms box; network errors are shown
+  - password login → bring-in prompt → uploads
+  - a trip from "another phone" arrives
+  - a delete and a favourite upload, without the last opened trip
+  - the opt-in call carries its wording version
+  - log out with remove, then with keep
+  - logging back in restores the account silently
+  - code entry screen, Terms page
+  - **Still to do once the project exists:** a real sign-up and a two-device
+    check (docs/supabase-setup.md step 5).
 
 ### Phase 10B — Anonymous usage analytics + admin dashboard ⬜
 Design in §5.4. The rule: count things, never people.
@@ -1111,9 +1210,13 @@ All defaults accepted except **#7 (name)** and **#8 (ttn-backup)**.
 2. **Either/or stop list.** It shows the **union** of stops on the selected
    routes, each badged with the routes that serve it ("5 · 15", "5 only"). A trip
    matches whichever routes serve both the board and alight stops in that order.
-3. **Supabase.** Login is deferred to Phase 10. Which project to use (the free
-   plan allows 2 active projects) is decided at the start of that phase. Free
-   projects pause after about a week of inactivity, which is acceptable for sync.
+3. **Supabase.** Login is deferred to Phase 10. Free projects pause after
+   about a week of inactivity, which is acceptable for sync. **Decided at the
+   start of Phase 10:** a dedicated project, `ttn-transit-production`, using
+   the slot freed by retiring ttn-chords-dev. The two free projects are
+   ttn-chords-production and ttn-transit-production. Sharing ttn-chords'
+   project was rejected (shared logins and table clashes), and so was
+   Cloudflare D1 (we'd build login ourselves).
 4. **Map.** **MapLibre GL + OpenFreeMap** vector tiles (free, no key).
 5. **Fixed-time trips.** The detail view shows the buses around the set time:
    one before and three after. If today's time has already passed, or today

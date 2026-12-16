@@ -2,9 +2,11 @@ import { useNavigate } from 'react-router-dom';
 import { LogIn, UserRound } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { updateSettings } from '@/db/repo';
+import { useAuth } from '@/app/auth';
 
 export function Welcome() {
   const navigate = useNavigate();
+  const { status } = useAuth();
 
   async function continueAsGuest() {
     await updateSettings({ mode: 'guest' });
@@ -26,13 +28,16 @@ export function Welcome() {
           <button className="btn-primary w-full py-3 text-base" onClick={continueAsGuest}>
             <UserRound size={18} /> Continue as guest
           </button>
-          <button className="btn-secondary w-full py-3 text-base" disabled>
-            <LogIn size={18} /> Log in (coming soon)
-          </button>
+          {status !== 'unconfigured' && (
+            <button className="btn-secondary w-full py-3 text-base" onClick={() => navigate('/login')}>
+              <LogIn size={18} /> Log in or create an account
+            </button>
+          )}
         </div>
 
         <p className="mt-6 text-xs text-ink-500 dark:text-ink-400">
           As a guest, your trips and settings are saved only on this device.
+          {status !== 'unconfigured' && ' An account (just an email address) keeps them in sync across your devices.'}
         </p>
       </div>
     </div>

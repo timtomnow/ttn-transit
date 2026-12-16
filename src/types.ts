@@ -62,6 +62,37 @@ export type AppSettings = {
    * number. Added in DB v2.
    */
   favouriteRouteIds: string[];
+  /**
+   * When a *synced* preference (accent, poll interval, favourites) last
+   * changed. Sync compares this, not `updatedAt`, so device-only changes
+   * (mode, last opened trip) never overwrite another device's preferences.
+   * Added in DB v3 (Phase 10).
+   */
+  prefsUpdatedAt: number;
   createdAt: number;
   updatedAt: number;
+};
+
+/** The preferences that sync with an account (Phase 10). */
+export type SyncedPrefs = Pick<AppSettings, 'accentColor' | 'pollSeconds' | 'favouriteRouteIds'>;
+
+/**
+ * A local change waiting to upload (DB v3). `key` is `trip:<id>` or
+ * `settings`; `updatedAt` is the row's version when it was queued, so an edit
+ * made during an upload stays queued.
+ */
+export type OutboxEntry = { key: string; updatedAt: number };
+
+/** Sync bookkeeping, singleton row id 'state' (DB v3). Nothing personal. */
+export type SyncState = {
+  id: 'state';
+  /**
+   * The account the trips on this device belong to (Supabase user id), or
+   * unset for guest data. Used to ask "bring my trips in?" on login.
+   */
+  ownerId?: string;
+  /** Server time of the newest trip change already pulled (ISO string). */
+  tripsCursor?: string;
+  /** Unix ms of the last successful sync. */
+  lastSyncedAt?: number;
 };

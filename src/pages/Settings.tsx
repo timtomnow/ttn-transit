@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Check, ChevronRight, Info, Monitor, Moon, Sun } from 'lucide-react';
+import { Check, ChevronRight, Github, Info, LayoutGrid, Mail, Monitor, Moon, Sun } from 'lucide-react';
+import { AccountSection } from '@/components/account/AccountSection';
+import { CONTACT_EMAIL, OWNER, PORTFOLIO_URL, REPO_URL } from '@/lib/legal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useTheme, type ThemePref } from '@/app/theme';
 import { ACCENT_PRESETS, applyAccent } from '@/lib/accent';
@@ -29,13 +31,7 @@ export function Settings() {
 
       <section className="space-y-3">
         <h2 className="label">Account</h2>
-        <div className="card p-4">
-          <p className="font-medium">Guest mode</p>
-          <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
-            Your trips and settings are saved only on this device. Logging in to sync across
-            devices is coming later.
-          </p>
-        </div>
+        <AccountSection />
       </section>
 
       <section className="space-y-3">
@@ -95,13 +91,48 @@ export function Settings() {
         </p>
       </section>
 
-      <section className="md:hidden">
+      <section className="space-y-3">
+        <h2 className="label">About</h2>
+        <AboutCard />
         <Link to="/about" className="card flex items-center gap-3 p-4">
           <Info size={18} className="text-ink-500" />
-          <span className="flex-1 font-medium">About Nansit</span>
+          <span className="flex-1 font-medium">Data sources, credits &amp; schedule coverage</span>
           <ChevronRight size={18} className="text-ink-400" />
         </Link>
       </section>
+    </div>
+  );
+}
+
+const linkClass =
+  'inline-flex items-center gap-2 text-sm font-medium text-ink-700 hover:text-ink-900 dark:text-ink-300 dark:hover:text-ink-50';
+
+/** Same shape as ttn-list's Settings → About card. */
+function AboutCard() {
+  return (
+    <div className="card p-5">
+      <div className="text-base font-semibold">Nansit</div>
+      <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
+        Nanaimo buses at a glance: live bus positions, next-bus times to your stop, and saved trips with “5 or 15,
+        whichever comes first” routes.
+      </p>
+      <div className="mt-4 flex flex-col items-start gap-3">
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          <Github size={16} />
+          github.com/timtomnow/ttn-transit
+        </a>
+        <a href={PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          <LayoutGrid size={16} />
+          Check out my other apps on the portfolio site →
+        </a>
+        <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>
+          <Mail size={16} />
+          {CONTACT_EMAIL}
+        </a>
+      </div>
+      <div className="mt-4 border-t border-ink-100 pt-3 text-xs text-ink-400 dark:border-ink-800 dark:text-ink-500">
+        © {new Date().getFullYear()} {OWNER} · v{__APP_VERSION__} · not affiliated with BC Transit
+      </div>
     </div>
   );
 }

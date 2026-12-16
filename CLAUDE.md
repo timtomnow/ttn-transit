@@ -71,16 +71,22 @@ worker/             ✓ realtime proxy: wrangler.toml (prod + `mock` env), src/h
                     (routes, CORS, cache, stale fallback, ?routes= filter), src/decode.ts
                     (protobuf → JSON), src/index.ts (CF entry), src/mock.ts (fixtures entry),
                     test/ (decode + handler, run in Node)
-supabase/           migrations/ (Phase 10: accounts/sync; 10B: usage_daily + admin RPCs; 13: on-time)
+supabase/           ✓ migrations/0001_accounts.sql (Phase 10: profiles, consent log, saved_trips,
+                    user_settings, sync_guard, RLS, account RPCs); later: 10B usage_daily + admin, 13 on-time
 src/
-  app/              ✓ App (routes), theme provider, RequireMode (→ /welcome until guest/login chosen)
+  app/              ✓ App (routes), theme provider, RequireMode (→ /welcome until guest/login chosen),
+                    auth.tsx (AuthProvider/useAuth: lazy Supabase, password + emailed code, sign-up
+                    consent, sign out / delete with keep-or-remove), AccountSync (mode ↔ login,
+                    "bring my trips in?", sync triggers, terms re-accept prompt)
   components/
     layout/         ✓ AppShell (+ scroll restoration for <main>), Sidebar (md+), BottomNav (phone), nav (shared list),
                     ✓ Logo: the ONLY place the logo is drawn (bold text wordmark for now)
     PwaUpdater.tsx  ✓ "new version → Refresh" pill
     realtime/       ✓ LiveBadge, DataAge, AlertBanner, ArrivalRow, LiveBusNote (map caption)
     ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text), FavouriteButton (☆ toggle),
-                    BackLink (history back, else fallback), UndoToast
+                    BackLink (history back, else fallback), UndoToast, Dialog (modal / phone sheet)
+    account/        ✓ AccountSection (Settings → Account: guest card or email, sync status, opt-in,
+                    password, log out / delete dialogs)
     map/            ✓ index.tsx: the ONLY entry: lazy TransitMap (Suspense + error boundary);
                     TransitMap.tsx (MapLibre: theme basemaps, tween loop, taps, controls),
                     layers.ts (overlay sources/layers), icons.ts (canvas marker images),
@@ -93,9 +99,11 @@ src/
                     cache-busting), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta)
   hooks/            ✓ useRealtime (visibility-aware polling, backoff, mock clock), useNow,
                     useTripBoards (next bus + alerts for several trips, one load/poll)
-  db/               ✓ schema.ts (Dexie `ttn-transit`, v2: savedTrips, settings (+ favouriteRouteIds)),
-                    repo.ts (CRUD + live hooks, soft delete + restore, toggleFavouriteRoute /
-                    useFavouriteRouteIds), repo.test.ts (fake-indexeddb, v1 → v2 migration)
+  db/               ✓ schema.ts (Dexie `ttn-transit`, v3: savedTrips, settings (+ favouriteRouteIds,
+                    prefsUpdatedAt), outbox, syncState), repo.ts (CRUD + live hooks, soft delete +
+                    restore, favourites; every write queues the outbox; clear/release local account
+                    data), sync.ts (SyncRemote interface, adoptLocalData, syncOnce pull→push, runSync +
+                    useSyncStatus), repo.test.ts (v1/v2 → v3 migrations), sync.test.ts (fake server)
   lib/
     schedule/       ✓ pure engine over makeContext(routeFiles, services): departuresAt,
                     tripOptions(+Around), routeStopLists, stopsServedBy, alightOptions,
@@ -109,6 +117,10 @@ src/
                     tripAlerts, tripStopIds), linear (linearLine, linearBuses, slotOf,
                     linearBeforeFor)
     format.ts       ✓ formatClock/Eta (day-aware)/Delay/Age (via lib/time)
+    supabase/       ✓ client.ts (lazy loadSupabase, isSupabaseConfigured, session detection),
+                    remote.ts (SyncRemote over saved_trips/user_settings, row mapping), account.ts
+                    (profile, accept_terms, set_email_opt_in, delete_my_account)
+    legal.ts        ✓ TERMS_VERSION, EMAIL_OPT_IN wording+version, contact/repo/portfolio links
     trip/           ✓ draft (URL encode/decode, checkDraft, pruneStops, connectingRoutes, autoTripName,
                     draftToTrip), stopList (boardSections, alightItems, foldBetweenTimepoints); trip.test.ts
     search.ts       ✓ searchRoutes (number first, then name), searchStops (name words / sign number)
@@ -122,7 +134,8 @@ src/
                     serviceDayStartMs (GTFS noon−12h), gtfsTimeToMs, YMD helpers
     id.ts           ✓ newId()
     accent.ts       ✓ accent presets + applyAccent() (mirrored in index.html bootstrap)
-  pages/            ✓ Welcome, Home, Settings (theme/accent/poll interval), About (attribution
+  pages/            ✓ Login (/login, ?tab=signup), Legal (Terms /terms, Privacy /privacy),
+                    Welcome, Home, Settings (account, theme/accent/poll interval, About card), About (attribution
                     + schedule-data coverage), Explore (favourites + all routes, search, live counts),
                     RouteDetail (/explore/route/:id), StopDetail (/explore/stop/:id);
                     DevRealtime (/dev/realtime check page, not in nav);
@@ -134,7 +147,8 @@ src/
                     sampleRealtime.ts (decoded sample .pb, SNAPSHOT_NOW)
   types.ts          ✓ all entity types: one source of truth
 sample-files/       BC Transit snapshot from 2026-12-16, the fixture set for dev + tests
-docs/               data-sources.md (GTFS primer, feed URLs, terms)
+docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-setup.md (owner's
+                    one-time project setup: SQL, auth settings, email templates, keys)
 ```
 
 ## Conventions
@@ -239,6 +253,34 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
   - Anything that ships to phones (`dependencies`) gets upgraded promptly.
   - vitest stays on 4.x while the local Node is 25 (vitest 5 doesn't support
     odd Node versions).
+- **Accounts & sync (Phase 10).**
+  - Supabase is **lazy**: never import `@supabase/supabase-js` statically.
+    Go through `lib/supabase/client.ts` (`loadSupabase()`), via `useAuth()`.
+    With no env vars the app is guest-only and must keep working.
+  - Dexie stays the UI's source of truth. **All trip/settings writes go
+    through `repo.ts`,** which queues the outbox in the same transaction.
+    Writing `db.savedTrips` directly would skip sync. Version stamps use
+    `bump()` (always increasing).
+  - Synced prefs = accent, poll interval, favourites (`SYNCED_PREF_KEYS`,
+    versioned by `prefsUpdatedAt`). Anything device-specific (mode, last
+    opened trip, theme) must not bump it. A new synced setting needs a
+    column in `user_settings` (new migration), `remote.ts`, `SyncedPrefs`
+    and a §5.4 line.
+  - "Newest edit wins" on both sides: the client compares `updatedAt`; the
+    server's `sync_guard` trigger ignores older writes.
+  - Schema changes = a **new** numbered file in `supabase/migrations/`
+    (never edit one the owner has run). Test SQL locally with PGlite from
+    the scratchpad (stub `auth.users`, `auth.uid()`, `auth.jwt()`, roles
+    `anon`/`authenticated`), never against the real project.
+  - Login uses **typed email codes**, not magic links (links open the
+    browser, not the installed PWA). The email templates must contain
+    `{{ .Token }}` (docs/supabase-setup.md).
+  - Changing the Terms/Privacy in substance → bump `TERMS_VERSION`.
+    Changing the opt-in wording → bump `EMAIL_OPT_IN.version`. Keep
+    `/privacy` true to what's collected (Phase 10B must add the counters).
+  - Sign-up consent travels as user metadata (`terms_version`,
+    `email_opt_in`, `consent_wording`); the DB trigger writes the rows. The
+    client never inserts `profiles` or `email_consent_log`.
 - **Secrets:** only `VITE_*` public values go in the frontend env. The Worker has
   no secrets. Never commit `.env.local` or `.dev.vars`.
 
