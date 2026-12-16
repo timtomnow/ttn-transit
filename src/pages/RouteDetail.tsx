@@ -11,6 +11,7 @@ import { RouteChip } from '@/components/ui/RouteChip';
 import { AlertBanner } from '@/components/realtime/AlertBanner';
 import { DataAge } from '@/components/realtime/DataAge';
 import { LiveBadge } from '@/components/realtime/LiveBadge';
+import { LiveBusNote } from '@/components/realtime/LiveBusNote';
 import { TransitMap } from '@/components/map';
 import { useRoutes, useSchedule, useStops } from '@/data/hooks';
 import { useFavouriteRouteIds } from '@/db/repo';
@@ -154,7 +155,12 @@ export function RouteDetail() {
           onStopClick={(id) => navigate(`/explore/stop/${encodeURIComponent(id)}`)}
           onVehicleClick={setPickedBus}
         />
-        {busText && <p className="mt-2 text-sm text-ink-600 dark:text-ink-400">{busText}</p>}
+        <LiveBusNote status={rt.status} count={vehicles.length} routesLabel={`route ${route.short}`} />
+        {busText ? (
+          <p className="mt-1 text-sm text-ink-600 dark:text-ink-400">{busText}</p>
+        ) : (
+          vehicles.length > 0 && <p className="mt-1 text-xs text-ink-500">Tap a bus to see where it is.</p>
+        )}
       </div>
 
       <Link to={`/trips/new?route=${encodeURIComponent(route.id)}`} className="btn-secondary w-full">

@@ -167,6 +167,22 @@ export function boundsAround([lon, lat]: LngLat, radiusM: number): Bounds {
   ];
 }
 
+/** `b` grown to also cover these points ([lon, lat]). Null only if both are empty. */
+export function extendBounds(b: Bounds | null, points: readonly LngLat[]): Bounds | null {
+  if (!b && !points.length) return null;
+  let [[w, s], [e, n]] = b ?? [points[0], points[0]];
+  for (const [lon, lat] of points) {
+    w = Math.min(w, lon);
+    e = Math.max(e, lon);
+    s = Math.min(s, lat);
+    n = Math.max(n, lat);
+  }
+  return [
+    [w, s],
+    [e, n],
+  ];
+}
+
 /** A short stable string for a bounds value, so "fit to this" only fires when it really changes. */
 export function boundsKey(b: Bounds | null | undefined): string {
   return b ? b.flat().map((v) => v.toFixed(4)).join(',') : '';

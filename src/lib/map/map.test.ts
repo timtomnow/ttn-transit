@@ -257,3 +257,26 @@ describe('bounds around a stop', () => {
     expect(stopPins({ stop: id }, stops).features.map((f) => f.properties.kind)).toEqual(['stop']);
   });
 });
+
+describe('extendBounds', () => {
+  it('grows a box to cover extra points, or starts one', async () => {
+    const { extendBounds } = await import('./index');
+    expect(
+      extendBounds(
+        [
+          [-124, 49],
+          [-123.9, 49.1],
+        ],
+        [[-124.2, 49.05]],
+      ),
+    ).toEqual([
+      [-124.2, 49],
+      [-123.9, 49.1],
+    ]);
+    expect(extendBounds(null, [[-124, 49]])).toEqual([
+      [-124, 49],
+      [-124, 49],
+    ]);
+    expect(extendBounds(null, [])).toBeNull();
+  });
+});

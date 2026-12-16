@@ -702,6 +702,10 @@ stop and see live arrivals, and see the 30-NAN stop-closure alert (mock).
     headsign.
   - The map (cooperative gestures, so the page still scrolls with one finger;
     tap a stop → stop page; tap a bus → where it is).
+  - **Live-bus caption** under both maps (`LiveBusNote`), e.g. "3 live buses
+    on route 1", "No route 20 buses are being tracked right now", "Live bus
+    positions unavailable", plus "N on their way here" on stop maps. An empty
+    map is never ambiguous.
   - "Create trip on route N" → `/trips/new?route=…` (read by Phase 7).
   - **Alerts** (`alertsFor`).
   - **Cancelled trips** (`routeCancellations`): from canceled trip updates
@@ -722,8 +726,10 @@ stop and see live arrivals, and see the 30-NAN stop-closure alert (mock).
     first bus.
   - Alerts for its routes and the stop, without per-trip cancellation
     notices, since those rows already read Canceled.
-  - A mini map: its routes, an accent "this stop" pin (`PinKind 'stop'`), live
-    buses, and a ~600 m box (`boundsAround`).
+  - A mini map: its routes, an accent "this stop" pin (`PinKind 'stop'`), and
+    every live bus on its routes. It opens framed on the stop's ~600 m box
+    (`boundsAround`) extended to include those buses (`extendBounds`). The
+    view is chosen once per visit, so it doesn't jump while you pan.
   - "Create trip from this stop" → `/trips/new?board=…`.
 - **Bug fixed: same trip, other days.** A trip_id is the same every day the
   trip runs, and realtime matching ignored the date. So today's prediction
@@ -736,8 +742,8 @@ stop and see live arrivals, and see the 30-NAN stop-closure alert (mock).
   Scheduled bus at a multi-route stop was a trip that hadn't started yet:
   untracked, and with no real deviation (Phase 4's honest-label rule). For
   417 of 630 of them, the bus is tracked right now finishing its previous
-  trip (same `block_id`). Showing those as live ("bus on its way") is an
-  open idea, waiting on a decision.
+  trip (same `block_id`). **Decided (2026-12-16): these stay Scheduled.**
+  A bus tracked on its previous trip doesn't make the next trip Live.
 - **Day-aware times.** `formatEta` now says "Tomorrow 6:05 am" or "Sat 7:00
   am" beyond today (the schedule scan looks up to 7 days ahead).
 - **Scroll.** `<main>` is the scroller, so `AppShell` restores positions

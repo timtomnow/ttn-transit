@@ -1,7 +1,7 @@
 // Stop detail (Phase 6): a route legend, departures by day (Today live,
 // later days as a timetable), alerts, and a mini map.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Accessibility, AlertTriangle, Plus } from 'lucide-react';
 import type { RouteInfo } from '@/data/types';
@@ -11,6 +11,7 @@ import { RouteChip } from '@/components/ui/RouteChip';
 import { AlertBanner } from '@/components/realtime/AlertBanner';
 import { ArrivalRow } from '@/components/realtime/ArrivalRow';
 import { DataAge } from '@/components/realtime/DataAge';
+import { LiveBusNote } from '@/components/realtime/LiveBusNote';
 import { TransitMap } from '@/components/map';
 import { useRoutes, useSchedule, useStops } from '@/data/hooks';
 import { useNow, useRealtime } from '@/hooks/useRealtime';
@@ -19,11 +20,12 @@ import {
   boardableHeadsigns,
   findPattern,
   isTripCancellationAlert,
+  usable,
   shortHeadsign,
   stopDay,
   type LiveStopEvent,
 } from '@/lib/realtime';
-import { boundsAround, routeLines, stopPins, vehicleMarkers } from '@/lib/map';
+import { boundsAround, extendBounds, routeLines, stopPins, vehicleMarkers, type Bounds, type LngLat } from '@/lib/map';
 import { formatClock } from '@/lib/format';
 import { addDaysYmd, localParts, weekdayOfYmd } from '@/lib/time';
 
@@ -57,7 +59,11 @@ export function StopDetail() {
   const ymd = days[dayIndex];
   const dayLabel = (k: number) => (k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : WEEKDAYS[weekdayOfYmd(days[k])]);
 
-  const departures = useMemo(() => (ctx ? stopDay(ctx, rt.index, stopId, ymd, now) : []), [ctx, rt.index, stopId, ymd, now]);
+  const todayDeps = useMemo(() => (ctx ? stopDay(ctx, rt.index, stopId, today, now) : []), [ctx, rt.index, stopId, today, now]);
+  const departures = useMemo(
+    () => (dayIndex === 0 ? todayDeps : ctx ? stopDay(ctx, rt.index, stopId, ymd, now) : []),
+    [dayIndex, todayDeps, ctx, rt.index, stopId, ymd, now],
+  );
   const firstTomorrow = useMemo(
     () => (ctx && dayIndex === 0 && departures.length === 0 ? stopDay(ctx, undefined, stopId, days[1], now)[0] : undefined),
     [ctx, dayIndex, departures.length, stopId, days, now],
@@ -88,7 +94,36 @@ export function StopDetail() {
   const lines = useMemo(() => routeLines(files, routeById), [files, routeById]);
   const pins = useMemo(() => stopPins({ stop: stopId }, stopById), [stopId, stopById]);
   const vehicles = useMemo(() => vehicleMarkers(ctx, rt.index?.vehicles ?? [], routeById), [ctx, rt.index, routeById]);
-  const bounds = useMemo(() => (stop ? boundsAround([stop.lon, stop.lat], 600) : null), [stop]);
+  // Tracked buses on their way to this stop (the next few departures).
+  const comingIds = useMemo(() => {
+    const ids: string[] = [];
+    for (const d of todayDeps) {
+      if (d.vehicle && d.prediction.kind !== 'canceled' && !ids.includes(d.vehicle.id)) ids.push(d.vehicle.id);
+      if (ids.length >= 3) break;
+    }
+    return ids;
+  }, [todayDeps]);
+
+  // Map view: the stop's streets plus every live bus on its routes. Chosen
+  // once per visit, so the map doesn't jump on every update while you pan.
+  const [fit, setFit] = useState<{ stopId: string; bounds: Bounds | null }>();
+  const live = usable(rt.status);
+  useEffect(() => {
+    if (!stop || fit?.stopId === stop.id) return;
+    if (rt.status === 'loading' || (live && !ctx)) return; // wait for data
+    const here: LngLat = [stop.lon, stop.lat];
+    const base = boundsAround(here, 600);
+    const pts: LngLat[] = (rt.index?.vehicles ?? []).map((v) => [v.lon, v.lat]);
+    setFit({ stopId: stop.id, bounds: extendBounds(base, pts) });
+  }, [stop, fit, rt.status, rt.index, live, ctx]);
+  const bounds = useMemo(
+    () => (fit?.stopId === stopId ? fit.bounds : stop ? boundsAround([stop.lon, stop.lat], 600) : null),
+    [fit, stopId, stop],
+  );
+  const routesLabel = (() => {
+    const shorts = routeIds.map((id) => routeById.get(id)?.short ?? id);
+    return shorts.length === 1 ? `route ${shorts[0]}` : `routes ${shorts.join(' · ')}`;
+  })();
 
   if (!stop) {
     return stopsLoading ? (
@@ -220,6 +255,9 @@ export function StopDetail() {
         showLocate
         cooperativeGestures
       />
+      <div className="-mt-3">
+        <LiveBusNote status={rt.status} count={vehicles.length} routesLabel={routesLabel} headingHere={comingIds.length} />
+      </div>
 
       <Link to={`/trips/new?board=${encodeURIComponent(stop.id)}`} className="btn-secondary w-full">
         <Plus size={16} /> Create trip from this stop

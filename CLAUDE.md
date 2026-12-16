@@ -78,7 +78,7 @@ src/
     layout/         ✓ AppShell (+ scroll restoration for <main>), Sidebar (md+), BottomNav (phone), nav (shared list),
                     ✓ Logo: the ONLY place the logo is drawn (bold text wordmark for now)
     PwaUpdater.tsx  ✓ "new version → Refresh" pill
-    realtime/       ✓ LiveBadge, DataAge, AlertBanner, ArrivalRow
+    realtime/       ✓ LiveBadge, DataAge, AlertBanner, ArrivalRow, LiveBusNote (map caption)
     ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text), FavouriteButton (☆ toggle),
                     BackLink (history back, else fallback)
     map/            ✓ index.tsx: the ONLY entry: lazy TransitMap (Suspense + error boundary);
