@@ -1,10 +1,10 @@
 // Marker images, drawn on a canvas when the map first asks for them
-// ('styleimagemissing'). That way every route colour gets a crisp, full-colour
+// (setMissingStyleImageResolver). That way every route colour gets a crisp, full-colour
 // icon without shipping a sprite sheet.
 //
 //   nansit-bus:arrow:RRGGBB   route-coloured disc with a heading tip (rotated by the map)
 //   nansit-bus:dot:RRGGBB     same disc, no tip (heading unknown)
-//   nansit-pin:board|alight   board / alight pins
+//   nansit-pin:board|alight|stop   board / alight / "this stop" pins
 
 import type { Map as MlMap } from 'maplibre-gl';
 
@@ -80,7 +80,13 @@ function drawPin(color: string, ratio: number): ImageData {
   return ctx.getImageData(0, 0, c.width, c.height);
 }
 
-/** Handler for MapLibre's 'styleimagemissing': draws our icons by id. */
+/** The app's accent colour (a CSS variable set from Settings). */
+function accentColor(): string {
+  const rgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim();
+  return rgb ? `rgb(${rgb.split(/\s+/).join(',')})` : '#0D9488';
+}
+
+/** MapLibre's missing-image resolver: draws our icons by id. */
 export function addMissingIcon(map: MlMap, id: string): void {
   if (map.hasImage(id)) return;
   const ratio = Math.min(3, Math.max(1, Math.ceil(window.devicePixelRatio || 1)));
@@ -89,5 +95,6 @@ export function addMissingIcon(map: MlMap, id: string): void {
   if (bus) img = drawBus(`#${bus[2]}`, bus[1] === 'arrow', ratio);
   else if (id === 'nansit-pin:board') img = drawPin(BOARD_COLOR, ratio);
   else if (id === 'nansit-pin:alight') img = drawPin(ALIGHT_COLOR, ratio);
+  else if (id === 'nansit-pin:stop') img = drawPin(accentColor(), ratio);
   if (img) map.addImage(id, img, { pixelRatio: ratio });
 }

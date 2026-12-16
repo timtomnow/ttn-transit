@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAge, formatClock, formatDelay, formatEta } from './format';
+import { formatAge, formatClock, formatDelay, formatEta, isCountdown } from './format';
 import { local } from '@/test/sampleData';
 
 describe('formatting', () => {
@@ -15,6 +15,12 @@ describe('formatting', () => {
     expect(formatEta(now + 20_000, now)).toBe('Now');
     expect(formatEta(now + 4 * 60_000, now)).toBe('4 min');
     expect(formatEta(now + 75 * 60_000, now)).toBe('9:15 am');
+    // Not today: say which day (2026-12-16 is a Wednesday).
+    expect(formatEta(local('2026-12-17T06:05'), local('2026-12-16T23:30'))).toBe('Tomorrow 6:05 am');
+    expect(formatEta(local('2026-12-19T07:00'), now)).toBe('Sat 7:00 am');
+    expect(isCountdown('4 min')).toBe(true);
+    expect(isCountdown('Now')).toBe(true);
+    expect(isCountdown('Tomorrow 6:05 am')).toBe(false);
     expect(formatDelay(30)).toBe('On time');
     expect(formatDelay(150)).toBe('3 min late');
     expect(formatDelay(-90)).toBe('2 min early');

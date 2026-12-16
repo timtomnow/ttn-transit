@@ -17,6 +17,7 @@ function defaultSettings(): AppSettings {
     id: 'app',
     accentColor: DEFAULT_ACCENT,
     pollSeconds: 15,
+    favouriteRouteIds: [],
     createdAt: t,
     updatedAt: t,
   };
@@ -45,6 +46,29 @@ export async function updateSettings(
 export function useSettings(): AppSettings | undefined {
   return useLiveQuery(async () => (await db.settings.get('app')) ?? defaultSettings(), []);
 }
+
+// ───────── Favourite routes ─────────
+
+/** Star or unstar a route. Returns whether it's now a favourite. */
+export async function toggleFavouriteRoute(routeId: string): Promise<boolean> {
+  return db.transaction('rw', db.settings, async () => {
+    const s = await getSettings();
+    const favs = s.favouriteRouteIds ?? [];
+    const on = !favs.includes(routeId);
+    await db.settings.put({
+      ...s,
+      favouriteRouteIds: on ? [...favs, routeId] : favs.filter((id) => id !== routeId),
+      updatedAt: now(),
+    });
+    return on;
+  });
+}
+
+/** Reactive favourite route ids (empty while loading). */
+export function useFavouriteRouteIds(): readonly string[] {
+  return useSettings()?.favouriteRouteIds ?? NO_FAVOURITES;
+}
+const NO_FAVOURITES: readonly string[] = [];
 
 // ───────── Saved trips ─────────
 

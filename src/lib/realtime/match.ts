@@ -6,6 +6,7 @@
 
 import type { Pattern } from '@/data/types';
 import type { RtAllResponse, RtTripUpdate, RtVehicle } from '@/data/realtimeTypes';
+import { isTripCancellationAlert } from './alerts';
 
 export type TripRef = { tripId: string; routeId: string; serviceDay: string; startSec: number };
 
@@ -15,6 +16,12 @@ const keyOf = (routeId?: string, startDate?: string, startSec?: number) =>
 export type RealtimeIndex = {
   tripUpdate(t: TripRef): RtTripUpdate | undefined;
   vehicle(t: TripRef): RtVehicle | undefined;
+  /**
+   * Trip ids cancelled by a per-trip "Canceled" alert. BC Transit often
+   * announces a cancellation only as an alert (sample: 10 alerts, 2 canceled
+   * trip updates). Matched by tripId only: alerts carry no route or start time.
+   */
+  canceledByAlert: ReadonlySet<string>;
   vehicles: RtVehicle[];
   data: RtAllResponse;
 };
@@ -44,6 +51,9 @@ export function indexRealtime(data: RtAllResponse): RealtimeIndex {
   return {
     tripUpdate: build(data.tripUpdates),
     vehicle: build(data.vehicles),
+    canceledByAlert: new Set(
+      data.alerts.filter(isTripCancellationAlert).flatMap((a) => a.entities.map((e) => e.tripId!)),
+    ),
     vehicles: data.vehicles,
     data,
   };

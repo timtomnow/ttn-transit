@@ -30,4 +30,11 @@ export {
   type LiveTripOption,
   type LiveTrip,
 } from './merge';
-export { fetchRealtime, realtimeBaseUrl, realtimeUrl } from './client';
+export { combinePositions, fetchRealtime, realtimeBaseUrl, realtimeUrl, type RtFeedSet } from './client';
+export {
+  alertCountsByRoute,
+  busesByRoute,
+  nextByStop,
+  routeCancellations,
+  type Cancellation,
+} from './explore';

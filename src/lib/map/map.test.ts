@@ -242,3 +242,18 @@ describe('animating between polls', () => {
     expect(fc.features[1].geometry.coordinates).toEqual([markers[1].lon, markers[1].lat]);
   });
 });
+
+describe('bounds around a stop', () => {
+  it('is about the requested radius each way', async () => {
+    const { boundsAround } = await import('./index');
+    const { haversineM } = await import('@/lib/geo/polyline');
+    const [[w, s], [e, n]] = boundsAround([-123.94, 49.17], 500);
+    expect(haversineM([49.17, w], [49.17, e])).toBeCloseTo(1000, -1);
+    expect(haversineM([s, -123.94], [n, -123.94])).toBeCloseTo(1000, -1);
+  });
+
+  it('pins "this stop" without a label kind clash', () => {
+    const id = r5.patterns[0].stopIds[3];
+    expect(stopPins({ stop: id }, stops).features.map((f) => f.properties.kind)).toEqual(['stop']);
+  });
+});

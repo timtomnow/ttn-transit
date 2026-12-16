@@ -1,6 +1,6 @@
 import type { RouteInfo } from '@/data/types';
 import type { Prediction } from '@/lib/realtime';
-import { formatClock, formatDelay, formatEta } from '@/lib/format';
+import { formatClock, formatDelay, formatEta, isCountdown } from '@/lib/format';
 import { RouteChip } from '@/components/ui/RouteChip';
 import { LiveBadge } from './LiveBadge';
 
@@ -46,7 +46,7 @@ export function ArrivalRow({
       </div>
       <div className={`shrink-0 text-right ${struck ? 'text-ink-400 line-through' : ''}`}>
         <p className="text-lg font-semibold tabular-nums">{eta}</p>
-        {eta !== clock && <p className="text-xs tabular-nums text-ink-500 dark:text-ink-400">{clock}</p>}
+        {isCountdown(eta) && <p className="text-xs tabular-nums text-ink-500 dark:text-ink-400">{clock}</p>}
       </div>
     </div>
   );

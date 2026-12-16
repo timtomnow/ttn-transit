@@ -56,6 +56,12 @@ export type AppSettings = {
   accentColor: string;
   pollSeconds: PollSeconds;
   lastOpenedTripId?: string;
+  /**
+   * Starred routes (route_id only: stable across feeds), shown first in
+   * Explore. Kept in the order they were added; the UI sorts them by route
+   * number. Added in DB v2.
+   */
+  favouriteRouteIds: string[];
   createdAt: number;
   updatedAt: number;
 };

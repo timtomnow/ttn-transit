@@ -50,6 +50,7 @@ export default function TransitMap({
   vehiclesStale = false,
   fitBounds,
   showLocate = false,
+  cooperativeGestures = false,
   onStopClick,
   onVehicleClick,
   className = '',
@@ -93,6 +94,7 @@ export default function TransitMap({
         pitchWithRotate: false,
         touchPitch: false,
         maxPitch: 0,
+        cooperativeGestures,
       });
     } catch (e) {
       // Most likely no WebGL (very old phone, or disabled).

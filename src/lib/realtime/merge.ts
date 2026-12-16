@@ -1,7 +1,7 @@
 // Attach realtime to schedule-engine results (stop departures, trip options).
 
 import type { Pattern, RouteFile } from '@/data/types';
-import type { RtVehicle } from '@/data/realtimeTypes';
+import type { RtTripUpdate, RtVehicle } from '@/data/realtimeTypes';
 import type { ScheduledStopEvent } from '@/lib/schedule/departures';
 import type { TripOption } from '@/lib/schedule/tripOptions';
 import type { ScheduleContext } from '@/lib/schedule/context';
@@ -49,7 +49,12 @@ function tripContext(ctx: ScheduleContext, rt: RealtimeIndex | undefined, t: Tri
   const pattern = findPattern(ctx, t.routeId, t.patternId);
   if (!pattern) return null;
   const timing: TripTiming = { pattern, timing: t.timing, startSec: t.startSec, dayStartMs };
-  const tu = rt?.tripUpdate(t);
+  const feedTu = rt?.tripUpdate(t);
+  // A cancellation announced only by alert counts too (see RealtimeIndex.canceledByAlert).
+  const tu: RtTripUpdate | undefined =
+    rt?.canceledByAlert.has(t.tripId) && !feedTu?.canceled
+      ? { ...(feedTu ?? { tripId: t.tripId, routeId: t.routeId, stops: [] }), canceled: true }
+      : feedTu;
   const vehicle = rt?.vehicle(t);
   const vIndex = vehicleStopIndex(pattern, vehicle);
   const shape = ctx.routes.get(t.routeId)?.shapes[pattern.shapeId];

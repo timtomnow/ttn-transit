@@ -108,16 +108,17 @@ export function routeStops(
   return { type: 'FeatureCollection', features: [...byId.values()] };
 }
 
-export type PinKind = 'board' | 'alight';
+/** board / alight: a trip's stops (labelled). stop: "this stop" on a stop page (unlabelled). */
+export type PinKind = 'board' | 'alight' | 'stop';
 export type PinProps = { kind: PinKind; stopId: string; name: string };
 
-/** Board / alight markers for the chosen stops (either may be missing). */
+/** Pins for the chosen stops (any may be missing). */
 export function stopPins(
   pins: Partial<Record<PinKind, string>>,
   stops: ReadonlyMap<string, StopInfo>,
 ): FeatureCollection<PointGeometry, PinProps> {
   const features: Feature<PointGeometry, PinProps>[] = [];
-  for (const kind of ['board', 'alight'] as const) {
+  for (const kind of ['stop', 'board', 'alight'] as const) {
     const s = pins[kind] ? stops.get(pins[kind]!) : undefined;
     if (s) {
       features.push({
@@ -153,6 +154,16 @@ export function boundsOf(
   return w === Infinity ? null : [
     [w, s],
     [e, n],
+  ];
+}
+
+/** A box about `radiusM` metres around a point (for "show this stop and its streets"). */
+export function boundsAround([lon, lat]: LngLat, radiusM: number): Bounds {
+  const dLat = radiusM / 111_320;
+  const dLon = radiusM / (111_320 * Math.cos((lat * Math.PI) / 180));
+  return [
+    [lon - dLon, lat - dLat],
+    [lon + dLon, lat + dLat],
   ];
 }
 

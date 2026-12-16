@@ -29,6 +29,11 @@ export type TransitMapProps = {
   fitBounds?: Bounds | null;
   /** Show the "you are here" button. The position stays on the device. */
   showLocate?: boolean;
+  /**
+   * Two fingers to pan on touch screens (ctrl + scroll to zoom on desktop), so
+   * a map inside a scrolling page doesn't trap the scroll. Set at mount.
+   */
+  cooperativeGestures?: boolean;
   onStopClick?: (stopId: string) => void;
   onVehicleClick?: (vehicleId: string) => void;
   className?: string;

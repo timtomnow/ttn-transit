@@ -1,12 +1,14 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { db } from './schema';
+import Dexie from 'dexie';
+import { db, SCHEMA_VERSION } from './schema';
 import {
   createSavedTrip,
   deleteSavedTrip,
   getSettings,
   listSavedTrips,
   restoreSavedTrip,
+  toggleFavouriteRoute,
   updateSettings,
   type NewSavedTrip,
 } from './repo';
@@ -58,5 +60,30 @@ describe('saved trips', () => {
     const rows = await listSavedTrips();
     expect(rows).toHaveLength(1);
     expect(rows[0].deletedAt).toBeUndefined();
+  });
+});
+
+describe('favourite routes', () => {
+  it('toggles a route on and off, keeping others', async () => {
+    expect((await getSettings()).favouriteRouteIds).toEqual([]);
+    expect(await toggleFavouriteRoute('5-NAN')).toBe(true);
+    expect(await toggleFavouriteRoute('15-NAN')).toBe(true);
+    expect((await getSettings()).favouriteRouteIds).toEqual(['5-NAN', '15-NAN']);
+    expect(await toggleFavouriteRoute('5-NAN')).toBe(false);
+    expect((await getSettings()).favouriteRouteIds).toEqual(['15-NAN']);
+  });
+
+  it('migrates a v1 settings row (no favourites) to v2', async () => {
+    db.close();
+    await Dexie.delete('ttn-transit');
+    const v1 = new Dexie('ttn-transit');
+    v1.version(1).stores({ savedTrips: 'id, sortOrder, updatedAt, deletedAt', settings: 'id' });
+    await v1.table('settings').put({ id: 'app', accentColor: '#0d9488', pollSeconds: 30, createdAt: 1, updatedAt: 1 });
+    v1.close();
+    await db.open();
+    expect(db.verno).toBe(SCHEMA_VERSION);
+    const s = await getSettings();
+    expect(s.favouriteRouteIds).toEqual([]);
+    expect(s.pollSeconds).toBe(30);
   });
 });

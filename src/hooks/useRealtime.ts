@@ -8,6 +8,7 @@ import {
   realtimeStatus,
   usable,
   type RealtimeIndex,
+  type RtFeedSet,
   type RtStatus,
 } from '@/lib/realtime';
 
@@ -40,12 +41,16 @@ export function useNow(offsetMs = 0, everyMs = 5000): number {
 }
 
 /**
- * Poll the realtime Worker for `routeIds` (null = don't poll).
+ * Poll the realtime Worker for `routeIds` (null = don't poll; [] = all routes).
+ * `feeds: 'positions'` fetches buses + alerts only (no arrival predictions).
  * - Polls every Settings → "Live update interval" seconds, only while the page
  *   is visible. It refreshes immediately when you come back to the app.
  * - Backs off exponentially on errors (up to 2 min) and keeps the last data.
  */
-export function useRealtime(routeIds: readonly string[] | null): RealtimeState {
+export function useRealtime(
+  routeIds: readonly string[] | null,
+  { feeds = 'all' }: { feeds?: RtFeedSet } = {},
+): RealtimeState {
   const base = realtimeBaseUrl();
   const settings = useSettings();
   const pollMs = (settings?.pollSeconds ?? 15) * 1000;
@@ -74,7 +79,7 @@ export function useRealtime(routeIds: readonly string[] | null): RealtimeState {
       const mine = ctrl;
       lastFetch = Date.now();
       try {
-        const d = await fetchRealtime(base!, routes, mine.signal);
+        const d = await fetchRealtime(base!, routes, mine.signal, feeds);
         if (!alive) return;
         failures = 0;
         setData(d);
@@ -105,7 +110,7 @@ export function useRealtime(routeIds: readonly string[] | null): RealtimeState {
       ctrl?.abort();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [base, key, pollMs]);
+  }, [base, key, pollMs, feeds]);
 
   const clockOffsetMs = useMemo(() => {
     const m = data?.meta.vehicles;

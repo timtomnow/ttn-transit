@@ -1,7 +1,7 @@
 // Display formatting. Always goes through lib/time (which pins BC's
 // permanent-PDT offset) and never through Intl's own America/Vancouver.
 
-import { localParts } from './time';
+import { addDaysYmd, localParts } from './time';
 
 /** e.g. '8:05 am', '12:30 pm'. Nanaimo local time. */
 export function formatClock(ms: number): string {
@@ -11,13 +11,26 @@ export function formatClock(ms: number): string {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
-/** Countdown for the next hour ('Now', '4 min'), then a clock time. */
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/**
+ * Countdown for the next hour ('Now', '4 min'), then a clock time, with the
+ * day when it isn't today ('Tomorrow 6:05 am', 'Sat 6:05 am').
+ */
 export function formatEta(at: number, now: number): string {
   const diff = at - now;
   if (diff < 45_000) return 'Now';
   const min = Math.round(diff / 60_000);
-  return min < 60 ? `${min} min` : formatClock(at);
+  if (min < 60) return `${min} min`;
+  const a = localParts(at);
+  const n = localParts(now);
+  if (a.ymd === n.ymd) return formatClock(at);
+  const day = a.ymd === addDaysYmd(n.ymd, 1) ? 'Tomorrow' : WEEKDAYS[a.weekday];
+  return `${day} ${formatClock(at)}`;
 }
+
+/** True when formatEta gave a countdown (so a clock time is worth showing too). */
+export const isCountdown = (eta: string) => eta === 'Now' || eta.endsWith(' min');
 
 /** '2 min late', '1 min early', 'On time' (within a minute). */
 export function formatDelay(sec: number): string {

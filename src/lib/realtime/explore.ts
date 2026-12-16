@@ -1,0 +1,148 @@
+// Explore screens (plan.md Phase 6): live summaries per route, the next bus at
+// each stop along a route, and a route's cancelled trips. Pure.
+
+import type { Pattern, TripRow } from '@/data/types';
+import type { RtAlert, RtVehicle } from '@/data/realtimeTypes';
+import { departuresAt, type ScheduleContext } from '@/lib/schedule';
+import { runsOn } from '@/lib/schedule/context';
+import { addDaysYmd, gtfsTimeToMs, localParts } from '@/lib/time';
+import { alertsFor, isAlertActive, isTripCancellationAlert } from './alerts';
+import type { RealtimeIndex } from './match';
+import { isUpcoming, liveStopEvent, type LiveStopEvent } from './merge';
+
+/** Live buses per route id. */
+export function busesByRoute(vehicles: readonly RtVehicle[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const v of vehicles) if (v.routeId) out.set(v.routeId, (out.get(v.routeId) ?? 0) + 1);
+  return out;
+}
+
+/**
+ * Active alerts per route (route-wide, route-at-stop and system-wide alerts).
+ * Per-trip cancellation alerts name only a trip id, so they can't be counted
+ * here without every route's timetable; the route page lists them instead.
+ */
+export function alertCountsByRoute(
+  alerts: readonly RtAlert[],
+  routeIds: readonly string[],
+  now: number,
+): Map<string, number> {
+  return new Map(routeIds.map((id) => [id, alertsFor(alerts, { routeIds: [id] }, now).length]));
+}
+
+/** How far back to look, so a late bus still shows as "due". */
+const LOOKBACK_MS = 30 * 60_000;
+
+/**
+ * The next bus at each of these stops on one route + direction, live where
+ * possible. Keyed by stop id; stops with no more service are absent.
+ */
+export function nextByStop(
+  ctx: ScheduleContext,
+  rt: RealtimeIndex | undefined,
+  opts: { routeId: string; directionId: 0 | 1; stopIds: readonly string[]; now: number },
+): Map<string, LiveStopEvent> {
+  const out = new Map<string, LiveStopEvent>();
+  for (const stopId of new Set(opts.stopIds)) {
+    const next = departuresAt(ctx, stopId, {
+      routeIds: [opts.routeId],
+      directionId: opts.directionId,
+      from: opts.now - LOOKBACK_MS,
+      limit: 6,
+      // The route's last stop: when the bus gets in (you can't board there,
+      // but it's still the answer to "when does it reach this stop?").
+      includeTerminating: true,
+    })
+      .map((e) => liveStopEvent(ctx, rt, e, opts.now))
+      .filter((e) => isUpcoming(e.prediction, opts.now) && e.prediction.kind !== 'canceled')
+      .sort((a, b) => a.prediction.at - b.prediction.at)[0];
+    if (next) out.set(stopId, next);
+  }
+  return out;
+}
+
+export type Cancellation = {
+  tripId: string;
+  routeId: string;
+  directionId: 0 | 1;
+  headsign: string;
+  serviceDay: string;
+  /** Scheduled start and end of the trip, unix ms. */
+  startAt: number;
+  endAt: number;
+};
+
+/**
+ * Cancelled trips on a route that haven't finished yet (up to `aheadMs` out),
+ * from canceled trip updates and per-trip "Canceled" alerts, soonest first.
+ */
+export function routeCancellations(
+  ctx: ScheduleContext,
+  rt: RealtimeIndex | undefined,
+  routeId: string,
+  now: number,
+  aheadMs = 24 * 3600_000,
+): Cancellation[] {
+  const file = ctx.routes.get(routeId);
+  if (!file || !rt) return [];
+
+  const byTripId = new Map<string, { p: Pattern; row: TripRow }>();
+  for (const p of file.patterns) for (const row of p.trips) byTripId.set(row[3], { p, row });
+
+  // `day`: the trip update's service date. `periods`: an alert's active
+  // periods, which say which day it means (alerts carry no date).
+  type Cand = { hit: { p: Pattern; row: TripRow }; day?: string; periods?: RtAlert['periods'] };
+  const cands: Cand[] = [];
+  for (const tu of rt.data.tripUpdates) {
+    if (!tu.canceled) continue;
+    let hit = tu.tripId ? byTripId.get(tu.tripId) : undefined;
+    // Static and live feeds from different generations: fall back to start time.
+    if (!hit && tu.routeId === routeId && tu.startSec !== undefined) {
+      for (const p of file.patterns) {
+        if (tu.directionId !== undefined && p.directionId !== tu.directionId) continue;
+        const row = p.trips.find((r) => r[0] === tu.startSec);
+        if (row) {
+          hit = { p, row };
+          break;
+        }
+      }
+    }
+    if (hit) cands.push({ hit, day: tu.startDate });
+  }
+  for (const a of rt.data.alerts) {
+    if (!isTripCancellationAlert(a) || !isAlertActive(a, now)) continue;
+    for (const e of a.entities) {
+      const hit = byTripId.get(e.tripId!);
+      if (hit) cands.push({ hit, periods: a.periods });
+    }
+  }
+
+  const today = localParts(now).ymd;
+  const out = new Map<string, Cancellation>();
+  const overlaps = (periods: RtAlert['periods'] | undefined, start: number, end: number) =>
+    !periods?.length || periods.some((p) => (p.start === undefined || p.start <= end) && (p.end === undefined || start < p.end));
+  for (const { hit, day, periods } of cands) {
+    const [startSec, timing, serviceId, tripId] = hit.row;
+    const arr = hit.p.timings[timing].arr;
+    const days = day ? [day] : [addDaysYmd(today, -1), today, addDaysYmd(today, 1)];
+    for (const ymd of days) {
+      if (!day && !runsOn(ctx, serviceId, ymd)) continue;
+      const startAt = gtfsTimeToMs(ymd, startSec);
+      const endAt = gtfsTimeToMs(ymd, startSec + arr[arr.length - 1]);
+      if (endAt < now || startAt > now + aheadMs || !overlaps(periods, startAt, endAt)) continue;
+      const key = `${tripId}|${ymd}`;
+      if (!out.has(key)) {
+        out.set(key, {
+          tripId,
+          routeId,
+          directionId: hit.p.directionId,
+          headsign: hit.p.headsign,
+          serviceDay: ymd,
+          startAt,
+          endAt,
+        });
+      }
+    }
+  }
+  return [...out.values()].sort((a, b) => a.startAt - b.startAt);
+}

@@ -75,11 +75,12 @@ supabase/           migrations/ (Phase 10: accounts/sync; 10B: usage_daily + adm
 src/
   app/              ✓ App (routes), theme provider, RequireMode (→ /welcome until guest/login chosen)
   components/
-    layout/         ✓ AppShell, Sidebar (md+), BottomNav (phone), nav (shared list),
+    layout/         ✓ AppShell (+ scroll restoration for <main>), Sidebar (md+), BottomNav (phone), nav (shared list),
                     ✓ Logo: the ONLY place the logo is drawn (bold text wordmark for now)
     PwaUpdater.tsx  ✓ "new version → Refresh" pill
     realtime/       ✓ LiveBadge, DataAge, AlertBanner, ArrivalRow
-    ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text); later LiveBadge, DataAge, AlertBanner, ArrivalRow
+    ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text), FavouriteButton (☆ toggle),
+                    BackLink (history back, else fallback)
     map/            ✓ index.tsx: the ONLY entry: lazy TransitMap (Suspense + error boundary);
                     TransitMap.tsx (MapLibre: theme basemaps, tween loop, taps, controls),
                     layers.ts (overlay sources/layers), icons.ts (canvas marker images),
@@ -89,16 +90,20 @@ src/
   data/             ✓ realtimeTypes.ts (Worker JSON, shared with worker/), types.ts (static data format), loader.ts (memoised, hash
                     cache-busting), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta)
   hooks/            ✓ useRealtime (visibility-aware polling, backoff, mock clock), useNow
-  db/               ✓ schema.ts (Dexie `ttn-transit`, v1: savedTrips, settings), repo.ts (CRUD + live hooks,
-                    soft delete + restore), repo.test.ts (fake-indexeddb)
+  db/               ✓ schema.ts (Dexie `ttn-transit`, v2: savedTrips, settings (+ favouriteRouteIds)),
+                    repo.ts (CRUD + live hooks, soft delete + restore, toggleFavouriteRoute /
+                    useFavouriteRouteIds), repo.test.ts (fake-indexeddb, v1 → v2 migration)
   lib/
     schedule/       ✓ pure engine over makeContext(routeFiles, services): departuresAt,
                     tripOptions(+Around), routeStopLists, stopsServedBy, alightOptions,
                     departureAnchor, feedWindowStatus. schedule.test.ts uses the sample feed
     realtime/       ✓ match (tripId → route/date/start fallback), predict (GTFS-RT
                     propagation), progress (shape projection), alerts, status,
-                    merge (liveStopEvent/liveTripOption/locateVehicle), client (fetch)
-    format.ts       ✓ formatClock/Eta/Delay/Age (via lib/time)
+                    merge (liveStopEvent/liveTripOption/locateVehicle), client (fetch; 'all' or
+                    'positions' = vehicles + alerts only), explore (busesByRoute,
+                    alertCountsByRoute, nextByStop, routeCancellations)
+    format.ts       ✓ formatClock/Eta (day-aware)/Delay/Age (via lib/time)
+    search.ts       ✓ searchRoutes (number first, then name), searchStops (name words / sign number)
     geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine), project.ts
                     (point → distance along shape, loop-aware via a hint; pointAtDistance, bearingDeg)
     map/            ✓ pure map logic: geojson (routeLines, routeStops, stopPins, boundsOf,
@@ -110,11 +115,12 @@ src/
     id.ts           ✓ newId()
     accent.ts       ✓ accent presets + applyAccent() (mirrored in index.html bootstrap)
   pages/            ✓ Welcome, Home, Settings (theme/accent/poll interval), About (attribution
-                    + schedule-data coverage), Explore (route list from data);
+                    + schedule-data coverage), Explore (favourites + all routes, search, live counts),
+                    RouteDetail (/explore/route/:id), StopDetail (/explore/stop/:id);
                     DevRealtime (/dev/realtime check page, not in nav);
                     DevMap (/dev/map?route=5-NAN check page, not in nav);
                     ✓ placeholders: Trips (list), TripNew;
-                    later RouteDetail/StopDetail, TripDetail, wizard steps
+                    later TripDetail, wizard steps
   test/             ✓ sampleData.ts (sample feed in memory, local() helper),
                     sampleRealtime.ts (decoded sample .pb, SNAPSHOT_NOW)
   types.ts          ✓ all entity types: one source of truth
@@ -144,6 +150,11 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
 - **Realtime matching:** match on `tripId` first, then fall back to
   `routeId + startDate + startTime`. Anything left unmatched still shows on the
   map as "live bus, trip unknown".
+- **Cancellations** come from canceled trip updates *and* per-trip
+  "Canceled" alerts (`RealtimeIndex.canceledByAlert`). An alert has no date:
+  bound it by its active period.
+- **Overview screens poll `feeds: 'positions'`** (buses + alerts) unless they
+  show arrival times. Screens that show times need `'all'`.
 - **"Live" means tracked or genuinely predicted.** Always merge through
   `liveStopEvent`/`liveTripOption` (they take `now`). Never label a raw trip
   update as Live yourself.
@@ -157,6 +168,10 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
   no transit logic. Buses only glide between *reported* positions; never
   extrapolate. Keep both attributions visible (the control is never compact).
   Third-party control styling goes in `components/map/map.css`.
+- **Scrolling:** `<main>` in `AppShell` is the scroll container (not the
+  window), and `AppShell` handles top-on-new-screen / restore-on-Back. Keep
+  per-screen UI state that should survive Back (search, direction tab) in the
+  URL's search params.
 - **Never call Dexie directly from a component.** Go through `src/db/repo.ts`.
   Reactive reads use `useLiveQuery`. Bump the Dexie version and add a migration
   on any change to the stored shape.

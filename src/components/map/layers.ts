@@ -104,7 +104,7 @@ function layers(theme: ResolvedTheme): LayerSpecification[] {
         'icon-anchor': 'bottom',
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
-        'text-field': ['match', ['get', 'kind'], 'board', 'Board', 'Alight'],
+        'text-field': ['match', ['get', 'kind'], 'board', 'Board', 'alight', 'Alight', ''],
         'text-font': FONT_BOLD,
         'text-size': 12,
         'text-anchor': 'left',

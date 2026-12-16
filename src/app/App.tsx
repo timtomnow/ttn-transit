@@ -7,6 +7,8 @@ import { RequireMode } from './RequireMode';
 import { Welcome } from '@/pages/Welcome';
 import { Home } from '@/pages/Home';
 import { Explore } from '@/pages/Explore';
+import { RouteDetail } from '@/pages/RouteDetail';
+import { StopDetail } from '@/pages/StopDetail';
 import { Trips } from '@/pages/Trips';
 import { TripNew } from '@/pages/TripNew';
 import { Settings } from '@/pages/Settings';
@@ -32,7 +34,9 @@ export function App() {
         <Route element={<RequireMode />}>
           <Route element={<AppShell />}>
             <Route index element={<Home />} />
-            <Route path="/explore/*" element={<Explore />} />
+            <Route path="/explore" element={<Explore />} />
+            <Route path="/explore/route/:routeId" element={<RouteDetail />} />
+            <Route path="/explore/stop/:stopId" element={<StopDetail />} />
             <Route path="/trips" element={<Trips />} />
             <Route path="/trips/new" element={<TripNew />} />
             <Route path="/settings" element={<Settings />} />

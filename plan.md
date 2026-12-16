@@ -24,7 +24,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 3 | Realtime proxy — Cloudflare Worker | ✅ |
 | 4 | Realtime client layer | ✅ |
 | 5 | Map foundation | ✅ |
-| 6 | Explore bus routes | ⬜ |
+| 6 | Explore bus routes | ✅ |
 | 7 | Create-trip wizard (single leg, either/or routes) | ⬜ |
 | 8 | Saved trips + trip detail (map view) | ⬜ |
 | 9 | Linear view | ⬜ |
@@ -248,7 +248,8 @@ type SavedTrip = {
 };
 
 type AppSettings = { id: 'app'; mode: 'guest' | 'account'; theme; accent;
-                     pollSeconds: 15 | 30 | 60; lastOpenedTripId?: string; ... };
+                     pollSeconds: 15 | 30 | 60; lastOpenedTripId?: string;
+                     favouriteRouteIds: string[]; ... };   // favourites: Phase 6, DB v2
 ```
 
 **Rule:** user data stores only stable identifiers — `route_id` and `stop_id`.
@@ -318,6 +319,13 @@ email_consent_log (                     -- CASL proof of consent; append-only
   deletion, the anonymous counters, and BC Transit's data disclaimer. Bumping
   `terms_version` asks existing users to re-accept on next login. (These are
   simple templates, not legal advice.)
+
+**Stored on the device (Dexie), per feature:**
+- `settings.favouriteRouteIds` (Phase 6): the routes you starred in Explore,
+  as `route_id`s only, so they can be listed first. Route ids are public and
+  shared by every rider, so they say nothing about where you live (unlike
+  stops, which is why favourite stops aren't stored). In Phase 10 they sync
+  with `user_settings` like other settings.
 
 **Never collected, anywhere:**
 - plaintext passwords (Supabase stores a bcrypt hash; we never touch it)
@@ -646,7 +654,7 @@ on a smooth mobile map in both themes.
   basemap tiles don't load (Phase 11). With many routes at once, buses
   overlap at region zoom. The real screens show one or two routes.
 
-### Phase 6 — Explore bus routes ⬜
+### Phase 6 — Explore bus routes ✅
 - **Route list:** coloured route chips, long name, alert count, "N buses live".
   Search by number/name.
 - **Route detail:** direction/headsign toggle; map (shape, stops, vehicles);
@@ -655,8 +663,73 @@ on a smooth mobile map in both themes.
 - **Stop detail:** next arrivals across all routes, alerts for the stop, mini
   map, "Create trip from this stop".
 
+- **Added:** favourite routes. A one-tap ☆ on each route row (and on route
+  detail) adds it to a **Favourites** section at the top of Explore, above
+  **All routes**.
+
 **Done when:** you can browse all 22 routes, see live buses moving, open a
 stop and see live arrivals, and see the 30-NAN stop-closure alert (mock).
+
+**As built:**
+- **Screens:** `/explore` (list), `/explore/route/:routeId?dir=0|1`,
+  `/explore/stop/:stopId`.
+- **Favourites.** Stored as `settings.favouriteRouteIds` (Dexie **v2**, with a
+  migration that adds `[]` to existing rows; tested from a real v1 database).
+  Favourites are listed by route number. `toggleFavouriteRoute` and
+  `useFavouriteRouteIds` live in `db/repo`. A line was added to §5.4.
+- **Route list:**
+  - **Search** matches the route number first ("15" → 15, 15A), then name
+    words, and also finds stops by name or sign number. Searching for stops
+    wasn't in the plan, but otherwise stop pages could only be reached
+    through a route.
+  - The query lives in `?q=`, so Back restores it.
+  - **Live data:** the list polls `useRealtime([], { feeds: 'positions' })`,
+    which calls `/rt/vehicles` + `/rt/alerts` and skips the arrival
+    predictions: ~3.4 KB gzipped per poll instead of ~33 KB (live,
+    2026-12-16). No Worker change was needed.
+  - **Counts:** "N buses live" shows only when live data is usable, so the
+    list never claims "0 buses" while offline.
+  - **Alert counts** include route-wide, route-at-stop and system-wide
+    alerts. They don't include per-trip cancellations: those alerts name only
+    a trip id, and the list doesn't load every route's timetable.
+- **Cancellations announced only by alert.** BC Transit often cancels a trip
+  with a per-trip "Canceled" alert and no canceled trip update (sample: 10
+  alerts, 2 trip updates). `indexRealtime` now collects these
+  (`canceledByAlert`), and `liveStopEvent` / `liveTripOption` mark those trips
+  Canceled everywhere (they used to show as normal Scheduled buses).
+- **Route detail:**
+  - A direction tab per `routeStopLists` direction, labelled with its main
+    headsign.
+  - The map (cooperative gestures, so the page still scrolls with one finger;
+    tap a stop → stop page; tap a bus → where it is).
+  - "Create trip on route N" → `/trips/new?route=…` (read by Phase 7).
+  - **Alerts** (`alertsFor`).
+  - **Cancelled trips** (`routeCancellations`): from canceled trip updates
+    and cancellation alerts. Alert ones are bounded by the alert's active
+    period, because alerts carry no date, so a morning cancellation isn't
+    carried over to tomorrow.
+  - **Stop list:** a route-coloured line with bigger dots and bold names for
+    timepoints. Each stop shows its next bus (`nextByStop`, which includes
+    the last stop's arrival), with a Live/Scheduled badge.
+- **Stop detail:**
+  - The next 12 arrivals across all its routes (`ArrivalRow`, with "Bus near
+    X").
+  - Alerts for its routes and the stop, without per-trip cancellation
+    notices, since those rows already read Canceled.
+  - A mini map: its routes, an accent "this stop" pin (`PinKind 'stop'`), live
+    buses, and a ~600 m box (`boundsAround`).
+  - "Create trip from this stop" → `/trips/new?board=…`.
+- **Day-aware times.** `formatEta` now says "Tomorrow 6:05 am" or "Sat 7:00
+  am" beyond today (the schedule scan looks up to 7 days ahead).
+- **Scroll.** `<main>` is the scroller, so `AppShell` restores positions
+  itself: a new screen starts at the top, and Back returns to where you were
+  (it retries while the screen loads).
+- **Verified at 390×844 with the mock worker:**
+  - list counts, route 9's alert, favourites add/remove/persist, scroll restore
+  - route 20's cancellations
+  - route 30's STOP CLOSURE, and its stop (#109983) showing route 30 "Not
+    stopping"
+  - search, and dark mode
 
 ### Phase 7 — Create-trip wizard ⬜
 Single leg, either/or routes. Route: `/trips/new` and `/trips/:id/edit`.

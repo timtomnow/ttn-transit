@@ -2,7 +2,7 @@ import Dexie, { type Table } from 'dexie';
 import type { AppSettings, SavedTrip } from '@/types';
 
 /** Bump whenever the on-disk shape changes (and add a migration below). */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export class TtnTransitDB extends Dexie {
   savedTrips!: Table<SavedTrip, string>;
@@ -16,6 +16,20 @@ export class TtnTransitDB extends Dexie {
       savedTrips: 'id, sortOrder, updatedAt, deletedAt',
       settings: 'id',
     });
+    // v2 (Phase 6): settings gain `favouriteRouteIds`. Same indexes.
+    this.version(2)
+      .stores({
+        savedTrips: 'id, sortOrder, updatedAt, deletedAt',
+        settings: 'id',
+      })
+      .upgrade((tx) =>
+        tx
+          .table<AppSettings, string>('settings')
+          .toCollection()
+          .modify((s) => {
+            s.favouriteRouteIds ??= [];
+          }),
+      );
   }
 }
 
