@@ -106,16 +106,22 @@ export function StopDetail() {
 
   // Map view: the stop's streets plus every live bus on its routes. Chosen
   // once per visit, so the map doesn't jump on every update while you pan.
-  const [fit, setFit] = useState<{ stopId: string; bounds: Bounds | null }>();
+  const [fit, setFit] = useState<{ stopId: string; bounds: Bounds | null; withBuses: boolean }>();
   const live = usable(rt.status);
   useEffect(() => {
-    if (!stop || fit?.stopId === stop.id) return;
-    if (rt.status === 'loading' || (live && !ctx)) return; // wait for data
+    if (!stop) return;
+    // Decided already, unless that was before any bus was known: then re-frame
+    // once when buses first appear.
+    if (fit?.stopId === stop.id && (fit.withBuses || !rt.index?.vehicles.length)) return;
+    if (rt.status === 'loading') return; // wait for data
+    // …and for data about THIS stop's routes (the previous stop's can linger while loading).
+    if (live && (!ctx || !routeIds.every((r) => ctx.routes.has(r)))) return;
+    if ((rt.index?.vehicles ?? []).some((v) => v.routeId && !routeIds.includes(v.routeId))) return;
     const here: LngLat = [stop.lon, stop.lat];
     const base = boundsAround(here, 600);
     const pts: LngLat[] = (rt.index?.vehicles ?? []).map((v) => [v.lon, v.lat]);
-    setFit({ stopId: stop.id, bounds: extendBounds(base, pts) });
-  }, [stop, fit, rt.status, rt.index, live, ctx]);
+    setFit({ stopId: stop.id, bounds: extendBounds(base, pts), withBuses: pts.length > 0 });
+  }, [stop, fit, rt.status, rt.index, live, ctx, routeIds]);
   const bounds = useMemo(
     () => (fit?.stopId === stopId ? fit.bounds : stop ? boundsAround([stop.lon, stop.lat], 600) : null),
     [fit, stopId, stop],

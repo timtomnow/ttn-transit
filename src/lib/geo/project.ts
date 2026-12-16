@@ -119,3 +119,14 @@ export function pointAtDistance(geom: ShapeGeom, distM: number): { point: LatLon
     bearing: bearingDeg(a, b),
   };
 }
+
+/** The part of the shape between two distances along it (metres), as points. */
+export function sliceShape(geom: ShapeGeom, fromM: number, toM: number): LatLon[] {
+  const a = pointAtDistance(geom, Math.min(fromM, toM));
+  const b = pointAtDistance(geom, Math.max(fromM, toM));
+  if (!a || !b) return [];
+  const lo = Math.min(fromM, toM);
+  const hi = Math.max(fromM, toM);
+  const mid = geom.pts.filter((_, i) => geom.cum[i] > lo && geom.cum[i] < hi);
+  return [a.point, ...mid, b.point];
+}

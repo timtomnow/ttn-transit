@@ -29,15 +29,19 @@ export type RealtimeState = {
   clockOffsetMs: number;
 };
 
-/** "Now" (plus an offset), re-rendering every `everyMs`. */
+/**
+ * "Now" (plus an offset), re-rendering every `everyMs`. The offset is added at
+ * render time, so a new offset (e.g. the mock clock) applies immediately
+ * rather than on the next tick.
+ */
 export function useNow(offsetMs = 0, everyMs = 5000): number {
-  const [now, setNow] = useState(() => Date.now() + offsetMs);
+  const [tick, setTick] = useState(() => Date.now());
   useEffect(() => {
-    setNow(Date.now() + offsetMs);
-    const id = setInterval(() => setNow(Date.now() + offsetMs), everyMs);
+    setTick(Date.now());
+    const id = setInterval(() => setTick(Date.now()), everyMs);
     return () => clearInterval(id);
-  }, [offsetMs, everyMs]);
-  return now;
+  }, [everyMs]);
+  return tick + offsetMs;
 }
 
 /**

@@ -42,14 +42,35 @@ function layers(theme: ResolvedTheme): LayerSpecification[] {
       type: 'line',
       source: SRC.lines,
       layout: { 'line-join': 'round', 'line-cap': 'round' },
+      filter: ['!', ['coalesce', ['get', 'muted'], false]],
       paint: { 'line-color': c.casing, 'line-width': byZoom(10, 4, 14, 7, 17, 12) },
     },
     {
       id: LAYER.line,
       type: 'line',
       source: SRC.lines,
-      layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': ['get', 'color'], 'line-width': byZoom(10, 2, 14, 4, 17, 8) },
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+        // Muted (context) lines underneath the ones you ride.
+        'line-sort-key': ['case', ['coalesce', ['get', 'muted'], false], 0, 1],
+      },
+      paint: {
+        'line-color': ['get', 'color'],
+        // Zoom must be the outer expression in MapLibre; muted chooses within each stop.
+        'line-width': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          10,
+          ['case', ['coalesce', ['get', 'muted'], false], 1.5, 2],
+          14,
+          ['case', ['coalesce', ['get', 'muted'], false], 2.5, 4],
+          17,
+          ['case', ['coalesce', ['get', 'muted'], false], 4, 8],
+        ] as unknown as number,
+        'line-opacity': ['case', ['coalesce', ['get', 'muted'], false], 0.4, 1],
+      },
     },
     {
       // In-between (estimated-time) stops: only once you're zoomed in.

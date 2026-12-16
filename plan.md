@@ -26,8 +26,8 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 5 | Map foundation | ✅ |
 | 6 | Explore bus routes | ✅ |
 | 7 | Create-trip wizard (single leg, either/or routes) | ✅ |
-| 8 | Saved trips + trip detail (map view) | ⬜ |
-| 9 | Linear view | ⬜ |
+| 8 | Saved trips + trip detail (map view) | ✅ |
+| 9 | Linear view | ✅ |
 | 10 | Login + cloud sync (Supabase), minimal account data | ⬜ |
 | 10B | Anonymous usage analytics + admin dashboard | ⬜ |
 | 11 | PWA polish, offline, attribution, help | ⬜ |
@@ -826,7 +826,7 @@ combinations (alight before board, no shared pattern) are impossible to save.
   it), saved, edited (dropped route 15, switched to Now), re-saved, renamed;
   tested both shortcuts.
 
-### Phase 8 — Saved trips + trip detail (map view) ⬜
+### Phase 8 — Saved trips + trip detail (map view) ✅
 - **List** (`/trips`): cards with name, routes, next departure (live if
   available), alert dot; reorder; swipe/overflow → Edit / Delete (with undo).
 - **Detail** (`/trips/:id`):
@@ -844,7 +844,57 @@ combinations (alight before board, no shared pattern) are impossible to save.
 **Done when:** all trip-detail interactions from §2 work against mock realtime
 and against the live worker.
 
-### Phase 9 — Linear view ⬜
+**As built:**
+- **Trip board** (`lib/realtime/trip.ts`, tested):
+  - `tripBoard` gives the next bus to catch (never a cancelled one, or one
+    skipping my stop), the upcoming options (cancelled ones stay, marked) and,
+    for set-time trips, the one bus before the time (§8 #5).
+  - For "Now" trips the board runs from now; for set-time trips, from the next
+    matching weekday at that time (`departureAnchor`). Live predictions apply
+    only when that day is today; otherwise it's the timetable, labelled so.
+  - `approachingVehicles`: tracked buses on their way to my stop.
+  - `tripAlerts`: route-wide alerts plus route-at-stop alerts for my stops,
+    without per-trip cancellation notices (those rows already say Canceled).
+- **Detail page** (`/trips/:id`):
+  - A trip switcher (chips) and a "When" chip that opens `DepartureSheet`,
+    which reuses the wizard's When step and saves in place.
+  - The hero (`NextBusCard`): countdown, Live/Scheduled, delay, when it gets
+    to the get-off stop, and "Bus near X".
+  - **Then:** the next 5, plus "Before your time" for set-time trips.
+  - Alerts, then Edit / Delete. Delete goes to the list with an Undo toast.
+  - Opening a trip records `settings.lastOpenedTripId`.
+- **Map:**
+  - My stretch of each route drawn bold (`legSegments`, using
+    `geo/project.sliceShape`), and the whole routes faded underneath
+    (`muted()`; the line layer gained a `muted` property, sort key and
+    opacity).
+  - Board/alight pins and only the approaching buses, with a caption ("1
+    tracked bus on the way to Holland Rd").
+  - It frames my stretch plus those buses (as drawn, snapped to the line),
+    chosen once per visit. If that happened before any bus was known, it
+    re-frames once when buses appear.
+- **List** (`/trips`):
+  - One card per trip: summary, next bus (live when available) and an amber
+    alert dot. `useTripBoards` makes one schedule load and one live poll for
+    all trips together.
+  - A ⋯ menu offers Move up / Move down (`moveSavedTrip`, tested) / Edit /
+    Delete (Undo toast). A menu was chosen over swipe gestures: it works the
+    same with a mouse, touch and screen readers.
+- **Home:** a "Next bus" card for the last opened trip (else the first trip).
+- **Fixes found while testing:**
+  - The map framing was decided too early while the schedule was still
+    loading (empty segments), and so was the stop page's while moving
+    between stops. Both now wait for data about the right routes.
+  - `useNow` applied a changed clock offset one render late, so mock data
+    looked "offline" for a render. The offset is now added at render time.
+- **Verified at 390×844:**
+  - Mock (09:20): hero tracked 9:37 bus Live in 17 min; set-time trip on
+    weekends → "Sat around 9:30 am · timetable"; When sheet both ways;
+    reorder; delete + undo; Home card.
+  - Live worker (2:48 pm): next trips Scheduled because they hadn't started.
+    I checked the feed: its only route 5 bus had already passed both stops.
+
+### Phase 9 — Linear view ✅
 - Vertical (phone) line from a few stops *before* the board stop through to
   the alight stop; timed stops labelled, intermediate stops as ticks.
 - Buses rendered at their projected position (Phase 4) and animated; colour by
@@ -852,6 +902,36 @@ and against the live worker.
 - Toggle persists per trip (`defaultView`).
 
 **Done when:** toggling map ↔ linear on a trip shows the same buses consistently.
+
+**As built:**
+- **Map | Line switch** on the trip page, saved per trip as `defaultView`.
+- **The line** (`lib/realtime/linear.ts`, tested):
+  - `linearLine` takes stops from the most frequent pattern that makes the
+    trip (stable while you look), from N stops before my stop to the get-off
+    stop. Stops are evenly spaced.
+  - Timed stops and my two stops get labelled rows; the others are ticks.
+  - The part before my stop is faded; my ride is bold in route colour.
+- **Buses:**
+  - `linearBuses` places exactly the map's set (`approachingVehicles`; tested
+    as identical), each by its distance to my stop **along its own
+    pattern**. Either/or buses approaching along different streets land at
+    the same height for the same distance.
+  - Each bus is a route-coloured disc with its ETA to my stop. It glides
+    (CSS `top` transition, off with reduced motion) and is faded when live
+    data is delayed.
+  - A bus further back than the line is listed above it ("↑ 8.0 km away ·
+    17 min to your stop").
+- **How far back the line reaches:** `linearBeforeFor` stretches it (8 → up
+  to 30 stops) to include the nearest approaching bus. It's chosen once per
+  visit (re-chosen once if no bus was known yet), so the bus moves down a
+  steady line. With a fixed 8 stops the bus was usually off the line.
+- **Cancelled / skipped:** upcoming cancelled trips are listed above the line
+  (struck through). "Not stopping" is shown on my get-on stop when the
+  soonest bus skips it, and on my get-off stop when the next bus does.
+- **Verified at 390×844 (mock):** the route 5 trip's tracked bus sits just
+  past "2nd St at Howard Ave" on the line (matching the hero's "Bus near 2nd
+  St at Howard Ave"), 17 min. Map and Line both show 1 bus. The choice
+  persists across reload. Dark mode checked, and the 5/15 trip too.
 
 ### Phase 10 — Login + cloud sync (Supabase), minimal account data ⬜
 - Supabase project (choose per §8 #3), migrations in `supabase/migrations/`:

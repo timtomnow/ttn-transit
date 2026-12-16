@@ -2,8 +2,10 @@
 // GeoJSON coordinates are [lon, lat] (the reverse of our LatLon).
 
 import type { Pattern, RouteFile, RouteInfo, StopInfo } from '@/data/types';
+import type { TripLeg } from '@/types';
+import { legSpanOnPattern } from '@/lib/schedule/tripOptions';
 import { readableTextColor } from '@/lib/color';
-import { shapeGeom } from '@/lib/geo/project';
+import { shapeGeom, sliceShape } from '@/lib/geo/project';
 
 export type LngLat = [number, number];
 export type PointGeometry = { type: 'Point'; coordinates: LngLat };
@@ -35,7 +37,13 @@ export function routeColors(route: Pick<RouteInfo, 'color' | 'textColor'> | unde
   return { color: `#${bg}`, textColor: `#${readableTextColor(bg, route?.textColor ?? 'FFFFFF')}` };
 }
 
-export type LineProps = { routeId: string; shapeId: string; color: string };
+export type LineProps = {
+  routeId: string;
+  shapeId: string;
+  color: string;
+  /** Drawn thin and faded (context), under the normal lines. */
+  muted?: boolean;
+};
 
 export type PatternFilter = (p: Pattern, file: RouteFile) => boolean;
 
@@ -66,6 +74,44 @@ export function routeLines(
     }
   }
   return { type: 'FeatureCollection', features };
+}
+
+/**
+ * The part of each route you actually ride on a trip leg: from the get-on
+ * stop to the get-off stop, one line per distinct shape segment.
+ */
+export function legSegments(
+  files: Iterable<RouteFile>,
+  leg: Pick<TripLeg, 'routeIds' | 'board' | 'alight'>,
+  routes: ReadonlyMap<string, RouteInfo>,
+): FeatureCollection<LineGeometry, LineProps> {
+  const features: Feature<LineGeometry, LineProps>[] = [];
+  const seen = new Set<string>();
+  for (const file of files) {
+    if (!leg.routeIds.includes(file.routeId)) continue;
+    const { color } = routeColors(routes.get(file.routeId));
+    for (const p of file.patterns) {
+      const span = legSpanOnPattern(p, leg);
+      const shape = file.shapes[p.shapeId];
+      if (!span || !shape) continue;
+      const from = p.distM[span.board.last];
+      const to = p.distM[span.alight.first];
+      const key = `${file.routeId}|${p.shapeId}|${Math.round(from)}|${Math.round(to)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      features.push({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: sliceShape(shapeGeom(shape), from, to).map(([lat, lon]) => [lon, lat]) },
+        properties: { routeId: file.routeId, shapeId: p.shapeId, color },
+      });
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/** The same collection with every line marked muted (faded context). */
+export function muted<P extends LineProps>(fc: FeatureCollection<LineGeometry, P>): FeatureCollection<LineGeometry, P> {
+  return { ...fc, features: fc.features.map((f) => ({ ...f, properties: { ...f.properties, muted: true } })) };
 }
 
 export type StopProps = {

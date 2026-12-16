@@ -138,7 +138,8 @@ export default function TransitMap({
       map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
     }
 
-    mapRef.current = map;    return () => {
+    mapRef.current = map;
+    return () => {
       mapRef.current = null;
       map.remove();
     };

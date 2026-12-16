@@ -7,6 +7,7 @@ import {
   deleteSavedTrip,
   getSettings,
   listSavedTrips,
+  moveSavedTrip,
   restoreSavedTrip,
   toggleFavouriteRoute,
   updateSettings,
@@ -85,5 +86,22 @@ describe('favourite routes', () => {
     const s = await getSettings();
     expect(s.favouriteRouteIds).toEqual([]);
     expect(s.pollSeconds).toBe(30);
+  });
+});
+
+describe('reordering saved trips', () => {
+  it('moves a trip up and down, and stops at the ends', async () => {
+    const a = await createSavedTrip({ ...sample, name: 'A' });
+    const b = await createSavedTrip({ ...sample, name: 'B' });
+    const c = await createSavedTrip({ ...sample, name: 'C' });
+    expect((await listSavedTrips()).map((t) => t.name)).toEqual(['A', 'B', 'C']);
+    expect(await moveSavedTrip(c.id, -1)).toBe(true);
+    expect((await listSavedTrips()).map((t) => t.name)).toEqual(['A', 'C', 'B']);
+    expect(await moveSavedTrip(a.id, -1)).toBe(false);
+    expect(await moveSavedTrip(b.id, 1)).toBe(false);
+    // Deleted trips don't count as neighbours.
+    await deleteSavedTrip(c.id);
+    expect(await moveSavedTrip(a.id, 1)).toBe(true);
+    expect((await listSavedTrips()).map((t) => t.name)).toEqual(['B', 'A']);
   });
 });

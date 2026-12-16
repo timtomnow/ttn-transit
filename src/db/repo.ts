@@ -116,6 +116,20 @@ export async function updateSavedTrip(
   await db.savedTrips.update(id, { ...patch, updatedAt: now() });
 }
 
+/** Swap a trip with its neighbour in the user's order. Returns false at either end. */
+export async function moveSavedTrip(id: string, direction: -1 | 1): Promise<boolean> {
+  return db.transaction('rw', db.savedTrips, async () => {
+    const trips = await listSavedTrips();
+    const i = trips.findIndex((t) => t.id === id);
+    const j = i + direction;
+    if (i < 0 || j < 0 || j >= trips.length) return false;
+    const t = now();
+    await db.savedTrips.update(trips[i].id, { sortOrder: trips[j].sortOrder, updatedAt: t });
+    await db.savedTrips.update(trips[j].id, { sortOrder: trips[i].sortOrder, updatedAt: t });
+    return true;
+  });
+}
+
 /** Soft delete (kept for sync). Use `restoreSavedTrip` for undo. */
 export async function deleteSavedTrip(id: string): Promise<void> {
   const t = now();

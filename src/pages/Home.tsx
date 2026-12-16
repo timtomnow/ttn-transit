@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Bookmark, ChevronRight, Map, Plus, type LucideIcon } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
+import { HomeNextBus } from '@/components/trip/HomeNextBus';
 
 type Action = { to: string; title: string; description: string; icon: LucideIcon };
 
@@ -32,6 +33,7 @@ export function Home() {
         <Logo height={36} />
       </header>
       <h1 className="sr-only">Home</h1>
+      <HomeNextBus />
 
       <ul className="space-y-3">
         {ACTIONS.map(({ to, title, description, icon: Icon }) => (

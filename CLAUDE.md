@@ -80,17 +80,19 @@ src/
     PwaUpdater.tsx  ✓ "new version → Refresh" pill
     realtime/       ✓ LiveBadge, DataAge, AlertBanner, ArrivalRow, LiveBusNote (map caption)
     ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text), FavouriteButton (☆ toggle),
-                    BackLink (history back, else fallback)
+                    BackLink (history back, else fallback), UndoToast
     map/            ✓ index.tsx: the ONLY entry: lazy TransitMap (Suspense + error boundary);
                     TransitMap.tsx (MapLibre: theme basemaps, tween loop, taps, controls),
                     layers.ts (overlay sources/layers), icons.ts (canvas marker images),
                     types.ts (props), map.css (themes MapLibre's controls)
-    linear/         LinearTripView
+    linear/         ✓ LinearTripView (draws only; placement from lib/realtime/linear)
     wizard/         ✓ StepRoutes, StepStops, StepWhen, StepPreview, parts (StepBar, stop rows, folded list)
-    trip/           ✓ TripSummary (routes · when · from → to)
+    trip/           ✓ TripSummary (routes · when · from → to), NextBusCard (hero), DepartureSheet
+                    (quick When edit), HomeNextBus (Home card)
   data/             ✓ realtimeTypes.ts (Worker JSON, shared with worker/), types.ts (static data format), loader.ts (memoised, hash
                     cache-busting), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta)
-  hooks/            ✓ useRealtime (visibility-aware polling, backoff, mock clock), useNow
+  hooks/            ✓ useRealtime (visibility-aware polling, backoff, mock clock), useNow,
+                    useTripBoards (next bus + alerts for several trips, one load/poll)
   db/               ✓ schema.ts (Dexie `ttn-transit`, v2: savedTrips, settings (+ favouriteRouteIds)),
                     repo.ts (CRUD + live hooks, soft delete + restore, toggleFavouriteRoute /
                     useFavouriteRouteIds), repo.test.ts (fake-indexeddb, v1 → v2 migration)
@@ -103,7 +105,9 @@ src/
                     merge (liveStopEvent/liveTripOption/locateVehicle), client (fetch; 'all' or
                     'positions' = vehicles + alerts only), explore (busesByRoute,
                     alertCountsByRoute, nextByStop, routeCancellations, stopDay,
-                    boardableHeadsigns, shortHeadsign)
+                    boardableHeadsigns, shortHeadsign), trip (tripBoard, approachingVehicles,
+                    tripAlerts, tripStopIds), linear (linearLine, linearBuses, slotOf,
+                    linearBeforeFor)
     format.ts       ✓ formatClock/Eta (day-aware)/Delay/Age (via lib/time)
     trip/           ✓ draft (URL encode/decode, checkDraft, pruneStops, connectingRoutes, autoTripName,
                     draftToTrip), stopList (boardSections, alightItems, foldBetweenTimepoints); trip.test.ts
@@ -124,7 +128,8 @@ src/
                     DevRealtime (/dev/realtime check page, not in nav);
                     DevMap (/dev/map?route=5-NAN check page, not in nav);
                     TripWizard (/trips/new, /trips/:id/edit; draft in the URL),
-                    Trips (interim list), TripDetail (interim summary + Edit; Phase 8 replaces)
+                    Trips (live cards, ⋯ reorder/edit/delete + undo), TripDetail (hero, then, alerts,
+                    ride map ↔ linear view (defaultView), switcher, quick When edit)
   test/             ✓ sampleData.ts (sample feed in memory, local() helper),
                     sampleRealtime.ts (decoded sample .pb, SNAPSHOT_NOW)
   types.ts          ✓ all entity types: one source of truth
@@ -180,6 +185,12 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
   URL's search params.
 - **Wizard draft lives in the URL** (`lib/trip/draft.ts`), never in Dexie
   until Save. Saved trips keep only the routes that connect board → alight.
+- **Map framing chosen "once per visit"** must wait until the data belongs
+  to the screen's own routes (loaders keep the previous screen's data while
+  loading). If framed before buses were known, re-frame once when they
+  appear. Frame buses where they're drawn (snapped), not their raw GPS.
+- **Map and linear views show the same buses:** both come from
+  `approachingVehicles(board)`. Don't filter one without the other.
 - **Never call Dexie directly from a component.** Go through `src/db/repo.ts`.
   Reactive reads use `useLiveQuery`. Bump the Dexie version and add a migration
   on any change to the stored shape.
