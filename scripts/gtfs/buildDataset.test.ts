@@ -80,6 +80,10 @@ describe('sample feed', () => {
     expect(trips).toBe(3368);
   });
 
+  it('omits stopSeq when stop_sequence is 1..n (true for every BC Transit trip today)', () => {
+    for (const f of ds.routeFiles.values()) for (const p of f.patterns) expect(p.stopSeq).toBeUndefined();
+  });
+
   it('flags roughly 1 in 6 stop visits as timepoints', () => {
     let tp = 0;
     let all = 0;
@@ -152,6 +156,18 @@ describe('synthetic feed', () => {
     expect(p.timings[0].arr).toEqual([0, 180, 600]); // 300 m of 1000 m → 30% of 600 s
     expect(p.timepoint).toEqual([1, 0, 1]);
     expect(d.stops.find((s) => s.id === 'A')!.name).toBe('Alpha, North');
+  });
+
+  it('keeps real stop_sequence values when they are not 1..n', () => {
+    const d = buildDataset(
+      tiny({
+        'stop_times.txt':
+          'trip_id,arrival_time,departure_time,stop_id,stop_sequence\n' +
+          'T1,08:00:00,08:00:00,A,10\nT1,08:05:00,08:05:00,B,20\nT1,08:10:00,08:10:00,C,30\n',
+      }),
+      { source: 'test' },
+    );
+    expect(d.routeFiles.get('R')!.patterns[0].stopSeq).toEqual([10, 20, 30]);
   });
 
   it('rejects broken references', () => {

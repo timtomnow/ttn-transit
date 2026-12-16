@@ -15,6 +15,8 @@ export type ScheduledStopEvent = {
   serviceDay: string;
   /** Trip start, seconds since service-day start (realtime start_time). */
   startSec: number;
+  /** Index into the pattern's timings (internal; for realtime merging). */
+  timing: number;
   /** Position of the stop in the pattern. */
   stopIndex: number;
   /** Departure at this stop: seconds since service-day start (may exceed 24 h). */
@@ -73,6 +75,7 @@ export function departuresAt(
                 blockId,
                 serviceDay: ymd,
                 startSec,
+                timing,
                 stopIndex: i,
                 sec,
                 at: dayStart + sec * 1000,

@@ -228,11 +228,20 @@ export function buildDataset(files: FeedFiles, opts: BuildOptions): Dataset {
     const hasDwell = dep.some((d, i) => d !== arr[i]);
     const stopIds = sts.map((s) => s.stopId);
     const timepoint = sts.map((s) => s.timepoint);
+    const seqs = sts.map((s) => s.seq);
+    const trivialSeq = seqs.every((q, i) => q === i + 1);
     const directionId = (trip.direction_id === '1' ? 1 : 0) as 0 | 1;
     const headsign = trip.trip_headsign ?? '';
     const shapeId = trip.shape_id ?? '';
 
-    const key = [directionId, headsign, shapeId, stopIds.join(','), timepoint.join('')].join('|');
+    const key = [
+      directionId,
+      headsign,
+      shapeId,
+      stopIds.join(','),
+      timepoint.join(''),
+      trivialSeq ? '' : seqs.join(','),
+    ].join('|');
     let routePatterns = patternsByRoute.get(trip.route_id);
     if (!routePatterns) patternsByRoute.set(trip.route_id, (routePatterns = new Map()));
     let p = routePatterns.get(key);
@@ -259,6 +268,7 @@ export function buildDataset(files: FeedFiles, opts: BuildOptions): Dataset {
         timings: [],
         trips: [],
         timingIndex: new Map(),
+        ...(trivialSeq ? {} : { stopSeq: seqs }),
       };
       routePatterns.set(key, p);
       for (const sid of stopIds) {
@@ -301,6 +311,7 @@ export function buildDataset(files: FeedFiles, opts: BuildOptions): Dataset {
       stopIds: p.stopIds,
       distM: p.distM,
       timepoint: p.timepoint,
+      ...(p.stopSeq ? { stopSeq: p.stopSeq } : {}),
       timings: p.timings,
       trips: p.trips.sort((a, b) => a[0] - b[0] || a[3].localeCompare(b[3])),
     }));

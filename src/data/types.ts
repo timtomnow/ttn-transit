@@ -98,6 +98,12 @@ export type Pattern = {
   distM: number[];
   /** 1 = timepoint (timed stop printed on schedules), 0 = estimated, per stop. */
   timepoint: (0 | 1)[];
+  /**
+   * GTFS stop_sequence per stop, ONLY when it isn't simply 1..n (it is 1..n for
+   * every trip in BC Transit's feed today). Realtime updates reference stops by
+   * stop_sequence: use seqToIndex() in src/lib/realtime, never assume.
+   */
+  stopSeq?: number[];
   timings: PatternTiming[];
   /** Sorted by startSec. startSec is seconds since service-day midnight and may exceed 86 400. */
   trips: TripRow[];

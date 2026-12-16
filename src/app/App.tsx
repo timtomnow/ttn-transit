@@ -11,6 +11,7 @@ import { Trips } from '@/pages/Trips';
 import { TripNew } from '@/pages/TripNew';
 import { Settings } from '@/pages/Settings';
 import { About } from '@/pages/About';
+import { DevRealtime } from '@/pages/DevRealtime';
 import { getSettings } from '@/db/repo';
 import { applyAccent } from '@/lib/accent';
 
@@ -35,6 +36,8 @@ export function App() {
             <Route path="/trips/new" element={<TripNew />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/about" element={<About />} />
+            {/* Developer check page (Phase 4); not in the nav. */}
+            <Route path="/dev/realtime" element={<DevRealtime />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Route>

@@ -22,7 +22,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 1 | GTFS static pipeline (build-time) | ✅ |
 | 2 | Schedule engine (pure, tested) | ✅ |
 | 3 | Realtime proxy — Cloudflare Worker | ✅ |
-| 4 | Realtime client layer | ⬜ |
+| 4 | Realtime client layer | ✅ |
 | 5 | Map foundation | ⬜ |
 | 6 | Explore bus routes | ⬜ |
 | 7 | Create-trip wizard (single leg, either/or routes) | ⬜ |
@@ -529,7 +529,7 @@ mocks; tests pass; documented deploy steps.
   to the description. Mock timestamps are from Wed 2026-12-16 ~09:00 PST, so
   use a fixed clock with mock data.
 
-### Phase 4 — Realtime client layer ⬜
+### Phase 4 — Realtime client layer ✅
 - `src/lib/realtime/client.ts` + `useRealtime()` hook: polls `/rt/all` every
   `pollSeconds` **only while the document is visible**; backs off on errors;
   exposes `{ data, ageSec, status: 'live' | 'stale' | 'offline' }`.
@@ -546,6 +546,42 @@ mocks; tests pass; documented deploy steps.
 
 **Done when:** a dev page shows next arrivals at a chosen stop with live
 deltas from the mock worker; tests cover merge + projection + alert filtering.
+
+**As built:**
+- **`src/lib/realtime/`** is pure apart from `client.ts`:
+  - `match` finds a trip by tripId, falling back to route + service day +
+    start time.
+  - `predict` follows GTFS-RT rules: an exact stop update wins; otherwise the
+    delay carries forward, stopped by NO_DATA; skipped / canceled are
+    respected; stops behind the bus are "passed".
+  - `progress` projects the GPS position onto the shape, constrained by the
+    feed's stop sequence; STOPPED_AT trumps GPS.
+  - `alerts`: a route+stop alert matches on the route when the query isn't
+    scoped to stops; alerts with no text are dropped; empty headers fall back
+    to the description.
+  - `status`: live ≤ 90 s, stale ≤ 10 min or Worker-stale, offline beyond.
+  - `merge` produces `LiveStopEvent` / `LiveTripOption`, plus
+    `locateVehicle`.
+- **Honest "Live" labels.** A trip that hasn't started, with no tracked bus,
+  shows as Scheduled unless the feed predicts ≥ 1 min deviation. (BC Transit
+  sends restated-timetable predictions for future trips.)
+- **`useRealtime(routeIds)`:**
+  - polls `/rt/all?routes=…` at the Settings interval, only while visible
+  - refreshes on return to the app
+  - exponential backoff up to 2 min
+  - only exposes `index` when live or stale
+  - `clockOffsetMs` shifts "now" to the snapshot time in mock mode
+- **Data hooks.** `useSchedule(routeIds)` builds a ScheduleContext. Pattern
+  gained an optional `stopSeq` (only when stop_sequence isn't 1..n; it always
+  is today).
+- **UI atoms:** `LiveBadge`, `DataAge`, `AlertBanner`, `ArrivalRow`.
+  `lib/format.ts` goes through `lib/time`, never Intl's own Vancouver zone.
+- **`/dev/realtime?stop=<id>`** is the check page (not in nav). Verified with
+  the mock worker:
+  - Woodgrove shows a tracked route 1 bus Live and later trips Scheduled.
+  - Hospital Commons (#109983) shows the STOP CLOSURE alert, and route 30
+    buses as "Not stopping" (the feed marks the stop skipped).
+  - It polls every 15 s with the route filter.
 
 ### Phase 5 — Map foundation ⬜
 - `components/map/TransitMap.tsx` (MapLibre + OpenFreeMap style), centred on

@@ -70,6 +70,8 @@ export type TripOption = {
   blockId: string;
   serviceDay: string;
   startSec: number;
+  /** Index into the pattern's timings (internal; for realtime merging). */
+  timing: number;
   board: TripOptionStop;
   alight: TripOptionStop;
   rideSec: number;
@@ -127,6 +129,7 @@ export function tripOptions(
             blockId,
             serviceDay: ymd,
             startSec,
+            timing,
             board: stop(board, bSec, bEnd),
             alight: stop(alight, aSec, aEnd),
             rideSec: aSec - bSec,
