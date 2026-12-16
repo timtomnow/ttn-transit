@@ -4,6 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Nansit: a free personal-use PWA for Nanaimo (RDN) transit.",
+  "engines": {
+    "node": ">=24.22.3",
+    "npm": ">=11"
+  },
   "scripts": {
     "predev": "tsx scripts/gtfs/ensure.ts",
     "dev": "vite",

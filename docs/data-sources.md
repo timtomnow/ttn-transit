@@ -56,6 +56,11 @@ them directly. No API key is required. No documented rate limit.
 
 Gotchas:
 - Files start with a **UTF-8 BOM** — strip it before parsing headers.
+- **BC is on permanent Pacific Daylight Time (UTC−7)** since 2026-03-08. It
+  did not fall back on 2026-11-01. The realtime feed confirms UTC−7 in
+  December 2026. tz databases older than 2026e (e.g. Node 25.9 ships 2026a,
+  and phones may lag) still switch Vancouver to UTC−8, so `src/lib/time.ts`
+  pins Vancouver to a fixed UTC−7 from that date (`BC_PERMANENT_PDT_FROM`).
 - Times can exceed `24:00:00` (e.g. `24:05:00` = 12:05 am the next calendar day,
   still on the previous *service day*).
 - `trip_id`s are long composite strings (`4028051:14946076:16709808`) and are

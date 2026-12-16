@@ -5,6 +5,7 @@
 import { buildDataset, type Dataset } from '../../scripts/gtfs/buildDataset';
 import { readFeed } from '../../scripts/gtfs/readFeed';
 import { makeContext, type ScheduleContext } from '@/lib/schedule';
+import { localToMs } from '@/lib/time';
 
 let cached: Promise<{ ds: Dataset; ctx: ScheduleContext }> | null = null;
 
@@ -16,5 +17,13 @@ export function sampleData() {
   return cached;
 }
 
-/** Unix ms for a local America/Vancouver wall time in the sample window (PST, UTC−8). */
-export const pst = (isoLocal: string) => Date.parse(`${isoLocal}-08:00`);
+/**
+ * Unix ms for a Nanaimo wall-clock time, e.g. local('2026-12-16T08:00').
+ * Goes through the app's own time maths, so tests never hard-code a UTC offset
+ * (BC's offset rules changed in 2026; see BC_PERMANENT_PDT_FROM).
+ */
+export function local(isoLocal: string): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(isoLocal);
+  if (!m) throw new Error(`Bad local time ${isoLocal}`);
+  return localToMs(`${m[1]}${m[2]}${m[3]}`, +m[4] * 3600 + +m[5] * 60 + +(m[6] ?? 0));
+}

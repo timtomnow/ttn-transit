@@ -11,6 +11,24 @@ export const TRANSIT_TZ = 'America/Vancouver';
 
 const DAY_MS = 86_400_000;
 
+/**
+ * BC moved to permanent Pacific Daylight Time (UTC−7): clocks sprang forward
+ * on 2026-03-08 and did NOT fall back on 2026-11-01. tz database 2026e and
+ * later knows this. Older tz data (e.g. Node 25.9's 2026a, phones not yet
+ * updated) wrongly switches Vancouver to UTC−8 at the would-be fall-back
+ * instant, which would put every bus an hour off. From that instant on we pin
+ * Vancouver to a fixed UTC−7 zone instead of trusting the device. BC Transit's
+ * own realtime feed confirms UTC−7 in December 2026 (see time.test.ts).
+ * If BC's rules change again, update this (tests compare against the feed).
+ */
+export const BC_PERMANENT_PDT_FROM = Date.UTC(2026, 10, 1, 9); // 2026-11-01 02:00 PDT
+
+/** The zone to format with: fixed UTC−7 for Vancouver after the change. */
+function effectiveZone(ms: number, tz: string): string {
+  // 'Etc/GMT+7' is UTC−7 (POSIX sign convention: the sign is inverted).
+  return tz === TRANSIT_TZ && ms >= BC_PERMANENT_PDT_FROM ? 'Etc/GMT+7' : tz;
+}
+
 // ───────── calendar dates ('YYYYMMDD') ─────────
 
 function ymdToUtcMs(ymd: string): number {
@@ -78,7 +96,9 @@ export type LocalParts = {
 /** Wall-clock date/time of an instant in `tz`. */
 export function localParts(ms: number, tz = TRANSIT_TZ): LocalParts {
   const p: Record<string, string> = {};
-  for (const { type, value } of partsFormatter(tz).formatToParts(new Date(ms))) p[type] = value;
+  for (const { type, value } of partsFormatter(effectiveZone(ms, tz)).formatToParts(new Date(ms))) {
+    p[type] = value;
+  }
   const ymd = `${p.year}${p.month}${p.day}`;
   return {
     ymd,

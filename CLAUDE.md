@@ -34,7 +34,7 @@ stop in a map view or a linear view. It is a sibling of **ttn-chords** and
 
 ## Quick start (from Phase 0 onwards)
 ```bash
-nvm use                # Node 20
+nvm use                # Node 24 (.nvmrc; CI reads the same file. Needs ≥ 24.22.3 + npm 11)
 npm install
 npm run gtfs:sample    # build public/data/ from sample-files/ (dev/build auto-run this if missing)
 npm run gtfs:live      # build public/data/ from BC Transit's live feed
@@ -113,6 +113,11 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
   whenever BC Transit regenerates the feed (several times a day).
 - **All schedule and realtime maths lives in `src/lib/`** as pure, unit-tested
   functions. Components never parse GTFS or compute times.
+- **BC permanent daylight time:** Vancouver is UTC−7 year-round from
+  2026-11-01 on. Don't trust a runtime's tz data for that (older data says
+  UTC−8). Always go through `src/lib/time.ts`, which pins it. In tests, build
+  local times with `local('2026-12-16T08:00')` from `src/test/sampleData.ts`,
+  never with a hard-coded UTC offset.
 - **Time:** inside the code, schedule times are seconds since service-day
   midnight. They can exceed 86 400, because GTFS allows `24:05:00`. The timezone
   is always `America/Vancouver`, handled through `Intl` with no tz library.

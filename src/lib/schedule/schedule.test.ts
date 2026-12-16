@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Dataset } from '../../../scripts/gtfs/buildDataset';
-import { pst, sampleData } from '@/test/sampleData';
+import { local, sampleData } from '@/test/sampleData';
 import type { TripLeg } from '@/types';
 import {
   alightOptions,
@@ -23,7 +23,7 @@ beforeAll(async () => {
 });
 
 const stopName = (id: string) => ds.stops.find((s) => s.id === id)!.name;
-const WED_8AM = pst('2026-12-16T08:00:00'); // Wednesday, regular weekday service
+const WED_8AM = local('2026-12-16T08:00:00'); // Wednesday, regular weekday service
 
 describe('departuresAt', () => {
   it('returns upcoming departures in time order, all at or after `from`', () => {
@@ -53,7 +53,7 @@ describe('departuresAt', () => {
   it('includes past-midnight trips from the previous service day', () => {
     // Trip 4028051:… (route 1) starts 23:50 on service 4614 (Mon–Fri Dec 14–18)
     // and reaches its 8th stop at 24:03. Ask at 00:00 Thursday.
-    const thursMidnight = pst('2026-12-17T00:00:00');
+    const thursMidnight = local('2026-12-17T00:00:00');
     const deps = departuresAt(ctx, '110207', { routeIds: ['1-NAN'], from: thursMidnight, limit: 3 });
     const late = deps.find((d) => d.tripId === '4028051:14946076:16709808');
     expect(late).toBeDefined();
@@ -63,11 +63,11 @@ describe('departuresAt', () => {
   });
 
   it('skips days a service does not run (weekend vs weekday)', () => {
-    const sat = departuresAt(ctx, '110517', { from: pst('2026-12-19T08:00:00'), limit: 40 });
+    const sat = departuresAt(ctx, '110517', { from: local('2026-12-19T08:00:00'), limit: 40 });
     const wed = departuresAt(ctx, '110517', { from: WED_8AM, limit: 40 });
     const until = (list: typeof sat, from: number) => list.filter((d) => d.at < from + 4 * 3600_000).length;
     // A Saturday morning has less service than a Wednesday morning.
-    expect(until(sat, pst('2026-12-19T08:00:00'))).toBeLessThan(until(wed, WED_8AM));
+    expect(until(sat, local('2026-12-19T08:00:00'))).toBeLessThan(until(wed, WED_8AM));
   });
 });
 
@@ -181,9 +181,9 @@ describe('feed window + departure anchor', () => {
   it('warns as the feed runs out', () => {
     const meta = { feedStart: '20261214', feedEnd: '20270102', timezone: 'America/Vancouver' };
     expect(feedWindowStatus(meta, WED_8AM)).toEqual({ status: 'ok', daysLeft: 17 });
-    expect(feedWindowStatus(meta, pst('2026-12-31T12:00:00')).status).toBe('expiring');
-    expect(feedWindowStatus(meta, pst('2027-01-03T12:00:00')).status).toBe('expired');
-    expect(feedWindowStatus(meta, pst('2026-12-01T12:00:00')).status).toBe('not-started');
+    expect(feedWindowStatus(meta, local('2026-12-31T12:00:00')).status).toBe('expiring');
+    expect(feedWindowStatus(meta, local('2027-01-03T12:00:00')).status).toBe('expired');
+    expect(feedWindowStatus(meta, local('2026-12-01T12:00:00')).status).toBe('not-started');
   });
 
   it('anchors fixed-time trips on the next matching weekday', () => {
@@ -191,13 +191,13 @@ describe('feed window + departure anchor', () => {
     // Wed 08:00 → today 08:15
     expect(departureAnchor(weekdays815, WED_8AM)).toMatchObject({ ymd: '20261216', isToday: true });
     // Wed 08:40 → still today (within the 30-min grace)
-    expect(departureAnchor(weekdays815, pst('2026-12-16T08:40:00')).isToday).toBe(true);
+    expect(departureAnchor(weekdays815, local('2026-12-16T08:40:00')).isToday).toBe(true);
     // Wed 09:00 → tomorrow
-    expect(departureAnchor(weekdays815, pst('2026-12-16T09:00:00')).ymd).toBe('20261217');
+    expect(departureAnchor(weekdays815, local('2026-12-16T09:00:00')).ymd).toBe('20261217');
     // Sat → Monday
-    const sat = departureAnchor(weekdays815, pst('2026-12-19T07:00:00'));
+    const sat = departureAnchor(weekdays815, local('2026-12-19T07:00:00'));
     expect(sat.ymd).toBe('20261221');
-    expect(sat.at).toBe(pst('2026-12-21T08:15:00'));
+    expect(sat.at).toBe(local('2026-12-21T08:15:00'));
     expect(departureAnchor({ kind: 'now' }, WED_8AM).at).toBe(WED_8AM);
   });
 });

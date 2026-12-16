@@ -28,9 +28,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Node version comes from .nvmrc (24): wrangler needs ≥ 22.19,
+      # gtfs-realtime-bindings ≥ 24.22.3, and Node 24's bundled npm 11 is what
+      # wrote package-lock.json (npm 10 mis-reads an optional peer in wrangler
+      # and reports the lock file as out of sync).
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies

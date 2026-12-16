@@ -472,6 +472,11 @@ boundary date, and a stop served in both directions.
   with a 30-minute grace period today.
 - **`feedWindowStatus`** reports the feed as ok / expiring (≤ 3 days left) /
   expired / not-started.
+- **Timezone fix (2026-12-16).** BC moved to permanent PDT (UTC−7), which
+  BC Transit's feed confirms. Older tz databases still say UTC−8 after
+  2026-11-01, so `time.ts` pins Vancouver to UTC−7 from then. DST mechanics
+  are now tested on America/Los_Angeles, and a test checks the offset
+  against the realtime sample. CI moved to Node 24 (`.nvmrc`).
 
 ### Phase 3 — Realtime proxy (Cloudflare Worker) ✅
 - `worker/` package: `wrangler.toml` (name `ttn-transit-rt`), `src/index.ts`.
