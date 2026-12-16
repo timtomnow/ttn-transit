@@ -138,9 +138,9 @@ BC Transit GTFS zip ──► scripts/gtfs/build.ts ──► public/data/*.json
 
 | Concern | Choice | Notes |
 |---|---|---|
-| App | **Vite + React 18 + TypeScript (strict)** | Same as ttn-chords |
+| App | **Vite 8 + React 18 + TypeScript (strict)** | ttn-chords stack, newer toolchain (2026-12-16 security upgrade) |
 | Styling | **Tailwind CSS 3**, `darkMode: 'class'`, accent via CSS vars | Mirror ttn-chords tokens |
-| Routing | **react-router-dom v6**, `basename = import.meta.env.BASE_URL` | `base: '/ttn-transit/'` |
+| Routing | **react-router-dom v7**, `basename = import.meta.env.BASE_URL` | `base: '/ttn-transit/'`; v6 had unpatched advisories |
 | Local data | **Dexie** + `dexie-react-hooks` | Saved trips, settings, sync queue |
 | PWA | **vite-plugin-pwa**, `registerType: 'prompt'` + `PwaUpdater` | Copy ttn-chords pattern; `404.html` SPA fallback |
 | Icons | **lucide-react** | |
@@ -150,7 +150,7 @@ BC Transit GTFS zip ──► scripts/gtfs/build.ts ──► public/data/*.json
 | Auth/sync | **Supabase** (`@supabase/supabase-js`) — Phase 10 | RLS per user; project choice at start of Phase 10 (§8 #3) |
 | Analytics | Own counters: Worker `POST /ev` → Supabase RPC `log_event` (upsert +1). **No third-party analytics SDK.** | Phase 10B; §5.4 |
 | Admin charts | Hand-rolled SVG (bar/line); add a chart lib only if this becomes painful | Phase 10B |
-| Tests | **Vitest** (unit, against `sample-files/`) + **fake-indexeddb** (Dexie repo tests in Node); Playwright MCP for manual UI checks | |
+| Tests | **Vitest 4** (unit, against `sample-files/`) + **fake-indexeddb** (Dexie repo tests in Node); Playwright MCP for manual UI checks | |
 | Deploy | GitHub Actions → GitHub Pages (`schedule` nightly + push) | Worker deployed with `wrangler deploy` (manual by user) |
 
 New top-level dependencies need a line in this table and a reason.

@@ -46,8 +46,8 @@ npm run check          # lint + typecheck + test + build
 ```
 
 ## Stack
-- **Vite + React 18 + TypeScript (strict)**, **Tailwind 3** (`darkMode: 'class'`,
-  accent via CSS variables, mirroring ttn-chords), **react-router v6**
+- **Vite 8 + React 18 + TypeScript (strict)**, **Tailwind 3** (`darkMode: 'class'`,
+  accent via CSS variables, mirroring ttn-chords), **react-router v7**
   (`basename = import.meta.env.BASE_URL`, `base: '/ttn-transit/'`).
 - **Dexie** (IndexedDB) for all user data. Guest mode stores data only on the
   device.
@@ -179,6 +179,18 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
   tested in Node); Cloudflare specifics live in `index.ts`. The realtime JSON
   shape is `src/data/realtimeTypes.ts`. Bump `RT_SCHEMA_VERSION` on breaking
   changes. Claude never runs `worker:deploy` or `wrangler login`.
+- **Dependencies & `npm audit`:**
+  - **Never run `npm audit fix --force`.** It "fixes" glob by downgrading
+    `gtfs-realtime-bindings` to 0.0.6 (2016).
+  - Known, accepted (2026-12-16): moderate `glob`/`minimatch` advisories
+    inside `workbox-build` (PWA build) and `protobufjs-cli` (a codegen CLI
+    pulled in by gtfs-realtime-bindings and never executed). Both are
+    build-time only, with our own fixed patterns, so they aren't exploitable
+    here, and there's no upstream fix yet. Re-check when workbox or
+    gtfs-realtime-bindings release.
+  - Anything that ships to phones (`dependencies`) gets upgraded promptly.
+  - vitest stays on 4.x while the local Node is 25 (vitest 5 doesn't support
+    odd Node versions).
 - **Secrets:** only `VITE_*` public values go in the frontend env. The Worker has
   no secrets. Never commit `.env.local` or `.dev.vars`.
 

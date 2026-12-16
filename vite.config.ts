@@ -19,14 +19,14 @@ function spaPagesFallback(): Plugin {
     name: 'spa-pages-404-fallback',
     apply: 'build',
     closeBundle() {
-      const index = path.resolve(__dirname, 'dist/index.html');
-      const fallback = path.resolve(__dirname, 'dist/404.html');
+      const index = path.resolve(import.meta.dirname, 'dist/index.html');
+      const fallback = path.resolve(import.meta.dirname, 'dist/404.html');
       if (fs.existsSync(index)) fs.copyFileSync(index, fallback);
     },
   };
 }
 
-const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')) as {
+const pkg = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')) as {
   version: string;
 };
 
@@ -95,7 +95,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, 'src'),
+      '@': path.resolve(import.meta.dirname, 'src'),
     },
   },
   server: {
