@@ -21,7 +21,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 0 | Scaffold & infrastructure | ✅ |
 | 1 | GTFS static pipeline (build-time) | ✅ |
 | 2 | Schedule engine (pure, tested) | ✅ |
-| 3 | Realtime proxy — Cloudflare Worker | ⬜ |
+| 3 | Realtime proxy — Cloudflare Worker | ✅ |
 | 4 | Realtime client layer | ⬜ |
 | 5 | Map foundation | ⬜ |
 | 6 | Explore bus routes | ⬜ |
@@ -473,7 +473,7 @@ boundary date, and a stop served in both directions.
 - **`feedWindowStatus`** reports the feed as ok / expiring (≤ 3 days left) /
   expired / not-started.
 
-### Phase 3 — Realtime proxy (Cloudflare Worker) ⬜
+### Phase 3 — Realtime proxy (Cloudflare Worker) ✅
 - `worker/` package: `wrangler.toml` (name `ttn-transit-rt`), `src/index.ts`.
 - Routes `/rt/all`, `/rt/vehicles`, `/rt/trip-updates`, `/rt/alerts`,
   `/health`. Decode with `gtfs-realtime-bindings`, map to §5.2 JSON.
@@ -489,6 +489,40 @@ boundary date, and a stop served in both directions.
 
 **Done when:** `npm run worker:dev` serves JSON locally from live feeds and from
 mocks; tests pass; documented deploy steps.
+
+**As built:**
+- **One package.** `worker/` is not a separate package: Wrangler,
+  `gtfs-realtime-bindings` and `@cloudflare/workers-types` are root
+  devDependencies. Scripts: `worker:dev` (live), `worker:mock` (fixtures),
+  `worker:deploy` (run by the owner).
+- **Code layout:**
+  - `handler.ts` and `decode.ts` work in any runtime, so they're tested in
+    Node.
+  - `index.ts` is the Cloudflare entry (Cache API, 8 s upstream timeout).
+  - `mock.ts` bundles `sample-files/GTFS/*.pb` through a wrangler `Data` rule
+    (a separate entry, so the production bundle carries no fixtures).
+- **Decoder speed.** The official decoder takes ~1 ms for the 158 KB
+  trip-updates feed in Node, comfortably inside the free tier's 10 ms CPU.
+  The decoder only emits optional fields the feed actually set: protobufjs
+  otherwise reports proto2 defaults, e.g. `directionId: 0` or `bearing: 0`.
+- **Payload.** Full `/rt/all` is ~280 KB raw / **36 KB gzipped**.
+  `?routes=5-NAN,15-NAN` trims it to **~3.5 KB**, and the app should always
+  pass the routes it shows. Alerts that name no route (stop/trip/system-wide)
+  are always included.
+- **Caching:**
+  - Fresh copy at the edge for 15 s.
+  - Last good copy kept 10 min and served with `stale: true` if upstream
+    fails.
+  - Browser `max-age` is half the edge TTL.
+  - Mock and live use separate cache keys.
+- **CORS.** Allow-list in `wrangler.toml` (`https://timtomnow.github.io` +
+  localhost:5175). Requests from other browser origins get 403.
+- **Verified locally in workerd.** Live: 36 buses, feed age 8–14 s, first
+  upstream fetch ~1.4 s, cached ~7 ms. Mock: 41 buses / 111 trip updates /
+  28 alerts.
+- **Data notes for Phase 4.** Some alerts have an empty `header`, so fall back
+  to the description. Mock timestamps are from Wed 2026-12-16 ~09:00 PST, so
+  use a fixed clock with mock data.
 
 ### Phase 4 — Realtime client layer ⬜
 - `src/lib/realtime/client.ts` + `useRealtime()` hook: polls `/rt/all` every

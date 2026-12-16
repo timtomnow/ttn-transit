@@ -34,7 +34,7 @@ plan.
 nvm use
 npm install
 npm run gtfs:sample   # build schedule data from sample-files/
-npm run worker:dev    # local realtime proxy (in a second terminal)
+npm run worker:dev    # local realtime proxy on :8787 (second terminal; or worker:mock for sample data)
 npm run dev           # http://localhost:5175/ttn-transit/
 npm run check         # lint + typecheck + test + build
 ```
@@ -44,8 +44,24 @@ Copy `.env.example` to `.env.local` first.
 - **App:** pushing to `main` deploys to GitHub Pages through GitHub Actions. A
   nightly scheduled run refreshes the schedule data. Set Settings → Pages →
   Source to **GitHub Actions**.
-- **Realtime Worker:** run `cd worker && npx wrangler login && npx wrangler deploy`,
-  then put the Worker URL in the `VITE_RT_BASE_URL` repo variable.
+- **Realtime Worker (Cloudflare, free plan).** The repo owner does this once,
+  then again whenever `worker/` changes:
+  1. Create a free Cloudflare account at <https://dash.cloudflare.com/sign-up>.
+  2. Run `npx wrangler login`. It opens a browser to authorise Wrangler.
+  3. Run `npm run worker:deploy`. The first time, Wrangler asks you to pick a
+     `workers.dev` subdomain. It prints the URL, e.g.
+     `https://ttn-transit-rt.<subdomain>.workers.dev`.
+  4. Check it works: open `<that URL>/health` (expect `{"ok":true,…}`) and
+     `<that URL>/rt/alerts`.
+  5. In GitHub: Settings → Secrets and variables → Actions → **Variables** →
+     New variable `VITE_RT_BASE_URL` = that URL, with no trailing slash. It's
+     a public value, not a secret. Re-run the Pages deploy.
+  6. If the site isn't served from `https://timtomnow.github.io`, edit
+     `ALLOWED_ORIGINS` in `worker/wrangler.toml` and deploy again.
+
+  For local development you don't need an account: `npm run worker:dev` (live
+  feeds) or `npm run worker:mock` (the sample snapshot) serve on
+  `http://localhost:8787`.
 - **Supabase (Phase 10):** set the repo secrets `VITE_SUPABASE_URL` and
   `VITE_SUPABASE_ANON_KEY`.
 

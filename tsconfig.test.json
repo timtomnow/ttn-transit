@@ -11,7 +11,8 @@
     "src/**/*.test.ts",
     "src/**/*.test.tsx",
     "src/test",
-    "src/vite-env.d.ts"
+    "src/vite-env.d.ts",
+    "worker/test"
   ],
   "exclude": []
 }

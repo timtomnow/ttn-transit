@@ -38,7 +38,8 @@ nvm use                # Node 20
 npm install
 npm run gtfs:sample    # build public/data/ from sample-files/ (dev/build auto-run this if missing)
 npm run gtfs:live      # build public/data/ from BC Transit's live feed
-npm run worker:dev     # (Phase 3) realtime proxy on :8787 (MOCK=1 for fixtures)
+npm run worker:dev     # realtime proxy on :8787 against live BC Transit feeds
+npm run worker:mock    # same API serving sample-files/GTFS/*.pb (offline, deterministic)
 npm run dev            # http://localhost:5175/ttn-transit/
 npm run preview        # serve the production build on :5175 (test PWA install)
 npm run check          # lint + typecheck + test + build
@@ -66,7 +67,10 @@ scripts/gtfs/       ✓ build.ts (CLI: --from <dir|zip> | --live), ensure.ts (pr
                     sample data if missing), readFeed (dir/zip/URL), csv (BOM, >24h
                     times), buildDataset (pure: patterns/timings/services/shapes +
                     validation), writeDataset, buildDataset.test.ts (sample + synthetic)
-worker/             Cloudflare Worker realtime proxy + fixtures + tests (Phase 3)
+worker/             ✓ realtime proxy: wrangler.toml (prod + `mock` env), src/handler.ts
+                    (routes, CORS, cache, stale fallback, ?routes= filter), src/decode.ts
+                    (protobuf → JSON), src/index.ts (CF entry), src/mock.ts (fixtures entry),
+                    test/ (decode + handler, run in Node)
 supabase/           migrations/ (Phase 10: accounts/sync; 10B: usage_daily + admin RPCs; 13: on-time)
 src/
   app/              ✓ App (routes), theme provider, RequireMode (→ /welcome until guest/login chosen)
@@ -78,7 +82,7 @@ src/
     map/            TransitMap (lazy-loaded MapLibre)
     linear/         LinearTripView
     wizard/         trip wizard steps
-  data/             ✓ types.ts (data format, source of truth), loader.ts (memoised, hash
+  data/             ✓ realtimeTypes.ts (Worker JSON, shared with worker/), types.ts (static data format), loader.ts (memoised, hash
                     cache-busting), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta)
   db/               ✓ schema.ts (Dexie `ttn-transit`, v1: savedTrips, settings), repo.ts (CRUD + live hooks,
                     soft delete + restore), repo.test.ts (fake-indexeddb)
@@ -152,6 +156,10 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
   - Never add a field, event, log line or third-party SDK that could identify
     a person or device. Any new event or stored field needs a line in plan.md
     §5.4 with a reason.
+- **Worker:** keep `handler.ts`/`decode.ts` free of Cloudflare-only APIs (they're
+  tested in Node); Cloudflare specifics live in `index.ts`. The realtime JSON
+  shape is `src/data/realtimeTypes.ts`. Bump `RT_SCHEMA_VERSION` on breaking
+  changes. Claude never runs `worker:deploy` or `wrangler login`.
 - **Secrets:** only `VITE_*` public values go in the frontend env. The Worker has
   no secrets. Never commit `.env.local` or `.dev.vars`.
 

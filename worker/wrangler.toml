@@ -1,0 +1,35 @@
+# Nansit realtime proxy: Cloudflare Worker (free plan).
+# Dev:     npm run worker:dev   (live BC Transit feeds)   → http://localhost:8787
+#          npm run worker:mock  (sample-files fixtures)   → http://localhost:8787
+# Deploy:  npm run worker:deploy  (run by the repo owner; see README "Deploy")
+
+name = "ttn-transit-rt"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Bundle .pb fixtures as binary (used only by the mock entry).
+[[rules]]
+type = "Data"
+globs = ["**/*.pb"]
+fallthrough = true
+
+[vars]
+# Comma-separated browser origins allowed to read the API.
+ALLOWED_ORIGINS = "https://timtomnow.github.io,http://localhost:5175,http://127.0.0.1:5175"
+# Seconds a decoded feed is reused at the edge, and how long the last good copy
+# is kept to cover upstream outages.
+CACHE_SECONDS = "15"
+STALE_SECONDS = "600"
+
+# Mock environment: same API, serves the sample snapshot. Local dev only.
+# Vars are not inherited by environments, so they're repeated here.
+[env.mock]
+name = "ttn-transit-rt-mock"
+main = "src/mock.ts"
+workers_dev = false
+
+[env.mock.vars]
+ALLOWED_ORIGINS = "http://localhost:5175,http://127.0.0.1:5175"
+CACHE_SECONDS = "15"
+STALE_SECONDS = "600"
