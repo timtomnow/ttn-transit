@@ -80,7 +80,10 @@ src/
     PwaUpdater.tsx  ✓ "new version → Refresh" pill
     realtime/       ✓ LiveBadge, DataAge, AlertBanner, ArrivalRow
     ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text); later LiveBadge, DataAge, AlertBanner, ArrivalRow
-    map/            TransitMap (lazy-loaded MapLibre)
+    map/            ✓ index.tsx: the ONLY entry: lazy TransitMap (Suspense + error boundary);
+                    TransitMap.tsx (MapLibre: theme basemaps, tween loop, taps, controls),
+                    layers.ts (overlay sources/layers), icons.ts (canvas marker images),
+                    types.ts (props), map.css (themes MapLibre's controls)
     linear/         LinearTripView
     wizard/         trip wizard steps
   data/             ✓ realtimeTypes.ts (Worker JSON, shared with worker/), types.ts (static data format), loader.ts (memoised, hash
@@ -97,7 +100,10 @@ src/
                     merge (liveStopEvent/liveTripOption/locateVehicle), client (fetch)
     format.ts       ✓ formatClock/Eta/Delay/Age (via lib/time)
     geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine), project.ts
-                    (point → distance along shape, loop-aware via a hint)
+                    (point → distance along shape, loop-aware via a hint; pointAtDistance, bearingDeg)
+    map/            ✓ pure map logic: geojson (routeLines, routeStops, stopPins, boundsOf,
+                    routeColors), vehicles (vehicleMarkers snap-to-line, tweenPose, vehicleFeatures),
+                    styles (OpenFreeMap positron/dark URLs, attribution strings); map.test.ts
     color.ts        ✓ WCAG contrast, readableTextColor for route chips
     time.ts         ✓ Intl-based tz maths: localParts, localToMs (DST gap/overlap),
                     serviceDayStartMs (GTFS noon−12h), gtfsTimeToMs, YMD helpers
@@ -106,6 +112,7 @@ src/
   pages/            ✓ Welcome, Home, Settings (theme/accent/poll interval), About (attribution
                     + schedule-data coverage), Explore (route list from data);
                     DevRealtime (/dev/realtime check page, not in nav);
+                    DevMap (/dev/map?route=5-NAN check page, not in nav);
                     ✓ placeholders: Trips (list), TripNew;
                     later RouteDetail/StopDetail, TripDetail, wizard steps
   test/             ✓ sampleData.ts (sample feed in memory, local() helper),
@@ -143,6 +150,13 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
 - **Dev with live data:** run `npm run worker:mock` (or `worker:dev`) and start
   the app with `VITE_RT_BASE_URL=http://localhost:8787` (in `.env.local`).
   `/dev/realtime?stop=<id>` is the check page.
+- **Maps.** Import `{ TransitMap }` from `@/components/map` only (never
+  `./TransitMap`), so MapLibre stays out of the main bundle. Build what it
+  draws with `src/lib/map` (`routeLines`, `routeStops`, `stopPins`,
+  `vehicleMarkers`, `boundsOf`) and pass it as props: the component computes
+  no transit logic. Buses only glide between *reported* positions; never
+  extrapolate. Keep both attributions visible (the control is never compact).
+  Third-party control styling goes in `components/map/map.css`.
 - **Never call Dexie directly from a component.** Go through `src/db/repo.ts`.
   Reactive reads use `useLiveQuery`. Bump the Dexie version and add a migration
   on any change to the stored shape.

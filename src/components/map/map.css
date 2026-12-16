@@ -1,0 +1,33 @@
+/* MapLibre's own controls, themed to match the app. Ships in the lazy map
+   chunk only. (Third-party DOM, so plain CSS rather than Tailwind classes.) */
+
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* "You are here" in the app's accent colour. */
+.maplibregl-user-location-dot,
+.maplibregl-user-location-dot::before {
+  background-color: rgb(var(--accent-rgb));
+}
+.maplibregl-user-location-accuracy-circle {
+  background-color: rgb(var(--accent-rgb) / 0.15);
+}
+
+.dark .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background-color: rgb(24 24 27 / 0.8); /* ink-900 */
+  color: #a1a1aa; /* ink-400 */
+}
+.dark .maplibregl-ctrl-attrib a {
+  color: #d4d4d8; /* ink-300 */
+}
+.dark .maplibregl-ctrl-group {
+  background: #27272a; /* ink-800 */
+}
+.dark .maplibregl-ctrl-group button + button {
+  border-top-color: #3f3f46; /* ink-700 */
+}
+.dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}

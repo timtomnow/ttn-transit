@@ -2,6 +2,7 @@ import { Logo } from '@/components/layout/Logo';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useDataMeta } from '@/data/hooks';
 import { formatYmd } from '@/lib/time';
+import { OSM_ATTRIBUTION } from '@/lib/map/styles';
 
 function ScheduleDataInfo() {
   const { data: meta, error } = useDataMeta();
@@ -45,6 +46,17 @@ export function About() {
             BC Transit Open Data Terms of Use
           </a>
           . The data is provided “as is” and may not reflect real-time conditions.
+        </p>
+        <p>
+          Maps: {OSM_ATTRIBUTION} (
+          <a className="text-accent underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            licence
+          </a>
+          ). Map tiles from{' '}
+          <a className="text-accent underline" href="https://openfreemap.org" target="_blank" rel="noreferrer">
+            OpenFreeMap
+          </a>
+          .
         </p>
         <p className="font-medium">Not affiliated with or endorsed by BC Transit.</p>
       </div>

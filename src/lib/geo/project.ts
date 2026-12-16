@@ -80,3 +80,42 @@ export function projectOnShape(
     Math.abs(b.distM - hintDistM) < Math.abs(a.distM - hintDistM) ? b : a,
   );
 }
+
+/** Initial compass bearing from a to b, degrees clockwise from north (0–360). */
+export function bearingDeg(a: LatLon, b: LatLon): number {
+  const φ1 = (a[0] * Math.PI) / 180;
+  const φ2 = (b[0] * Math.PI) / 180;
+  const Δλ = ((b[1] - a[1]) * Math.PI) / 180;
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/**
+ * The point `distM` metres along the shape (clamped to its ends), and the
+ * direction of travel there. The inverse of projectOnShape.
+ */
+export function pointAtDistance(geom: ShapeGeom, distM: number): { point: LatLon; bearing: number } | null {
+  const { pts, cum } = geom;
+  if (pts.length < 2) return null;
+  const d = Math.max(0, Math.min(cum[cum.length - 1], distM));
+  // Binary search: last segment start with cum[i] ≤ d.
+  let lo = 0;
+  let hi = pts.length - 2;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (cum[mid] <= d) lo = mid;
+    else hi = mid - 1;
+  }
+  // Skip zero-length segments so the bearing is defined.
+  let i = lo;
+  while (i < pts.length - 2 && cum[i + 1] - cum[i] === 0) i++;
+  const a = pts[i];
+  const b = pts[i + 1];
+  const span = cum[i + 1] - cum[i];
+  const t = span > 0 ? Math.max(0, Math.min(1, (d - cum[i]) / span)) : 0;
+  return {
+    point: [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])],
+    bearing: bearingDeg(a, b),
+  };
+}

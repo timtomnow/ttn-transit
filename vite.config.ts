@@ -66,7 +66,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+        // .mjs = MapLibre's web worker (Phase 5); it must be cached with the map chunk.
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,webp,woff2}'],
         // Generated GTFS data (Phase 1) changes nightly. It is runtime-cached,
         // not precached, so a data refresh doesn't trigger an app-update prompt.
         globIgnores: ['data/**'],
@@ -97,6 +98,11 @@ export default defineConfig({
     alias: {
       '@': path.resolve(import.meta.dirname, 'src'),
     },
+  },
+  build: {
+    // MapLibre is ~1.1 MB in its own lazy chunk (components/map), loaded only
+    // when a map is shown. The main bundle stays well under the default 500 kB.
+    chunkSizeWarningLimit: 1200,
   },
   server: {
     port: 5175,

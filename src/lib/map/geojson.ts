@@ -1,0 +1,162 @@
+// Turn route files into GeoJSON the map can draw. Pure: no MapLibre, no DOM.
+// GeoJSON coordinates are [lon, lat] (the reverse of our LatLon).
+
+import type { Pattern, RouteFile, RouteInfo, StopInfo } from '@/data/types';
+import { readableTextColor } from '@/lib/color';
+import { shapeGeom } from '@/lib/geo/project';
+
+export type LngLat = [number, number];
+export type PointGeometry = { type: 'Point'; coordinates: LngLat };
+export type LineGeometry = { type: 'LineString'; coordinates: LngLat[] };
+export type Feature<G, P> = { type: 'Feature'; geometry: G; properties: P };
+export type FeatureCollection<G, P> = { type: 'FeatureCollection'; features: Feature<G, P>[] };
+/** [[west, south], [east, north]] */
+export type Bounds = [LngLat, LngLat];
+
+export const EMPTY_COLLECTION: FeatureCollection<never, never> = { type: 'FeatureCollection', features: [] };
+
+/** Roughly downtown Nanaimo, for a map with nothing to fit yet. */
+export const NANAIMO_CENTER: LngLat = [-123.94, 49.17];
+
+const FALLBACK_COLOR = '71717A'; // ink-500, for a route with no colour in the feed
+const HEX = /^[0-9a-f]{6}$/i;
+
+/** '#RRGGBB' for a GTFS colour, with a neutral fallback. */
+export function cssColor(hex: string | undefined): string {
+  return `#${hex && HEX.test(hex) ? hex : FALLBACK_COLOR}`;
+}
+
+/** Route colour and a readable text colour on it, both as '#RRGGBB'. */
+export function routeColors(route: Pick<RouteInfo, 'color' | 'textColor'> | undefined): {
+  color: string;
+  textColor: string;
+} {
+  const bg = route?.color && HEX.test(route.color) ? route.color : FALLBACK_COLOR;
+  return { color: `#${bg}`, textColor: `#${readableTextColor(bg, route?.textColor ?? 'FFFFFF')}` };
+}
+
+export type LineProps = { routeId: string; shapeId: string; color: string };
+
+export type PatternFilter = (p: Pattern, file: RouteFile) => boolean;
+
+/**
+ * One line per distinct shape on these routes, in the route's colour. Several
+ * patterns often share a shape, so each is drawn once. `filter` limits it to
+ * some patterns (e.g. one direction).
+ */
+export function routeLines(
+  files: Iterable<RouteFile>,
+  routes: ReadonlyMap<string, RouteInfo>,
+  filter?: PatternFilter,
+): FeatureCollection<LineGeometry, LineProps> {
+  const features: Feature<LineGeometry, LineProps>[] = [];
+  for (const file of files) {
+    const seen = new Set<string>();
+    const { color } = routeColors(routes.get(file.routeId));
+    for (const p of file.patterns) {
+      if (seen.has(p.shapeId) || (filter && !filter(p, file))) continue;
+      const shape = file.shapes[p.shapeId];
+      if (!shape) continue;
+      seen.add(p.shapeId);
+      features.push({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: shapeGeom(shape).pts.map(([lat, lon]) => [lon, lat]) },
+        properties: { routeId: file.routeId, shapeId: p.shapeId, color },
+      });
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+export type StopProps = {
+  stopId: string;
+  name: string;
+  /** A timed stop (printed on schedules) on at least one of the patterns. */
+  timepoint: boolean;
+  /** Colour of the first route (in the given file order) that serves it. */
+  color: string;
+};
+
+/** The stops on these routes, each once. Timepoints are flagged so the map can draw them larger. */
+export function routeStops(
+  files: Iterable<RouteFile>,
+  stops: ReadonlyMap<string, StopInfo>,
+  routes: ReadonlyMap<string, RouteInfo>,
+  filter?: PatternFilter,
+): FeatureCollection<PointGeometry, StopProps> {
+  const byId = new Map<string, Feature<PointGeometry, StopProps>>();
+  for (const file of files) {
+    const { color } = routeColors(routes.get(file.routeId));
+    for (const p of file.patterns) {
+      if (filter && !filter(p, file)) continue;
+      p.stopIds.forEach((id, i) => {
+        const existing = byId.get(id);
+        if (existing) {
+          if (p.timepoint[i]) existing.properties.timepoint = true;
+          return;
+        }
+        const s = stops.get(id);
+        if (!s) return;
+        byId.set(id, {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
+          properties: { stopId: id, name: s.name, timepoint: p.timepoint[i] === 1, color },
+        });
+      });
+    }
+  }
+  return { type: 'FeatureCollection', features: [...byId.values()] };
+}
+
+export type PinKind = 'board' | 'alight';
+export type PinProps = { kind: PinKind; stopId: string; name: string };
+
+/** Board / alight markers for the chosen stops (either may be missing). */
+export function stopPins(
+  pins: Partial<Record<PinKind, string>>,
+  stops: ReadonlyMap<string, StopInfo>,
+): FeatureCollection<PointGeometry, PinProps> {
+  const features: Feature<PointGeometry, PinProps>[] = [];
+  for (const kind of ['board', 'alight'] as const) {
+    const s = pins[kind] ? stops.get(pins[kind]!) : undefined;
+    if (s) {
+      features.push({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
+        properties: { kind, stopId: s.id, name: s.name },
+      });
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/** Bounding box of all points and lines in these collections, or null if empty. */
+export function boundsOf(
+  ...collections: FeatureCollection<PointGeometry | LineGeometry, unknown>[]
+): Bounds | null {
+  let w = Infinity;
+  let s = Infinity;
+  let e = -Infinity;
+  let n = -Infinity;
+  const add = ([lon, lat]: LngLat) => {
+    if (lon < w) w = lon;
+    if (lon > e) e = lon;
+    if (lat < s) s = lat;
+    if (lat > n) n = lat;
+  };
+  for (const fc of collections) {
+    for (const f of fc.features) {
+      if (f.geometry.type === 'Point') add(f.geometry.coordinates);
+      else f.geometry.coordinates.forEach(add);
+    }
+  }
+  return w === Infinity ? null : [
+    [w, s],
+    [e, n],
+  ];
+}
+
+/** A short stable string for a bounds value, so "fit to this" only fires when it really changes. */
+export function boundsKey(b: Bounds | null | undefined): string {
+  return b ? b.flat().map((v) => v.toFixed(4)).join(',') : '';
+}

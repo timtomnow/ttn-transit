@@ -23,7 +23,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 2 | Schedule engine (pure, tested) | ✅ |
 | 3 | Realtime proxy — Cloudflare Worker | ✅ |
 | 4 | Realtime client layer | ✅ |
-| 5 | Map foundation | ⬜ |
+| 5 | Map foundation | ✅ |
 | 6 | Explore bus routes | ⬜ |
 | 7 | Create-trip wizard (single leg, either/or routes) | ⬜ |
 | 8 | Saved trips + trip detail (map view) | ⬜ |
@@ -144,7 +144,7 @@ BC Transit GTFS zip ──► scripts/gtfs/build.ts ──► public/data/*.json
 | Local data | **Dexie** + `dexie-react-hooks` | Saved trips, settings, sync queue |
 | PWA | **vite-plugin-pwa**, `registerType: 'prompt'` + `PwaUpdater` | Copy ttn-chords pattern; `404.html` SPA fallback |
 | Icons | **lucide-react** | |
-| Map | **MapLibre GL JS** + **OpenFreeMap** vector tiles (no key, free) | §8 #4 |
+| Map | **MapLibre GL JS 6** (`maplibre-gl`, dependency) + **OpenFreeMap** vector tiles (no key, free) | §8 #4. Open-source WebGL vector map: smooth pinch/zoom on phones, GeoJSON layers for routes/stops/buses, built-in geolocate + attribution. Lazy-loaded (~304 KB gz chunk + 151 KB gz worker), never in the main bundle. Basemaps: `positron` (light) / `dark` |
 | Realtime proxy | **Cloudflare Worker** (`worker/`, wrangler) + `gtfs-realtime-bindings` | Cache API for 15 s edge caching |
 | Static GTFS build | Node script (`tsx`) + `fflate` (unzip) + `papaparse` (CSV), all **devDependencies** | Runs in CI + locally against `sample-files/`; nothing ships to the phone |
 | Auth/sync | **Supabase** (`@supabase/supabase-js`) — Phase 10 | RLS per user; project choice at start of Phase 10 (§8 #3) |
@@ -583,7 +583,7 @@ deltas from the mock worker; tests cover merge + projection + alert filtering.
     buses as "Not stopping" (the feed marks the stop skipped).
   - It polls every 15 s with the route filter.
 
-### Phase 5 — Map foundation ⬜
+### Phase 5 — Map foundation ✅
 - `components/map/TransitMap.tsx` (MapLibre + OpenFreeMap style), centred on
   Nanaimo, light/dark styles following the theme.
 - Layers: route shapes (route colour), stops (timepoints larger), vehicles
@@ -594,6 +594,57 @@ deltas from the mock worker; tests cover merge + projection + alert filtering.
 
 **Done when:** a dev page shows route 5 shape, its stops and live/mock vehicles
 on a smooth mobile map in both themes.
+
+**As built:**
+- **`maplibre-gl` 6.21.0.** MapLibre 6 ships its web worker as a separate
+  `.mjs` file. `TransitMap` passes its Vite `?url` to `setWorkerUrl()`, and the
+  PWA precache now includes `*.mjs` so the map chunk and worker are cached
+  together.
+- **Lazy loading.** Always import `{ TransitMap }` from `components/map`
+  (`React.lazy` + Suspense placeholder + an error boundary saying "Map
+  unavailable"). Bundle impact:
+  - main JS 322 → 330 KB (106 → 109 KB gz), from the dev page and pure helpers
+  - map chunk 1.1 MB / **304 KB gz** + worker 524 KB / **151 KB gz** + CSS
+    10 KB gz, fetched only when a map is shown
+  - precache 349 KB → 2.0 MB: the service worker fetches the map code in the
+    background after the first visit, so maps open offline-ready
+- **Basemaps.** OpenFreeMap has liberty, bright, positron, dark and fiord.
+  **Positron** (light) and **Dark** are muted greyscale, so route colours stand
+  out. A theme change reloads the basemap and re-adds our layers.
+- **Pure logic in `src/lib/map/`**, tested against the sample feed:
+  - `routeLines` (each shape once, route colour)
+  - `routeStops` (a stop is a timepoint if any pattern times it)
+  - `stopPins`, `boundsOf`/`boundsKey`
+  - `vehicleMarkers`: a bus matched to its trip and within 40 m of its line is
+    drawn *on* the line, pointing along it. Only 23 of 41 sample buses send a
+    heading. Buses further off (detours) use raw GPS + the feed's heading.
+    Unmatched buses still show ("trip unknown").
+  - `tweenPose`: buses glide ~1.5 s from the last drawn position to the new
+    report, following the road when both are on the same line (≤ 1.5 km),
+    else a straight line. **No extrapolation**: a bus is never drawn where it
+    hasn't been reported. Reduced motion → jump.
+  - `geo/project.ts` gained `pointAtDistance` + `bearingDeg`.
+- **Layers** (`components/map/layers.ts`): route casing + line, in-between
+  stops (zoom ≥ 13), timepoints (always, larger, labelled at zoom ≥ 13.5),
+  board/alight pins, vehicles. Marker images are drawn on a canvas on demand
+  (`setMissingStyleImageResolver`), one per route colour. Delayed (stale) data
+  fades the buses.
+- **Interaction.** Flat, north-up map (rotation/pitch off). Taps use a 14 px
+  slop box and prefer buses > pins > stops. "You are here" is MapLibre's
+  `GeolocateControl` (browser location, never sent anywhere), opt-in per map
+  via `showLocate`.
+- **Attribution** is always expanded (never the collapsed ⓘ): the tile
+  source's OpenFreeMap / OpenMapTiles / OpenStreetMap credit + "Transit data:
+  BC Transit". The About page lists the map credit too.
+- **`/dev/map?route=5-NAN`** (comma-separate for more routes) is the check
+  page: route chips, theme buttons, tap stops for board → alight pins, tap a
+  bus for its details. Verified at 390×844:
+  - light + dark with the mock worker
+  - with the live worker: 29 buses, each gliding through ~14 frames per poll
+- **Known, not ours:** OpenFreeMap's styles log a few console warnings
+  (highway-shield filters, a missing `wood-pattern` in Dark). Offline the
+  basemap tiles don't load (Phase 11). With many routes at once, buses
+  overlap at region zoom. The real screens show one or two routes.
 
 ### Phase 6 — Explore bus routes ⬜
 - **Route list:** coloured route chips, long name, alert count, "N buses live".

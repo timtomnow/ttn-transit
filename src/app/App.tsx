@@ -12,6 +12,7 @@ import { TripNew } from '@/pages/TripNew';
 import { Settings } from '@/pages/Settings';
 import { About } from '@/pages/About';
 import { DevRealtime } from '@/pages/DevRealtime';
+import { DevMap } from '@/pages/DevMap';
 import { getSettings } from '@/db/repo';
 import { applyAccent } from '@/lib/accent';
 
@@ -38,6 +39,8 @@ export function App() {
             <Route path="/about" element={<About />} />
             {/* Developer check page (Phase 4); not in the nav. */}
             <Route path="/dev/realtime" element={<DevRealtime />} />
+            {/* Developer check page (Phase 5): the map foundation. */}
+            <Route path="/dev/map" element={<DevMap />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Route>
