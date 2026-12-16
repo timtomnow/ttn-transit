@@ -101,7 +101,8 @@ src/
                     propagation), progress (shape projection), alerts, status,
                     merge (liveStopEvent/liveTripOption/locateVehicle), client (fetch; 'all' or
                     'positions' = vehicles + alerts only), explore (busesByRoute,
-                    alertCountsByRoute, nextByStop, routeCancellations)
+                    alertCountsByRoute, nextByStop, routeCancellations, stopDay,
+                    boardableHeadsigns, shortHeadsign)
     format.ts       ✓ formatClock/Eta (day-aware)/Delay/Age (via lib/time)
     search.ts       ✓ searchRoutes (number first, then name), searchStops (name words / sign number)
     geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine), project.ts
@@ -150,6 +151,8 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
 - **Realtime matching:** match on `tripId` first, then fall back to
   `routeId + startDate + startTime`. Anything left unmatched still shows on the
   map as "live bus, trip unknown".
+- **Realtime matches must agree on the service day.** trip_ids repeat every
+  day the trip runs; `match.ts` checks `startDate`.
 - **Cancellations** come from canceled trip updates *and* per-trip
   "Canceled" alerts (`RealtimeIndex.canceledByAlert`). An alert has no date:
   bound it by its active period.

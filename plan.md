@@ -711,14 +711,33 @@ stop and see live arrivals, and see the 30-NAN stop-closure alert (mock).
   - **Stop list:** a route-coloured line with bigger dots and bold names for
     timepoints. Each stop shows its next bus (`nextByStop`, which includes
     the last stop's arrival), with a Live/Scheduled badge.
-- **Stop detail:**
-  - The next 12 arrivals across all its routes (`ArrivalRow`, with "Bus near
-    X").
+- **Stop detail** (revised after review):
+  - A **route legend** at the top: each route's chip, name and the directions
+    you can board here ("Ends here" for drop-off only). Rows then show just the
+    chip; a direction appears on a row only when a route leaves here in more
+    than one direction.
+  - **Day tabs** (Today / Tomorrow / weekday, `?day=`), by calendar date
+    (`stopDay`). Today: live, upcoming, first 15 + "Show all". Later days: a
+    plain scheduled timetable. When today is over, it points to tomorrow's
+    first bus.
   - Alerts for its routes and the stop, without per-trip cancellation
     notices, since those rows already read Canceled.
   - A mini map: its routes, an accent "this stop" pin (`PinKind 'stop'`), live
     buses, and a ~600 m box (`boundsAround`).
   - "Create trip from this stop" → `/trips/new?board=…`.
+- **Bug fixed: same trip, other days.** A trip_id is the same every day the
+  trip runs, and realtime matching ignored the date. So today's prediction
+  was copied onto tomorrow's and later runs ("Live · 1439 min early", three
+  rows at one time). Every match, including the route + start time fallback,
+  now requires the same service day. Alert cancellations are now kept with
+  the alert's active periods (`canceledByAlertAt`), so they apply only to
+  that day's run. Regression tests cover stop 109762.
+- **Why busy stops often show Scheduled.** At the sample time, every
+  Scheduled bus at a multi-route stop was a trip that hadn't started yet:
+  untracked, and with no real deviation (Phase 4's honest-label rule). For
+  417 of 630 of them, the bus is tracked right now finishing its previous
+  trip (same `block_id`). Showing those as live ("bus on its way") is an
+  open idea, waiting on a decision.
 - **Day-aware times.** `formatEta` now says "Tomorrow 6:05 am" or "Sat 7:00
   am" beyond today (the schedule scan looks up to 7 days ahead).
 - **Scroll.** `<main>` is the scroller, so `AppShell` restores positions

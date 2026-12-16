@@ -5,7 +5,7 @@ import type { RtTripUpdate, RtVehicle } from '@/data/realtimeTypes';
 import type { ScheduledStopEvent } from '@/lib/schedule/departures';
 import type { TripOption } from '@/lib/schedule/tripOptions';
 import type { ScheduleContext } from '@/lib/schedule/context';
-import type { RealtimeIndex } from './match';
+import { canceledByAlertAt, type RealtimeIndex } from './match';
 import { predictAt, vehicleStopIndex, type Prediction, type TripTiming } from './predict';
 import { vehicleProgress, type VehicleProgress } from './progress';
 
@@ -50,9 +50,12 @@ function tripContext(ctx: ScheduleContext, rt: RealtimeIndex | undefined, t: Tri
   if (!pattern) return null;
   const timing: TripTiming = { pattern, timing: t.timing, startSec: t.startSec, dayStartMs };
   const feedTu = rt?.tripUpdate(t);
-  // A cancellation announced only by alert counts too (see RealtimeIndex.canceledByAlert).
+  const tripStartMs = dayStartMs + t.startSec * 1000;
+  const arr = pattern.timings[t.timing].arr;
+  const tripEndMs = tripStartMs + arr[arr.length - 1] * 1000;
+  // A cancellation announced only by alert counts too, for the day it's active.
   const tu: RtTripUpdate | undefined =
-    rt?.canceledByAlert.has(t.tripId) && !feedTu?.canceled
+    rt && canceledByAlertAt(rt, t.tripId, tripStartMs, tripEndMs) && !feedTu?.canceled
       ? { ...(feedTu ?? { tripId: t.tripId, routeId: t.routeId, stops: [] }), canceled: true }
       : feedTu;
   const vehicle = rt?.vehicle(t);
@@ -63,7 +66,6 @@ function tripContext(ctx: ScheduleContext, rt: RealtimeIndex | undefined, t: Tri
     progress: vehicle ? vehicleProgress(vehicle, pattern, shape) : undefined,
     canceled: !!tu?.canceled,
   };
-  const tripStartMs = dayStartMs + t.startSec * 1000;
   return { timing, tu, vIndex, live, tripStartMs };
 }
 

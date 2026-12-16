@@ -14,8 +14,12 @@ import {
   liveStopEvent,
   nextByStop,
   realtimeStatus,
+  boardableHeadsigns,
   routeCancellations,
+  shortHeadsign,
+  stopDay,
 } from './index';
+import { localParts } from '@/lib/time';
 
 let ds: Dataset;
 let ctx: ScheduleContext;
@@ -33,7 +37,7 @@ const TU_CANCEL = '4028319:14946855:16710105';
 describe('cancellations announced only by alert', () => {
   it('are in the index', () => {
     const idx = indexRealtime(rt);
-    expect(idx.canceledByAlert.has(ALERT_ONLY_CANCEL)).toBe(true);
+    expect(idx.canceledByAlert.has(ALERT_ONLY_CANCEL)).toBe(true); // now a Map of periods
     expect(rt.tripUpdates.some((t) => t.tripId === ALERT_ONLY_CANCEL && t.canceled)).toBe(false);
   });
 
@@ -167,5 +171,64 @@ describe('cancellation alerts mean the day they are active', () => {
     const early = local('2026-12-16T07:00');
     const before = routeCancellations(ctx, indexRealtime(rt), '20-NAN', early).find((c) => c.tripId === ALERT_ONLY_CANCEL);
     expect(before?.serviceDay).toBe('20261216');
+  });
+});
+
+describe('the same trip on another day is not matched to today’s live data', () => {
+  // Bug seen at stop 109762: trip_ids repeat every day, so today's 9:37 route 5
+  // prediction was also attached to tomorrow's and Friday's 9:37 runs
+  // ("Live · 1439 min early").
+  it('only today’s run of a trip is live', () => {
+    const idx = indexRealtime(rt);
+    const evs = departuresAt(ctx, '109762', { routeIds: ['5-NAN'], from: SNAPSHOT_NOW - 30 * 60_000, limit: 60 }).map(
+      (e) => liveStopEvent(ctx, idx, e, SNAPSHOT_NOW),
+    );
+    const otherDays = evs.filter((e) => e.serviceDay !== '20261216');
+    expect(otherDays.length).toBeGreaterThan(0);
+    for (const e of otherDays) {
+      expect(e.prediction.kind).toBe('scheduled');
+      expect(e.vehicle).toBeUndefined();
+    }
+    const today937 = evs.find((e) => e.serviceDay === '20261216' && e.vehicle);
+    expect(today937?.prediction.kind).toBe('live');
+    // Each live prediction lands within minutes of its own scheduled time.
+    for (const e of evs.filter((x) => x.prediction.kind === 'live')) {
+      expect(Math.abs(e.prediction.at - e.prediction.scheduledAt)).toBeLessThan(60 * 60_000);
+    }
+  });
+
+  it('an alert cancellation applies to the day the alert is active, not every day', () => {
+    const p = ctx.routes.get('20-NAN')!.patterns.find((pp) => pp.trips.some((r) => r[3] === ALERT_ONLY_CANCEL))!;
+    const evs = departuresAt(ctx, p.stopIds[0], { routeIds: ['20-NAN'], from: local('2026-12-16T05:00'), limit: 400 })
+      .filter((d) => d.tripId === ALERT_ONLY_CANCEL)
+      .map((e) => liveStopEvent(ctx, indexRealtime(rt), e, local('2026-12-16T06:00')));
+    expect(evs.find((e) => e.serviceDay === '20261216')?.prediction.kind).toBe('canceled');
+    expect(evs.find((e) => e.serviceDay === '20261217')?.prediction.kind).toBe('scheduled');
+  });
+});
+
+describe('stop page: one day at a time', () => {
+  it('today is live and upcoming only; tomorrow is the scheduled timetable for that date', () => {
+    const idx = indexRealtime(rt);
+    const today = stopDay(ctx, idx, '109762', '20261216', SNAPSHOT_NOW);
+    expect(today.length).toBeGreaterThan(3);
+    expect(today.every((e) => e.prediction.at >= SNAPSHOT_NOW - 30 * 60_000)).toBe(true);
+    expect(today.some((e) => e.prediction.kind === 'live')).toBe(true);
+    // No duplicates: each trip once.
+    expect(new Set(today.map((e) => e.tripId)).size).toBe(today.length);
+
+    const tomorrow = stopDay(ctx, idx, '109762', '20261217', SNAPSHOT_NOW);
+    expect(tomorrow.length).toBeGreaterThan(today.length);
+    expect(tomorrow.every((e) => e.prediction.kind === 'scheduled')).toBe(true);
+    expect(tomorrow.every((e) => localParts(e.at).ymd === '20261217')).toBe(true);
+    expect([...tomorrow].sort((a, b) => a.at - b.at)).toEqual(tomorrow);
+  });
+
+  it('shortens headsigns and lists what you can board per route', () => {
+    expect(shortHeadsign('Fairview - to Downtown', 'Fairview')).toBe('to Downtown');
+    expect(shortHeadsign('Downtown', 'Fairview')).toBe('Downtown');
+    const hs = boardableHeadsigns(ctx, '109762');
+    expect([...hs.keys()]).toContain('5-NAN');
+    expect(hs.get('5-NAN')![0]).toBe('Fairview - to Downtown');
   });
 });

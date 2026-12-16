@@ -5,9 +5,9 @@ import { RouteChip } from '@/components/ui/RouteChip';
 import { LiveBadge } from './LiveBadge';
 
 /**
- * One upcoming bus: route, headsign, countdown, clock time, live/scheduled
- * badge, and how late or early it's running.
- * e.g. [15] Woodgrove - via Parkway   4 min · 9:24 am · Live · 2 min late
+ * One upcoming bus: route, countdown, clock time, live/scheduled badge, how
+ * late or early it's running, and optionally a headsign.
+ * e.g. [15] Live · 2 min late · to Woodgrove        4 min / 9:24 am
  */
 export function ArrivalRow({
   route,
@@ -17,7 +17,12 @@ export function ArrivalRow({
   detail,
 }: {
   route?: Pick<RouteInfo, 'short' | 'color' | 'textColor'>;
-  headsign: string;
+  /**
+   * Shown in bold above the status line. Omit it when the route chip already
+   * says enough (e.g. the stop page, which has a route legend), and pass
+   * `detail` for a short direction instead.
+   */
+  headsign?: string;
   prediction: Prediction;
   now: number;
   /** Optional second line, e.g. where the bus is now. */
@@ -32,7 +37,7 @@ export function ArrivalRow({
     <div className="flex items-center gap-3 py-3">
       {route ? <RouteChip route={route} /> : <span className="h-8 w-11" />}
       <div className="min-w-0 flex-1">
-        <p className={`truncate font-medium ${struck ? 'text-ink-400 line-through' : ''}`}>{headsign}</p>
+        {headsign && <p className={`truncate font-medium ${struck ? 'text-ink-400 line-through' : ''}`}>{headsign}</p>}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-500 dark:text-ink-400">
           <LiveBadge kind={kind} />
           {kind === 'live' && delaySec !== undefined && (

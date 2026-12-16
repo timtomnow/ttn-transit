@@ -5,7 +5,7 @@ import type { Pattern, TripRow } from '@/data/types';
 import type { RtAlert, RtVehicle } from '@/data/realtimeTypes';
 import { departuresAt, type ScheduleContext } from '@/lib/schedule';
 import { runsOn } from '@/lib/schedule/context';
-import { addDaysYmd, gtfsTimeToMs, localParts } from '@/lib/time';
+import { addDaysYmd, gtfsTimeToMs, localParts, localToMs } from '@/lib/time';
 import { alertsFor, isAlertActive, isTripCancellationAlert } from './alerts';
 import type { RealtimeIndex } from './match';
 import { isUpcoming, liveStopEvent, type LiveStopEvent } from './merge';
@@ -145,4 +145,50 @@ export function routeCancellations(
     }
   }
   return [...out.values()].sort((a, b) => a.startAt - b.startAt);
+}
+
+/**
+ * Departures at a stop on one calendar day (Nanaimo local date, 'YYYYMMDD'),
+ * soonest first. Today: from now on (late buses stay a little while), with
+ * live predictions. Other days: the timetable, scheduled only. Calendar day,
+ * not service day, so "Tomorrow" means what riders expect (a 12:20 am bus is
+ * tomorrow's).
+ */
+export function stopDay(
+  ctx: ScheduleContext,
+  rt: RealtimeIndex | undefined,
+  stopId: string,
+  ymd: string,
+  now: number,
+): LiveStopEvent[] {
+  const today = localParts(now).ymd === ymd;
+  const from = today ? now - LOOKBACK_MS : localToMs(ymd, 0);
+  return departuresAt(ctx, stopId, { from, limit: 600, maxDays: 2 })
+    .map((e) => liveStopEvent(ctx, today ? rt : undefined, e, now))
+    .filter((e) => localParts(e.at).ymd === ymd && (!today || isUpcoming(e.prediction, now)))
+    .sort((a, b) => a.prediction.at - b.prediction.at);
+}
+
+/** 'Fairview - to Downtown' on route 'Fairview' → 'to Downtown'. */
+export function shortHeadsign(headsign: string, routeLong: string): string {
+  const prefix = `${routeLong} - `;
+  return headsign.toLowerCase().startsWith(prefix.toLowerCase()) ? headsign.slice(prefix.length) : headsign;
+}
+
+/**
+ * Route id → the headsigns of buses you can board at this stop (not ones that
+ * end here), most frequent first. For the stop page's route legend.
+ */
+export function boardableHeadsigns(ctx: ScheduleContext, stopId: string): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const file of ctx.routes.values()) {
+    const counts = new Map<string, number>();
+    for (const p of file.patterns) {
+      const boardable = p.stopIds.some((s, k) => s === stopId && k < p.stopIds.length - 1);
+      if (!boardable) continue;
+      counts.set(p.headsign, (counts.get(p.headsign) ?? 0) + p.trips.length);
+    }
+    if (counts.size) out.set(file.routeId, [...counts].sort((a, b) => b[1] - a[1]).map(([h]) => h));
+  }
+  return out;
 }

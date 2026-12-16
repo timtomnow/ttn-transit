@@ -1,7 +1,7 @@
 // Realtime client layer (plan.md Phase 4). Pure functions except client.ts
 // (fetch). React wiring lives in src/hooks/useRealtime.ts.
 
-export { indexRealtime, seqToIndex, rtStopIndex, type RealtimeIndex, type TripRef } from './match';
+export { canceledByAlertAt, indexRealtime, seqToIndex, rtStopIndex, type RealtimeIndex, type TripRef } from './match';
 export {
   predictAt,
   scheduledAt,
@@ -33,8 +33,11 @@ export {
 export { combinePositions, fetchRealtime, realtimeBaseUrl, realtimeUrl, type RtFeedSet } from './client';
 export {
   alertCountsByRoute,
+  boardableHeadsigns,
   busesByRoute,
   nextByStop,
+  shortHeadsign,
+  stopDay,
   routeCancellations,
   type Cancellation,
 } from './explore';
