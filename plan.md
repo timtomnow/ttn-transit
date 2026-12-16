@@ -19,7 +19,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | # | Phase | Status |
 |---|---|---|
 | 0 | Scaffold & infrastructure | ✅ |
-| 1 | GTFS static pipeline (build-time) | ⬜ |
+| 1 | GTFS static pipeline (build-time) | ✅ |
 | 2 | Schedule engine (pure, tested) | ⬜ |
 | 3 | Realtime proxy — Cloudflare Worker | ⬜ |
 | 4 | Realtime client layer | ⬜ |
@@ -54,8 +54,12 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
      or location.
    - **Usage stats** are anonymous, aggregated counters. There are no user or
      device IDs, no IP addresses, no location and no stop-level data.
-   - **The owner (admin)** sees only totals, behind a login with two-factor
-     authentication. They never see any one person's trips.
+   - **The owner (admin)** logs in with two-factor authentication. They can
+     see each account's email, consent status and saved trips, but never a
+     password. The usage counters stay anonymous.
+   - **Signing up** requires accepting basic Terms & Privacy. Marketing email
+     is a separate, **unchecked-by-default opt-in**, recorded under Canada's
+     anti-spam law (CASL).
 
 ## 2. User journey (target end state)
 
@@ -142,7 +146,7 @@ BC Transit GTFS zip ──► scripts/gtfs/build.ts ──► public/data/*.json
 | Icons | **lucide-react** | |
 | Map | **MapLibre GL JS** + **OpenFreeMap** vector tiles (no key, free) | §8 #4 |
 | Realtime proxy | **Cloudflare Worker** (`worker/`, wrangler) + `gtfs-realtime-bindings` | Cache API for 15 s edge caching |
-| Static GTFS build | Node script (`tsx`) + `fflate` (unzip) + `papaparse` (CSV) | Runs in CI + locally against `sample-files/` |
+| Static GTFS build | Node script (`tsx`) + `fflate` (unzip) + `papaparse` (CSV), all **devDependencies** | Runs in CI + locally against `sample-files/`; nothing ships to the phone |
 | Auth/sync | **Supabase** (`@supabase/supabase-js`) — Phase 10 | RLS per user; project choice at start of Phase 10 (§8 #3) |
 | Analytics | Own counters: Worker `POST /ev` → Supabase RPC `log_event` (upsert +1). **No third-party analytics SDK.** | Phase 10B; §5.4 |
 | Admin charts | Hand-rolled SVG (bar/line); add a chart lib only if this becomes painful | Phase 10B |
@@ -153,34 +157,52 @@ New top-level dependencies need a line in this table and a reason.
 
 ## 5. Data model
 
-### 5.1 Generated static data (`public/data/`, git-ignored, built by Phase 1)
+### 5.1 Generated static data (`public/data/`, git-ignored) ✅ built in Phase 1
 
-Compact JSON, split so the phone downloads only what it needs.
+Compact JSON, split so the phone downloads only what it needs. The exact types
+are in `src/data/types.ts`, which is the source of truth.
 
 ```
 data/
-  meta.json            { feedVersion, builtAt, feedStart, feedEnd, timezone, routeFiles: {routeId: hash} }
+  meta.json            { schemaVersion, feedVersion, feedStart, feedEnd, builtAt, timezone,
+                         agencyName, source, counts, files: {routes, stops, services: hash},
+                         routeFiles: {routeId: hash} }
   routes.json          [{ id, short, long, color, textColor, sort }]
   stops.json           [{ id, code, name, lat, lon, wheelchair, routes: [routeId] }]
-  services.json        { [serviceId]: ["20261216", ...] }   // from calendar_dates
+  services.json        { [serviceId]: ["20261216", ...] }   // calendar(.txt) + calendar_dates
   route/<routeId>.json {
+    routeId,
     patterns: [{
       id, directionId, headsign, shapeId,
-      stops: [{ stopId, distM, timepoint }],         // ordered
-      offsets: number[],                              // seconds from trip start, per stop
-      trips: [[startSec, serviceId, tripId, blockId], ...]
+      stopIds: string[], distM: number[], timepoint: (0|1)[],   // parallel, per stop
+      timings: [{ arr: number[], dep?: number[] }],             // s from first arrival
+      trips: [[startSec, timingIndex, serviceId, tripId, blockId], ...]  // sorted
     }],
-    shapes: { [shapeId]: encodedPolyline }            // simplified (~5 m tolerance)
+    shapes: { [shapeId]: { poly: encodedPolyline, lenM } }   // simplified to ~5 m
   }
 ```
 
-- **Pattern** = a unique ordered stop list for a route+direction+headsign. Trips
-  sharing a pattern share stop-offsets; when a trip's offsets differ from its
-  pattern's, emit a separate pattern (keeps it exact, still compact).
-- Expected size: low single-digit MB total raw, much less gzipped; each route
-  file is small. Cached by the service worker (runtime `StaleWhileRevalidate`,
-  keyed on `meta.json` hashes) — **not** precached, so a nightly data change
-  doesn't force an app update prompt.
+- **Pattern** = a unique ordered stop list for a route + direction + headsign +
+  shape. **Timing variant** = one distinct set of per-stop offsets. Running
+  times change by time of day, and about a third of trips have dwell time, so
+  `dep` is only present when it differs from `arr`.
+- Each trip is one row: a start time plus a timing index.
+- Sample feed: 3,368 trips → 65 patterns / 632 timings.
+- **Actual size: 596 KB raw / 115 KB gzipped** for the whole system, down
+  from ~12 MB of GTFS text.
+- Missing (non-timepoint) times are interpolated by distance. `timepoint`
+  defaults to 1 when a time is present.
+- **Caching:**
+  - `meta.json` is fetched `no-cache` and is network-first in the service
+    worker.
+  - Every other file is fetched as `file.json?v=<content hash>` and is
+    cache-first.
+  - Data is **not** precached, so a nightly data change doesn't trigger an app
+    update prompt.
+- `npm run gtfs:sample` builds from `sample-files/`. `npm run gtfs:live`
+  downloads the live zip to `.cache/` and builds. `predev`/`prebuild` build
+  from the sample only if `public/data/` is missing. CI runs `gtfs:live` and
+  fails the deploy on any data error.
 
 ### 5.2 Realtime JSON (from the Worker, Phase 3)
 
@@ -236,14 +258,69 @@ order on each route's patterns.
 
 ### 5.4 Privacy & usage analytics (Phase 10B)
 
-**Account data (Supabase, Phase 10).**
-- `auth.users` holds the email address, which magic-link login needs.
-- `profiles` holds only `id`, `is_admin` and `created_at`.
-- `saved_trips` and `user_settings` are readable by their owner only (RLS). The
-  admin has no policy to read them.
-- Settings → **Delete my account** removes the auth user and all of their rows.
+**Account data (Supabase, Phase 10).** At the end of the day, the only personal
+data we hold is an email address, *and only if someone creates an account*.
+Alongside it we keep their terms acceptance, their email-consent choice, and
+the trips and settings they chose to sync.
+
+```sql
+-- auth.users (managed by Supabase Auth): email + password hash. We never read
+--   or copy the hash.
+profiles (
+  id uuid primary key references auth.users on delete cascade,
+  is_admin boolean default false,
+  terms_version text not null,          -- e.g. '2027-01-01'
+  terms_accepted_at timestamptz not null,
+  email_opt_in boolean not null default false,
+  created_at timestamptz default now()
+)
+email_consent_log (                     -- CASL proof of consent; append-only
+  id bigserial primary key,
+  user_id uuid references auth.users on delete cascade,
+  action text check (action in ('opt_in','opt_out')),
+  wording_version text not null,        -- which checkbox text they saw
+  source text not null,                 -- 'signup' | 'settings' | 'unsubscribe_link'
+  at timestamptz default now()
+)
+```
+
+- **Passwords** are handled entirely by Supabase Auth.
+  - They are stored only as **salted bcrypt hashes** in `auth.users`, and are
+    never in our tables, logs, analytics or Dexie.
+  - The app never sends a password anywhere except Supabase's auth endpoint
+    over HTTPS.
+  - Minimum length is 8 characters.
+  - "Email me a sign-in link" (magic link, no password at all) is offered as
+    an alternative.
+  - A database leak would expose bcrypt hashes, which can't be reversed into
+    usable passwords at any practical cost.
+- **Signup form:**
+  - email, password
+  - **required** checkbox "I agree to the Terms and Privacy Policy" (links)
+  - **optional, unchecked** checkbox "Email me occasional updates about Nansit
+    (unsubscribe any time)"
+  - Saving writes `profiles` and, if the box was ticked, an `opt_in` row in
+    `email_consent_log`.
+- **Settings → Account:**
+  - Toggle email updates. Each change appends to `email_consent_log` and
+    updates `profiles.email_opt_in`.
+  - Change password (Supabase).
+  - **Delete my account**: removes the auth user and cascades to all of their
+    rows.
+- **RLS:**
+  - Users can read and write their own rows only.
+  - The **admin can read** `profiles`, `email_consent_log`, `saved_trips` and
+    `user_settings` for all users, through `is_admin` and `aal2` (MFA) gated
+    policies or RPCs.
+  - The admin cannot write other users' data. Nobody can read password hashes.
+- **Terms & Privacy pages** (`/terms`, `/privacy`) are versioned in code. Plain
+  language: what's stored, why, who can see it (you and the app owner),
+  deletion, the anonymous counters, and BC Transit's data disclaimer. Bumping
+  `terms_version` asks existing users to re-accept on next login. (These are
+  simple templates, not legal advice.)
 
 **Never collected, anywhere:**
+- plaintext passwords (Supabase stores a bcrypt hash; we never touch it)
 - names, phone numbers, photos or IP addresses
 - GPS location (nearby-stops maths stays on the device)
 - device fingerprints
@@ -339,7 +416,7 @@ Stop IDs are fine here. These are public bus stops and buses, not users.
 **Done when:** `npm run check` passes; `npm run dev` shows Welcome → Home with
 working nav; PWA installs from `npm run preview`.
 
-### Phase 1 — GTFS static pipeline ⬜
+### Phase 1 — GTFS static pipeline ✅
 - `scripts/gtfs/build.ts`: input = zip URL, zip file, or unzipped folder
   (`--from sample-files/GTFS/<dir>`); output = `public/data/` per §5.1.
   Strip BOMs; parse `HH:MM:SS` incl. >24h to seconds; derive patterns; encode
@@ -477,16 +554,27 @@ and against the live worker.
 
 ### Phase 10 — Login + cloud sync (Supabase), minimal account data ⬜
 - Supabase project (choose per §8 #3), migrations in `supabase/migrations/`:
-  - `profiles`: only `id`, `is_admin`, `created_at`.
+  - `profiles` and `email_consent_log` (exact shape in §5.4).
   - `saved_trips`: jsonb `legs` and `departure`, plus `updated_at` and
     `deleted_at`.
   - `user_settings`.
-  - RLS: owner-only, with no admin read policy on user content (§5.4).
-- Auth: email magic link only. No name or profile fields are collected. Social
-  login stays off unless asked for later, because it shares more data. Copy
-  the ttn-chords `AuthProvider` / `SupabaseConfigGate` patterns.
-- Settings → **Delete my account**: an RPC that removes the auth user and all
-  of their rows, behind a confirm step.
+  - RLS: owner read/write, plus admin read-only (needs `is_admin` + MFA).
+- **Auth:** Supabase email + password (bcrypt, managed by Supabase), with a
+  magic-link alternative. No name or profile fields are collected. Social login
+  stays off unless asked for later, because it shares more data. Copy the
+  ttn-chords `AuthProvider` / `SupabaseConfigGate` patterns.
+- **Signup:**
+  - required Terms/Privacy checkbox
+  - separate **unchecked** email-updates opt-in
+  - both are recorded (`terms_version`, `terms_accepted_at`, consent log row
+    with the wording version)
+- `/terms` and `/privacy` pages, versioned. Re-accept prompt when
+  `terms_version` changes.
+- **Settings → Account:**
+  - email-updates toggle (logged to `email_consent_log`)
+  - change password
+  - **Delete my account**: an RPC that removes the auth user and cascades to
+    all of their rows, behind a confirm step.
 - Sync: Dexie stays the source of truth for the UI; a sync worker pushes dirty
   rows and pulls remote changes (last-write-wins on `updatedAt`); soft deletes.
 - Guest → account: on first login offer "Bring my guest trips into my account".
@@ -496,6 +584,10 @@ and against the live worker.
 **Done when:**
 - Trips created on one device appear on another after login.
 - Guest mode still works with Supabase unset.
+- You can't sign up without accepting the terms.
+- The email opt-in starts unchecked, and every change shows up in
+  `email_consent_log`.
+- No password or hash appears in any table we own.
 - Deleting an account leaves no rows behind.
 
 ### Phase 10B — Anonymous usage analytics + admin dashboard ⬜
@@ -520,6 +612,9 @@ Design in §5.4. The rule: count things, never people.
   - Unit tests check that no identifiers or stop IDs can be sent.
 - **Admin:**
   - Enrol TOTP MFA in Settings → Security (admins only).
+  - **Users** tab: each account's email, created date, terms version, email
+    opt-in status with its consent history, and their saved trips (read-only).
+    Plus an export of opted-in emails, for future mailings only.
   - `/admin` dashboard covering:
     - installs, DAU/WAU/MAU, opens per active day
     - guest vs account split
@@ -600,6 +695,15 @@ stats in `/admin` that match a manual spot-check against the live map.
 - Reverse-trip shortcut ("make the trip home").
 - Home-screen widgets / shortcuts (manifest `shortcuts` to a saved trip).
 - Arrive-by mode for fixed-time trips.
+- **Email communications** (only to `email_opt_in = true` accounts):
+  - send through a transactional email provider's free tier
+  - each email identifies the sender, has a working one-click
+    **unsubscribe** link, and includes a contact address (CASL)
+  - unsubscribes are honoured right away (CASL's limit is 10 business days)
+  - an unsubscribe writes `opt_out` with `source = 'unsubscribe_link'` to
+    `email_consent_log`
+  - auth emails (sign-in links, password resets) are transactional and don't
+    need consent
 - Reliability hints on trip detail ("the 8:15 is usually 3 min late"), built on
   Phase 13 aggregates.
 
@@ -674,3 +778,16 @@ Defaults in **bold**. These don't block Phases 1–10. Answer before 10B / 13.
 15. **On-time collector host.** **Default: Cloudflare Worker cron (every
     minute, vehicle positions only).** If it exceeds the free 10 ms CPU limit,
     the fallback is a Supabase Edge Function on `pg_cron`.
+
+### Decisions added 2026-12-16 (accounts & email)
+16. **Admin may see each account's trips** (email → trips), read-only and
+    behind MFA. Usage counters stay anonymous.
+17. **Account data = email, Terms acceptance, email opt-in status (+ consent
+    log), and the user's synced trips/settings.** Nothing else.
+18. **Email consent is CASL-style express opt-in.** The box is unchecked by
+    default and separate from the Terms checkbox. Consent is logged with its
+    wording version and timestamp. The unsubscribe flow is a future
+    parking-lot item.
+19. **Passwords:** Supabase Auth only (bcrypt hashes in `auth.users`), never
+    stored or logged by us. A magic link is offered as a no-password
+    alternative.

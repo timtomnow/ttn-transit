@@ -70,6 +70,25 @@ export default defineConfig({
         // Generated GTFS data (Phase 1) changes nightly. It is runtime-cached,
         // not precached, so a data refresh doesn't trigger an app-update prompt.
         globIgnores: ['data/**'],
+        runtimeCaching: [
+          {
+            // meta.json says which data version is current: network first, so a
+            // refresh is noticed; falls back to cache offline.
+            urlPattern: /\/data\/meta\.json(\?.*)?$/,
+            handler: 'NetworkFirst',
+            options: { cacheName: 'gtfs-meta', networkTimeoutSeconds: 4 },
+          },
+          {
+            // Everything else is requested as file.json?v=<content hash>, so
+            // a cached copy is always correct for its URL.
+            urlPattern: /\/data\/.+\.json\?v=/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'gtfs-data',
+              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 45 },
+            },
+          },
+        ],
       },
     }),
     spaPagesFallback(),

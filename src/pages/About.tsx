@@ -1,5 +1,28 @@
 import { Logo } from '@/components/layout/Logo';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { useDataMeta } from '@/data/hooks';
+import { formatYmd } from '@/lib/time';
+
+function ScheduleDataInfo() {
+  const { data: meta, error } = useDataMeta();
+  if (error) {
+    return <p className="text-sm text-red-600 dark:text-red-400">Schedule data unavailable: {error.message}</p>;
+  }
+  if (!meta) return null;
+  return (
+    <div className="card space-y-1 p-4 text-sm">
+      <p className="font-medium">Schedule data</p>
+      <p className="text-ink-600 dark:text-ink-400">
+        Covers {formatYmd(meta.feedStart)} – {formatYmd(meta.feedEnd)} · {meta.counts.routes} routes ·{' '}
+        {meta.counts.stops} stops
+      </p>
+      <p className="text-xs text-ink-500 dark:text-ink-400">
+        Updated {new Date(meta.builtAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}
+        {meta.source === 'sample' && ' · sample data'}
+      </p>
+    </div>
+  );
+}
 
 export function About() {
   return (
@@ -25,6 +48,7 @@ export function About() {
         </p>
         <p className="font-medium">Not affiliated with or endorsed by BC Transit.</p>
       </div>
+      <ScheduleDataInfo />
       <p className="text-xs text-ink-500 dark:text-ink-400">Version {__APP_VERSION__}</p>
     </div>
   );

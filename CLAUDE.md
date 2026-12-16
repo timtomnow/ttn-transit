@@ -36,7 +36,8 @@ stop in a map view or a linear view. It is a sibling of **ttn-chords** and
 ```bash
 nvm use                # Node 20
 npm install
-npm run gtfs:sample    # (Phase 1) build public/data/ from sample-files/
+npm run gtfs:sample    # build public/data/ from sample-files/ (dev/build auto-run this if missing)
+npm run gtfs:live      # build public/data/ from BC Transit's live feed
 npm run worker:dev     # (Phase 3) realtime proxy on :8787 (MOCK=1 for fixtures)
 npm run dev            # http://localhost:5175/ttn-transit/
 npm run preview        # serve the production build on :5175 (test PWA install)
@@ -61,7 +62,10 @@ npm run check          # lint + typecheck + test + build
 
 ## Code map (✓ = exists; the rest is planned. Keep this up to date as phases land.)
 ```
-scripts/gtfs/       build.ts: GTFS zip/folder → public/data/*.json (Phase 1)
+scripts/gtfs/       ✓ build.ts (CLI: --from <dir|zip> | --live), ensure.ts (pre-dev/build:
+                    sample data if missing), readFeed (dir/zip/URL), csv (BOM, >24h
+                    times), buildDataset (pure: patterns/timings/services/shapes +
+                    validation), writeDataset, buildDataset.test.ts (sample + synthetic)
 worker/             Cloudflare Worker realtime proxy + fixtures + tests (Phase 3)
 supabase/           migrations/ (Phase 10: accounts/sync; 10B: usage_daily + admin RPCs; 13: on-time)
 src/
@@ -70,22 +74,25 @@ src/
     layout/         ✓ AppShell, Sidebar (md+), BottomNav (phone), nav (shared list),
                     ✓ Logo: the ONLY place the logo is drawn (bold text wordmark for now)
     PwaUpdater.tsx  ✓ "new version → Refresh" pill
-    ui/             ✓ PageHeader, EmptyState; later RouteChip, LiveBadge, DataAge, AlertBanner, ArrivalRow
+    ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text); later LiveBadge, DataAge, AlertBanner, ArrivalRow
     map/            TransitMap (lazy-loaded MapLibre)
     linear/         LinearTripView
     wizard/         trip wizard steps
-  data/             loader.ts: typed fetch + cache of public/data JSON
+  data/             ✓ types.ts (data format, source of truth), loader.ts (memoised, hash
+                    cache-busting), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta)
   db/               ✓ schema.ts (Dexie `ttn-transit`, v1: savedTrips, settings), repo.ts (CRUD + live hooks,
                     soft delete + restore), repo.test.ts (fake-indexeddb)
   lib/
     schedule/       pure schedule engine: service days, departures, tripOptions
     realtime/       client, polling hook, merge, vehicle projection, alert filter
-    geo/            polyline decode, projection onto shape, distance
-    time.ts         America/Vancouver helpers, GTFS >24h times
+    geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine); later projection
+    color.ts        ✓ WCAG contrast, readableTextColor for route chips
+    time.ts         ✓ TRANSIT_TZ, formatYmd; Phase 2 adds service-day maths
     id.ts           ✓ newId()
     accent.ts       ✓ accent presets + applyAccent() (mirrored in index.html bootstrap)
-  pages/            ✓ Welcome, Home, Settings (theme/accent/poll interval), About (attribution),
-                    ✓ placeholders: Explore, Trips (list), TripNew;
+  pages/            ✓ Welcome, Home, Settings (theme/accent/poll interval), About (attribution
+                    + schedule-data coverage), Explore (route list from data);
+                    ✓ placeholders: Trips (list), TripNew;
                     later RouteDetail/StopDetail, TripDetail, wizard steps
   types.ts          ✓ all entity types: one source of truth
 sample-files/       BC Transit snapshot from 2026-12-16, the fixture set for dev + tests
@@ -130,7 +137,11 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms)
   - Collect as little as possible: accounts hold an email only.
   - Analytics are **allow-listed anonymous counters**, with no user, device or
     install IDs, no IPs, no location and no stop IDs.
-  - The admin sees aggregates only, never another user's trips.
+  - Account data is: email, terms acceptance, the email opt-in (with a CASL
+    consent log, unchecked by default), and the user's synced trips/settings.
+    The admin can read these behind MFA.
+  - **Passwords live only in Supabase Auth as bcrypt hashes.** Never store,
+    log, copy or send a password or hash anywhere else.
   - Never add a field, event, log line or third-party SDK that could identify
     a person or device. Any new event or stored field needs a line in plan.md
     §5.4 with a reason.

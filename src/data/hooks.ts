@@ -1,0 +1,36 @@
+import { useEffect, useState } from 'react';
+import type { DataMeta, RouteFile, RouteInfo, StopInfo } from './types';
+import { loadMeta, loadRoute, loadRoutes, loadStops } from './loader';
+
+export type AsyncState<T> = { data?: T; error?: Error; loading: boolean };
+
+/** Run a loader on mount (and when `key` changes). Loaders are memoised, so this is cheap. */
+function useLoader<T>(load: (() => Promise<T>) | null, key: string): AsyncState<T> {
+  const [state, setState] = useState<AsyncState<T>>({ loading: !!load });
+  useEffect(() => {
+    if (!load) {
+      setState({ loading: false });
+      return;
+    }
+    let alive = true;
+    setState((s) => ({ data: s.data, loading: true }));
+    load().then(
+      (data) => alive && setState({ data, loading: false }),
+      (error: unknown) =>
+        alive &&
+        setState({ error: error instanceof Error ? error : new Error(String(error)), loading: false }),
+    );
+    return () => {
+      alive = false;
+    };
+    // `load` is a stable module function or derived from `key`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return state;
+}
+
+export const useDataMeta = (): AsyncState<DataMeta> => useLoader(loadMeta, 'meta');
+export const useRoutes = (): AsyncState<RouteInfo[]> => useLoader(loadRoutes, 'routes');
+export const useStops = (): AsyncState<StopInfo[]> => useLoader(loadStops, 'stops');
+export const useRouteFile = (routeId: string | undefined): AsyncState<RouteFile> =>
+  useLoader(routeId ? () => loadRoute(routeId) : null, `route:${routeId ?? ''}`);

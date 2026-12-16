@@ -36,10 +36,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Phase 1: download the live BC Transit GTFS zip and build public/data/.
-      # If the download fails the job fails, and the previous deployment stays live.
-      # - name: Build GTFS data
-      #   run: npm run gtfs:live
+      # Download the live BC Transit GTFS zip and build public/data/.
+      # If the download or validation fails the job fails, and the previous
+      # deployment stays live (the feed covers ~3 weeks, so there's runway).
+      - name: Build GTFS data (live feed)
+        run: npm run gtfs:live
 
       # Lint + typecheck + test + build (fails the deploy if any step fails).
       # The Vite build inlines VITE_* values at build time. Public values only;
