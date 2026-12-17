@@ -18,7 +18,6 @@ import { Trips } from '@/pages/Trips';
 import { TripWizard } from '@/pages/TripWizard';
 import { TripDetail } from '@/pages/TripDetail';
 import { Settings } from '@/pages/Settings';
-import { About } from '@/pages/About';
 import { Admin } from '@/pages/Admin';
 import { DevRealtime } from '@/pages/DevRealtime';
 import { DevMap } from '@/pages/DevMap';
@@ -73,7 +72,6 @@ export function App() {
               <Route path="/trips/:id" element={<TripDetail />} />
               <Route path="/trips/:id/edit" element={<TripWizard />} />
               <Route path="/settings" element={<Settings />} />
-              <Route path="/about" element={<About />} />
               {/* Phase 10B: anonymous counts for the admin; not in the nav. */}
               <Route path="/admin" element={<Admin />} />
               {/* Developer check page (Phase 4); not in the nav. */}

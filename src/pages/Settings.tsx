@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { BarChart3, BookOpen, Check, ChevronRight, Github, Info, LayoutGrid, Mail, Monitor, Moon, Sun } from 'lucide-react';
+import { BarChart3, BookOpen, Check, ChevronRight, Github, LayoutGrid, Mail, Monitor, Moon, Sun } from 'lucide-react';
+import { useDataMeta } from '@/data/hooks';
+import { formatYmd } from '@/lib/time';
+import { OSM_ATTRIBUTION } from '@/lib/map/styles';
 import { AccountSection } from '@/components/account/AccountSection';
 import { useAuth } from '@/app/auth';
 import { clearUsageQueue, updateUsageState, useAdminDevice } from '@/db/usage';
@@ -105,11 +108,7 @@ export function Settings() {
           <span className="flex-1 font-medium">Help &amp; guides</span>
           <ChevronRight size={18} className="text-ink-400" />
         </Link>
-        <Link to="/about" className="card flex items-center gap-3 p-4">
-          <Info size={18} className="text-ink-500" />
-          <span className="flex-1 font-medium">Data sources, credits &amp; schedule coverage</span>
-          <ChevronRight size={18} className="text-ink-400" />
-        </Link>
+        <CreditsCard />
       </section>
     </div>
   );
@@ -210,6 +209,59 @@ function AboutCard() {
       </div>
       <div className="mt-4 border-t border-ink-100 pt-3 text-xs text-ink-500 dark:border-ink-800 dark:text-ink-400">
         © {new Date().getFullYear()} {OWNER} · v{__APP_VERSION__} · not affiliated with BC Transit
+      </div>
+    </div>
+  );
+}
+
+const creditLink = 'text-accent underline';
+
+/**
+ * Data sources, credits and schedule coverage. BC Transit's terms ask for the
+ * attribution + "as is" disclaimer, and the map credits must stay visible.
+ */
+function CreditsCard() {
+  const { data: meta, error } = useDataMeta();
+  return (
+    <div className="card space-y-3 p-4 text-sm leading-relaxed">
+      <p className="font-medium">Data &amp; credits</p>
+      <p className="text-ink-600 dark:text-ink-400">
+        Transit data provided by <strong>BC Transit</strong> under the{' '}
+        <a className={creditLink} href="https://www.bctransit.com/open-data/terms-of-use/" target="_blank" rel="noreferrer">
+          BC Transit Open Data Terms of Use
+        </a>
+        . The data is provided “as is” and may not reflect real-time conditions. Not affiliated with or endorsed by BC
+        Transit.
+      </p>
+      <p className="text-ink-600 dark:text-ink-400">
+        Maps: {OSM_ATTRIBUTION} (
+        <a className={creditLink} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          licence
+        </a>
+        ). Map tiles from{' '}
+        <a className={creditLink} href="https://openfreemap.org" target="_blank" rel="noreferrer">
+          OpenFreeMap
+        </a>
+        .
+      </p>
+      <div className="border-t border-ink-100 pt-3 dark:border-ink-800">
+        <p className="font-medium">Schedule data</p>
+        {error ? (
+          <p className="text-red-600 dark:text-red-400">Schedule data unavailable: {error.message}</p>
+        ) : meta ? (
+          <>
+            <p className="text-ink-600 dark:text-ink-400">
+              Covers {formatYmd(meta.feedStart)} – {formatYmd(meta.feedEnd)} · {meta.counts.routes} routes ·{' '}
+              {meta.counts.stops} stops
+            </p>
+            <p className="text-xs text-ink-500 dark:text-ink-400">
+              Updated {new Date(meta.builtAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}
+              {meta.source === 'sample' && ' · sample data'}
+            </p>
+          </>
+        ) : (
+          <p className="text-ink-500 dark:text-ink-400">Loading…</p>
+        )}
       </div>
     </div>
   );

@@ -39,7 +39,8 @@ them directly. No API key is required. No documented rate limit.
 - **Must attribute BC Transit as the data source.**
 - **Must not use BC Transit's name/logo/trade-marks** in a way that suggests the
   app is official (no BC Transit logo, no "BC Transit" in the app name).
-- Data is "as is"; no warranty. Show a disclaimer in the About screen.
+- Data is "as is"; no warranty. Show a disclaimer in Settings → About
+  ("Data & credits").
 
 ## What's in the static feed (from `sample-files/GTFS/…_gtfs_20261216_153354/`)
 

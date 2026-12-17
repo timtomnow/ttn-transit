@@ -405,7 +405,8 @@ counts as a new user, and there's no per-user retention or cohort analysis.
 - Turned off automatically when the browser sends Global Privacy Control or Do
   Not Track.
 - Never sent from `npm run dev`.
-- Plain-language note on the Welcome screen and the About page.
+- Plain-language note on the Welcome screen and in Settings → Privacy (the
+  About page was removed 2026-12-17; the full list is on the Privacy page).
 
 **Admin access** (as built in 10B, §8 #13).
 - `profiles.is_admin` is set by hand in SQL. There is no UI that grants it.
@@ -1423,6 +1424,16 @@ stats in `/admin` that match a manual spot-check against the live map.
     need consent
 - Reliability hints on trip detail ("the 8:15 is usually 3 min late"), built on
   Phase 13 aggregates.
+- **Sign-up confirmed on another device** (noted 2026-12-17). After a password
+  sign-up, the "Check your email" screen waits only for the typed code. If the
+  person taps the email's link instead (or opens it on another device), the
+  code is used up and the first device stays stuck; today they have to tap
+  "Use a different email" and log in with their password. Ideas:
+  - while that screen is open, retry `signInWithPassword` quietly each time
+    the app becomes visible again (password kept in memory only, as now),
+    ignoring "Email not confirmed";
+  - an "Already confirmed with the link? Log in" button that returns to the
+    login form with the email filled in (also covers code-only sign-ups).
 
 ## 7. Conventions (full list in CLAUDE.md)
 - Store only `route_id` / `stop_id` in user data; never trip/shape/service ids.

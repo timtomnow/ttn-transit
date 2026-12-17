@@ -85,7 +85,7 @@ src/
                     "bring my trips in?", sync triggers, terms re-accept prompt), UsageCounter (app_open,
                     once-per-period counts, flush on hide/online, marks the admin's device)
   components/
-    layout/         ✓ AppShell (+ scroll restoration for <main>), Sidebar (md+), BottomNav (phone), nav (shared list),
+    layout/         ✓ AppShell (+ scroll restoration for <main>), Sidebar (md+; the logo links Home, nav = the NAV list only), BottomNav (phone), nav (shared list),
                     ✓ Logo: the ONLY place the logo is drawn ("NANsit" wordmark as an outline path)
     PwaUpdater.tsx  ✓ "new version → Refresh" pill
     realtime/       ✓ LiveBadge, DataAge (offline → banner), AlertBanner, ArrivalRow, LiveBusNote (map
@@ -161,7 +161,8 @@ src/
   content/help/     ✓ 13 ttn-docs guides (Markdown + frontmatter: title, category, order, summary)
   pages/            ✓ Help (/help, /help/all, /help/section/:section, /help/:slug; lazy), Login (/login, ?tab=signup), Legal (Terms /terms, Privacy /privacy),
                     Welcome, Home, Settings (account, theme/accent/poll interval, Privacy: usage switch +
-                    admin link, About card), About (attribution + schedule-data coverage + Privacy card),
+                    admin link, About: app card, Help link, Data & credits card = BC Transit attribution +
+                    disclaimer, map credits, schedule-data coverage; there is no separate About page),
                     Admin (/admin: Usage = anonymous counts + account totals; On-time tab; admins only), Explore (favourites + all routes, search, live counts),
                     RouteDetail (/explore/route/:id), StopDetail (/explore/stop/:id);
                     DevRealtime (/dev/realtime check page, not in nav);
@@ -268,7 +269,7 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   The icons in `public/` (SVG + PNG sizes, apple-touch, favicons) match it; to
   change the logo, regenerate all of them together. There is no ttn-backup integration.
 - **Attribution:** keep "Transit data provided by BC Transit" plus the map
-  attributions visible (About screen and map corner). Never use BC Transit's
+  attributions visible (Settings → About "Data & credits" and the map corner). Never use BC Transit's
   name or logo as branding.
 - **TypeScript projects:** `tsconfig.app.json` (app, no Node types; excludes
   tests and `src/test/`), `tsconfig.test.json` (tests + Node types; tests can
