@@ -35,7 +35,7 @@ export type TripView = 'map' | 'linear';
 export type SavedTrip = {
   id: string;
   name: string;
-  /** Length 1 until Phase 12 (multi-step trips). */
+  /** 1–3 buses (Phase 12: a trip with transfers). */
   legs: TripLeg[];
   departure: Departure;
   defaultView: TripView;

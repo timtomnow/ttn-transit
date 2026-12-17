@@ -4,7 +4,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ChevronLeft, ChevronRight, Save } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Footprints, Plus, Save, X } from 'lucide-react';
+import { RouteChip } from '@/components/ui/RouteChip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { StepBar } from '@/components/wizard/parts';
@@ -13,12 +14,22 @@ import { StepStops } from '@/components/wizard/StepStops';
 import { StepWhen } from '@/components/wizard/StepWhen';
 import { StepPreview } from '@/components/wizard/StepPreview';
 import { useRoutes, useSchedule, useStops } from '@/data/hooks';
+import type { RouteInfo as RouteInfoT, StopInfo as StopInfoT } from '@/data/types';
 import { createSavedTrip, updateSavedTrip, useFavouriteRouteIds, useSavedTrip } from '@/db/repo';
 import { useNow } from '@/hooks/useRealtime';
 import { track } from '@/lib/analytics';
 import {
+  addLeg,
   autoTripName,
+  canAddLeg,
   checkDraft,
+  formatDistance,
+  MAX_LEGS,
+  nearbyStops,
+  removeLeg,
+  shortStopName,
+  transferFrom,
+  walkBetween,
   draftFromParams,
   draftFromTrip,
   draftToParams,
@@ -53,7 +64,14 @@ export function TripWizard() {
   useEffect(() => {
     if (!editing || !saved || params.has('routes') || !routes || !stops) return;
     const d = draftFromTrip(saved);
-    const auto = autoTripName(d.routeIds, routeById, d.board ? stopById.get(d.board) : undefined, d.alight ? stopById.get(d.alight) : undefined);
+    const first = d.prev[0]?.board ?? d.board;
+    const auto = autoTripName(
+      d.routeIds,
+      routeById,
+      first ? stopById.get(first) : undefined,
+      d.alight ? stopById.get(d.alight) : undefined,
+      d.prev.map((l) => l.routeIds),
+    );
     setParams(draftToParams({ ...d, name: d.name === auto ? undefined : d.name }, 'preview'), { replace: true });
   }, [editing, saved, params, setParams, routes, stops, routeById, stopById]);
 
@@ -63,7 +81,9 @@ export function TripWizard() {
   const update = (patch: Partial<TripDraft>) => go({ ...draft, ...patch }, step, true);
 
   const favourites = useFavouriteRouteIds();
-  const { data: ctx } = useSchedule(draft.routeIds.length ? draft.routeIds : null);
+  // Every bus's routes (earlier buses too), for the preview's connections.
+  const allRouteIds = [...new Set([...draft.prev.flatMap((l) => l.routeIds), ...draft.routeIds])];
+  const { data: ctx } = useSchedule(allRouteIds.length ? allRouteIds : null);
   const now = useNow(0, 30_000);
 
   const files = useMemo(
@@ -73,13 +93,25 @@ export function TripWizard() {
     [ctx, draft.routeIds.join(',')],
   );
   const filesReady = files.length === draft.routeIds.length;
-  const check = checkDraft(draft, files);
+  const check = checkDraft(draft, files, stopById);
+  const firstBoard = draft.prev[0]?.board ?? draft.board;
   const autoName = autoTripName(
     check.connecting.length ? check.connecting : draft.routeIds,
     routeById,
-    draft.board ? stopById.get(draft.board) : undefined,
+    firstBoard ? stopById.get(firstBoard) : undefined,
     draft.alight ? stopById.get(draft.alight) : undefined,
+    draft.prev.map((l) => l.routeIds),
   );
+
+  // Later buses: where you change, the stops within walking distance, and the routes there.
+  const from = transferFrom(draft);
+  const nearby = useMemo(() => (from && stops ? nearbyStops(from, stops) : undefined), [from, stops]);
+  const nearRoutes = useMemo(() => {
+    if (!nearby || !from) return undefined;
+    const ids: string[] = [];
+    for (const w of nearby) for (const r of stopById.get(w.toStopId)?.routes ?? []) if (!ids.includes(r)) ids.push(r);
+    return { title: `Within 1 km of ${shortStopName(stopById.get(from)?.name ?? from)}`, routeIds: ids };
+  }, [nearby, from, stopById]);
 
   const done: Record<WizardStep, boolean> = {
     routes: !check.routes.length,
@@ -96,7 +128,13 @@ export function TripWizard() {
   };
   // Back = the previous step (even if you arrived straight on a later one,
   // e.g. from a route page); on the first step it cancels.
-  const back = () => (index > 0 ? go(draft, WIZARD_STEPS[index - 1]) : navigate(editing ? `/trips/${id}` : '/trips'));
+  // On a later bus's first step, Back returns to the previous bus's stops.
+  const back = () =>
+    index > 0
+      ? go(draft, WIZARD_STEPS[index - 1])
+      : draft.prev.length
+        ? go(removeLeg(draft), 'stops')
+        : navigate(editing ? `/trips/${id}` : '/trips');
 
   const save = async () => {
     if (!check.canSave || saving) return;
@@ -130,12 +168,22 @@ export function TripWizard() {
       <PageHeader title={editing ? 'Edit trip' : 'Create trip'} />
       <StepBar step={step} done={done} onGo={(s) => go(s === 'routes' ? draft : pruneStops(draft, files), s)} />
 
+      {draft.prev.length > 0 && (step === 'routes' || step === 'stops') && (
+        <EarlierBuses
+          draft={draft}
+          routeById={routeById}
+          stopById={stopById}
+          onRemove={() => go(removeLeg(draft), 'stops')}
+        />
+      )}
+
       {step === 'routes' && (
         <StepRoutes
           routes={routes}
           selected={draft.routeIds}
           favourites={favourites}
           boardStop={draft.board ? stopById.get(draft.board) : undefined}
+          near={nearRoutes}
           onToggle={(r) =>
             update({ routeIds: draft.routeIds.includes(r) ? draft.routeIds.filter((x) => x !== r) : [...draft.routeIds, r] })
           }
@@ -150,12 +198,23 @@ export function TripWizard() {
             board={draft.board}
             alight={draft.alight}
             check={check}
+            nearby={nearby}
             onBoard={(b) => update({ board: b, alight: undefined })}
             onAlight={(a) => update({ alight: a })}
           />
         ) : (
           <p className="text-sm text-ink-500">Loading stops…</p>
         ))}
+      {step === 'stops' && done.stops && canAddLeg(draft) && (
+        <div className="mt-4 space-y-1">
+          <button type="button" className="btn-secondary w-full" onClick={() => go(addLeg(draft, check), 'routes')}>
+            <Plus size={16} /> Add another bus
+          </button>
+          <p className="text-center text-xs text-ink-500 dark:text-ink-400">
+            For a transfer: catch another bus where you get off, or within a 1 km walk (up to {MAX_LEGS} buses).
+          </p>
+        </div>
+      )}
       {step === 'when' && <StepWhen draft={draft} problems={check.when} onChange={update} />}
       {step === 'preview' && (
         <StepPreview
@@ -174,7 +233,7 @@ export function TripWizard() {
       <div className="sticky bottom-[calc(72px+var(--safe-bottom))] z-20 -mx-4 mt-6 border-t border-ink-200 bg-ink-50/95 px-4 py-3 backdrop-blur dark:border-ink-800 dark:bg-ink-950/95 md:bottom-0 md:mx-0 md:rounded-2xl md:border">
         <div className="flex items-center gap-2">
           <button type="button" className="btn-secondary" onClick={back}>
-            <ChevronLeft size={16} /> {index > 0 ? 'Back' : 'Cancel'}
+            <ChevronLeft size={16} /> {index > 0 || draft.prev.length > 0 ? 'Back' : 'Cancel'}
           </button>
           <span className="min-w-0 flex-1 truncate text-center text-xs text-ink-500">
             {!done[step] && step !== 'preview' && (check[step as 'routes' | 'stops' | 'when'][0] ?? '')}
@@ -193,3 +252,53 @@ export function TripWizard() {
     </div>
   );
 }
+
+/** Multi-step trips: the buses already chosen, and "Remove this bus" for the one being edited. */
+function EarlierBuses({
+  draft,
+  routeById,
+  stopById,
+  onRemove,
+}: {
+  draft: TripDraft;
+  routeById: ReadonlyMap<string, RouteInfoT>;
+  stopById: ReadonlyMap<string, StopInfoT>;
+  onRemove: () => void;
+}) {
+  const name = (id: string) => shortStopName(stopById.get(id)?.name ?? id);
+  const from = transferFrom(draft)!;
+  const walk = draft.board ? walkBetween(from, draft.board, stopById) : null;
+  return (
+    <div className="card mb-5 divide-y divide-ink-100 text-sm dark:divide-ink-800">
+      {draft.prev.map((l, i) => (
+        <div key={i} className="flex items-center gap-2 px-4 py-2.5">
+          <span className="label w-12 shrink-0">Bus {i + 1}</span>
+          <span className="flex shrink-0 gap-1">
+            {l.routeIds.map((r) => {
+              const route = routeById.get(r);
+              return route && <RouteChip key={r} route={route} size="sm" />;
+            })}
+          </span>
+          <span className="min-w-0 truncate text-ink-600 dark:text-ink-400">
+            {name(l.board)} → {name(l.alight)}
+          </span>
+        </div>
+      ))}
+      <div className="flex items-center gap-2 px-4 py-2.5">
+        <span className="label w-12 shrink-0">Bus {draft.prev.length + 1}</span>
+        <span className="min-w-0 flex-1 truncate text-ink-600 dark:text-ink-400">
+          From {name(from)}
+          {walk && walk.meters > 0 && (
+            <span className="ml-1 inline-flex items-center gap-1">
+              <Footprints size={13} aria-hidden /> {formatDistance(walk.meters)} · {walk.minutes} min walk
+            </span>
+          )}
+        </span>
+        <button type="button" className="btn-ghost shrink-0 px-2 py-1 text-xs" onClick={onRemove}>
+          <X size={14} /> Remove this bus
+        </button>
+      </div>
+    </div>
+  );
+}
+

@@ -14,8 +14,7 @@ import { NextBusCard } from '@/components/trip/NextBusCard';
 import { useRoutes, useStops } from '@/data/hooks';
 import { deleteSavedTrip, moveSavedTrip, restoreSavedTrip, useSavedTrips } from '@/db/repo';
 import { track } from '@/lib/analytics';
-import { useTripBoards } from '@/hooks/useTripBoards';
-import { shortStopName } from '@/lib/trip';
+import { cardBus, useTripBoards } from '@/hooks/useTripBoards';
 
 type Deleted = { id: string; name: string };
 
@@ -66,8 +65,7 @@ export function Trips() {
           <ul className="space-y-3">
             {trips.map((t, i) => {
               const b = boards?.get(t.id);
-              const next = b?.board.next;
-              const alight = t.legs[0]?.alight;
+              const { option: next, alightName, detail } = cardBus(t, b?.board, (id) => stopById.get(id)?.name);
               return (
                 <li key={t.id} className="card relative">
                   <Link to={`/trips/${t.id}`} className="block rounded-2xl p-4 pr-14 hover:bg-ink-50 dark:hover:bg-ink-800/50">
@@ -89,9 +87,8 @@ export function Trips() {
                           option={next}
                           route={next ? routeById.get(next.routeId) : undefined}
                           now={now}
-                          alightName={
-                            alight?.kind === 'stop' ? shortStopName(stopById.get(alight.stopId)?.name ?? '') : undefined
-                          }
+                          alightName={alightName}
+                          detail={detail}
                           empty="No buses found in the timetable."
                         />
                       ) : (

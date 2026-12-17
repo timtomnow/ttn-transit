@@ -4,8 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { NextBusCard } from '@/components/trip/NextBusCard';
 import { useRoutes, useStops } from '@/data/hooks';
 import { useSavedTrips, useSettings } from '@/db/repo';
-import { useTripBoards } from '@/hooks/useTripBoards';
-import { shortStopName } from '@/lib/trip';
+import { cardBus, useTripBoards } from '@/hooks/useTripBoards';
 
 /** Home: the next bus for the trip you opened last (or your first trip). Nothing if you have no trips. */
 export function HomeNextBus() {
@@ -19,9 +18,7 @@ export function HomeNextBus() {
   if (!trip) return null;
 
   const b = boards?.get(trip.id);
-  const next = b?.board.next;
-  const alight = trip.legs[0]?.alight;
-  const alightName = alight?.kind === 'stop' ? stops?.find((s) => s.id === alight.stopId)?.name : undefined;
+  const { option: next, alightName, detail } = cardBus(trip, b?.board, (id) => stops?.find((s) => s.id === id)?.name);
   return (
     <Link to={`/trips/${trip.id}`} className="card mb-6 block p-4 transition hover:border-accent">
       <span className="mb-3 flex items-center gap-2">
@@ -35,7 +32,8 @@ export function HomeNextBus() {
           option={next}
           route={next ? routes?.find((r) => r.id === next.routeId) : undefined}
           now={now}
-          alightName={alightName && shortStopName(alightName)}
+          alightName={alightName}
+          detail={detail}
           empty="No buses found in the timetable."
         />
       ) : (

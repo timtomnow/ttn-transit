@@ -7,11 +7,20 @@
 import type { RouteFile, RouteInfo, StopInfo } from '@/data/types';
 import type { Departure, SavedTrip, TripLeg } from '@/types';
 import { legSpanOnPattern } from '@/lib/schedule';
+import { MAX_LEGS, MAX_WALK_M, walkBetween } from './transfer';
 
 export const WIZARD_STEPS = ['routes', 'stops', 'when', 'preview'] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
+/** A finished earlier bus of a multi-step trip (Phase 12). */
+export type DraftLeg = { routeIds: string[]; board: string; alight: string };
+
+/**
+ * The trip being built. `routeIds`/`board`/`alight` are the bus being edited
+ * (the last one); `prev` holds the earlier buses of a multi-step trip.
+ */
 export type TripDraft = {
+  prev: DraftLeg[];
   routeIds: string[];
   board?: string;
   alight?: string;
@@ -26,7 +35,15 @@ export type TripDraft = {
 
 export const WEEKDAYS_MON_FRI = [1, 2, 3, 4, 5];
 
-export const EMPTY_DRAFT: TripDraft = { routeIds: [], when: 'now', time: '08:00', days: WEEKDAYS_MON_FRI };
+export const EMPTY_DRAFT: TripDraft = { prev: [], routeIds: [], when: 'now', time: '08:00', days: WEEKDAYS_MON_FRI };
+
+/** URL form of an earlier bus: 'route,route:board:alight' (ids never contain ':'). */
+const legToParam = (l: DraftLeg) => `${l.routeIds.join(',')}:${l.board}:${l.alight}`;
+function legFromParam(v: string | null): DraftLeg | null {
+  const [routes, board, alight] = (v ?? '').split(':');
+  const routeIds = [...new Set((routes ?? '').split(',').map((r) => r.trim()).filter(Boolean))];
+  return routeIds.length && board && alight ? { routeIds, board, alight } : null;
+}
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -38,6 +55,10 @@ export function draftFromParams(p: URLSearchParams): { draft: TripDraft; step: W
   const step = p.get('step') as WizardStep | null;
   return {
     draft: {
+      prev: [p.get('leg1'), p.get('leg2')]
+        .map(legFromParam)
+        .filter((l): l is DraftLeg => l !== null)
+        .slice(0, MAX_LEGS - 1),
       routeIds: [...new Set(list('routes'))],
       board: p.get('board') || undefined,
       alight: p.get('alight') || undefined,
@@ -54,6 +75,7 @@ export function draftFromParams(p: URLSearchParams): { draft: TripDraft; step: W
 export function draftToParams(d: TripDraft, step: WizardStep): URLSearchParams {
   const p = new URLSearchParams();
   if (step !== 'routes') p.set('step', step);
+  d.prev.forEach((l, i) => p.set(`leg${i + 1}`, legToParam(l)));
   if (d.routeIds.length) p.set('routes', d.routeIds.join(','));
   if (d.board) p.set('board', d.board);
   if (d.alight) p.set('alight', d.alight);
@@ -66,9 +88,14 @@ export function draftToParams(d: TripDraft, step: WizardStep): URLSearchParams {
 
 /** A saved trip as a draft, for editing. */
 export function draftFromTrip(t: SavedTrip): TripDraft {
-  const leg = t.legs[0];
+  const leg = t.legs[t.legs.length - 1];
   const stopId = (c: TripLeg['board'] | undefined) => (c?.kind === 'stop' ? c.stopId : undefined);
   return {
+    prev: t.legs.slice(0, -1).flatMap((l) => {
+      const board = stopId(l.board);
+      const alight = stopId(l.alight);
+      return board && alight ? [{ routeIds: [...l.routeIds], board, alight }] : [];
+    }),
     routeIds: [...(leg?.routeIds ?? [])],
     board: stopId(leg?.board),
     alight: stopId(leg?.alight),
@@ -116,8 +143,41 @@ export type DraftCheck = {
   canSave: boolean;
 };
 
-/** Is the draft complete and possible? `files` = the selected routes' files. */
-export function checkDraft(d: TripDraft, files: readonly RouteFile[]): DraftCheck {
+/** Where the bus being edited starts from: the previous bus's get-off stop (multi-step trips). */
+export const transferFrom = (d: TripDraft): string | undefined => d.prev[d.prev.length - 1]?.alight;
+
+/** Can another bus be added after this one? */
+export const canAddLeg = (d: TripDraft) => d.prev.length + 1 < MAX_LEGS;
+
+/** "Add another bus": the current bus (its connecting routes only) becomes an earlier one. */
+export function addLeg(d: TripDraft, check: DraftCheck): TripDraft {
+  if (!d.board || !d.alight || !check.connecting.length || !canAddLeg(d)) return d;
+  return {
+    ...d,
+    prev: [...d.prev, { routeIds: check.connecting, board: d.board, alight: d.alight }],
+    routeIds: [],
+    board: undefined,
+    alight: undefined,
+  };
+}
+
+/** "Remove this bus": drop the bus being edited and go back to editing the previous one. */
+export function removeLeg(d: TripDraft): TripDraft {
+  const last = d.prev[d.prev.length - 1];
+  if (!last) return d;
+  return { ...d, prev: d.prev.slice(0, -1), routeIds: last.routeIds, board: last.board, alight: last.alight };
+}
+
+/**
+ * Is the draft complete and possible? `files` = the selected routes' files.
+ * With earlier buses, `stops` checks the change is within walking distance.
+ */
+export function checkDraft(
+  d: TripDraft,
+  files: readonly RouteFile[],
+  stopsById?: ReadonlyMap<string, Pick<StopInfo, 'id' | 'lat' | 'lon'>>,
+): DraftCheck {
+  const checkStops = stopsById;
   const routes = d.routeIds.length ? [] : ['Pick at least one route.'];
   const selected = files.filter((f) => d.routeIds.includes(f.routeId));
   const connecting = d.board && d.alight ? connectingRoutes(selected, d.board, d.alight) : [];
@@ -126,6 +186,11 @@ export function checkDraft(d: TripDraft, files: readonly RouteFile[]): DraftChec
   else if (!d.alight) stops.push('Pick where you get off.');
   else if (d.board === d.alight) stops.push('Get-on and get-off stops must be different.');
   else if (!connecting.length) stops.push('None of these routes goes from that stop to that one.');
+  const from = transferFrom(d);
+  if (from && d.board && checkStops) {
+    const walk = walkBetween(from, d.board, checkStops);
+    if (walk && walk.meters > MAX_WALK_M) stops.unshift('Pick a stop within 1 km of where you got off.');
+  }
   const when =
     d.when === 'fixed' && !TIME.test(d.time)
       ? ['Pick a time.']
@@ -156,14 +221,22 @@ export function shortStopName(name: string): string {
   return at > 0 ? name.slice(at + 4).trim() : name.trim();
 }
 
-/** '5/15 · Country Club → VIU' (route order follows `routes`). */
+/**
+ * '5/15 · Country Club → VIU' (route order follows `routes`). Multi-step
+ * trips list each bus: '15 › 40 · Country Club → VIU' (pass the earlier
+ * buses' routes as `prevRouteIds`; `board` is the first bus's stop).
+ */
 export function autoTripName(
   routeIds: readonly string[],
   routes: ReadonlyMap<string, RouteInfo>,
   board?: StopInfo,
   alight?: StopInfo,
+  prevRouteIds: readonly (readonly string[])[] = [],
 ): string {
-  const nums = routeIds.map((id) => routes.get(id)?.short ?? id).join('/');
+  const nums = [...prevRouteIds, routeIds]
+    .filter((ids) => ids.length)
+    .map((ids) => ids.map((id) => routes.get(id)?.short ?? id).join('/'))
+    .join(' › ');
   if (!board || !alight) return nums || 'New trip';
   return `${nums} · ${shortStopName(board.name)} → ${shortStopName(alight.name)}`;
 }
@@ -179,13 +252,15 @@ export function draftToTrip(
   autoName: string,
 ): Pick<SavedTrip, 'name' | 'legs' | 'departure'> {
   if (!check.canSave || !d.board || !d.alight) throw new Error('Draft is not complete');
+  const stop = (stopId: string) => ({ kind: 'stop' as const, stopId });
   return {
     name: d.name?.trim() || autoName,
     legs: [
+      ...d.prev.map((l) => ({ routeIds: [...l.routeIds], board: stop(l.board), alight: stop(l.alight) })),
       {
         routeIds: d.routeIds.filter((id) => check.connecting.includes(id)),
-        board: { kind: 'stop', stopId: d.board },
-        alight: { kind: 'stop', stopId: d.alight },
+        board: stop(d.board),
+        alight: stop(d.alight),
       },
     ],
     departure: draftDeparture(d),

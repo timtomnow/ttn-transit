@@ -56,6 +56,7 @@ export function StopRowButton({
   routeById,
   showRoutes,
   selected,
+  note,
   onPick,
 }: {
   item: StopItem;
@@ -63,6 +64,8 @@ export function StopRowButton({
   routeById: ReadonlyMap<string, RouteInfo>;
   showRoutes: boolean;
   selected?: boolean;
+  /** Shown on the right instead of the ride time, e.g. "250 m · 3 min walk". */
+  note?: string;
   onPick: (stopId: string) => void;
 }) {
   return (
@@ -88,7 +91,8 @@ export function StopRowButton({
             })}
         </span>
       </span>
-      {item.rideSec !== undefined && (
+      {note && <span className="shrink-0 text-right text-xs tabular-nums text-ink-500 dark:text-ink-400">{note}</span>}
+      {!note && item.rideSec !== undefined && (
         <span className="shrink-0 text-sm tabular-nums text-ink-500 dark:text-ink-400">{Math.max(1, Math.round(item.rideSec / 60))} min</span>
       )}
       {selected && <Check size={18} className="shrink-0 text-accent" />}

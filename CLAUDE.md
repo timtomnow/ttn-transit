@@ -98,13 +98,14 @@ src/
                     types.ts (props), map.css (themes MapLibre's controls)
     linear/         ✓ LinearTripView (draws only; placement from lib/realtime/linear)
     wizard/         ✓ StepRoutes, StepStops, StepWhen, StepPreview, parts (StepBar, stop rows, folded list)
-    trip/           ✓ TripSummary (routes · when · from → to), NextBusCard (hero), DepartureSheet
-                    (quick When edit), HomeNextBus (Home card)
+    trip/           ✓ TripSummary (routes per bus · when · from → to), NextBusCard (hero), DepartureSheet
+                    (quick When edit), HomeNextBus (Home card), JourneySteps/JourneyLine (multi-bus:
+                    each bus, walk, wait, arrival)
   data/             ✓ realtimeTypes.ts (Worker JSON, shared with worker/), usageEvents.ts (counter
                     allow-list + wire format + validation, shared with worker/), types.ts (static data format), loader.ts (memoised, hash
                     cache-busting), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta)
   hooks/            ✓ useRealtime (visibility-aware polling, backoff, mock clock), useNow, useOnline,
-                    useTripBoards (next bus + alerts for several trips, one load/poll)
+                    useTripBoards (next bus + alerts for several trips, one load/poll; cardBus)
   db/               ✓ schema.ts (Dexie `ttn-transit`, v4: savedTrips, settings (+ favouriteRouteIds,
                     prefsUpdatedAt, shareUsage), outbox, syncState, usageQueue, usageState), repo.ts (CRUD + live hooks, soft delete +
                     restore, favourites; every write queues the outbox; clear/release local account
@@ -121,7 +122,7 @@ src/
                     'positions' = vehicles + alerts only), explore (busesByRoute,
                     alertCountsByRoute, nextByStop, routeCancellations, stopDay,
                     boardableHeadsigns, shortHeadsign), trip (tripBoard, approachingVehicles,
-                    tripAlerts, tripStopIds), linear (linearLine, linearBuses, slotOf,
+                    tripAlerts, tripStopIds; multi-step journeys/nextJourney/legBoards), linear (linearLine, linearBuses, slotOf,
                     linearBeforeFor)
     format.ts       ✓ formatClock/Eta (day-aware)/Delay/Age (via lib/time), describeArrival (screen-reader
                     sentence for a bus time)
@@ -136,8 +137,10 @@ src/
     analytics.ts    ✓ track/trackRoutes/noteAppOpen/noteActive/flushUsage (queue in Dexie, POST /ev,
                     off in dev, without a Worker URL, with the switch off, or under GPC/DNT); test
     legal.ts        ✓ TERMS_VERSION, EMAIL_OPT_IN wording+version, contact/repo/portfolio links
-    trip/           ✓ draft (URL encode/decode, checkDraft, pruneStops, connectingRoutes, autoTripName,
-                    draftToTrip), stopList (boardSections, alightItems, foldBetweenTimepoints); trip.test.ts
+    trip/           ✓ draft (URL encode/decode incl. earlier buses leg1/leg2, checkDraft, pruneStops,
+                    connectingRoutes, autoTripName, draftToTrip, addLeg/removeLeg/transferFrom), stopList
+                    (boardSections, alightItems, foldBetweenTimepoints), transfer (MAX_LEGS 3, 1 km walk,
+                    2 min buffer, walkMinutes, nearbyStops, tripWalks); trip.test.ts, transfer.test.ts
     search.ts       ✓ searchRoutes (number first, then name), searchStops (name words / sign number)
     geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine), project.ts
                     (point → distance along shape, loop-aware via a hint; pointAtDistance, bearingDeg)
@@ -221,7 +224,14 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   loading). If framed before buses were known, re-frame once when they
   appear. Frame buses where they're drawn (snapped), not their raw GPS.
 - **Map and linear views show the same buses:** both come from
-  `approachingVehicles(board)`. Don't filter one without the other.
+  `approachingVehicles(board)` (which includes later legs' `legBoards`).
+  Don't filter one without the other.
+- **Multi-step trips (Phase 12):** a trip has 1–3 legs. Anything that reads
+  a trip must handle every leg (never just `legs[0]` unless it really means
+  the first bus). Transfer rules live only in `lib/trip/transfer.ts`
+  (1 km straight-line walk, `ceil(m/100)` min, +2 min). Always pass
+  `walks: tripWalks(trip, stopById)` to `tripBoard`, or changes count as
+  0 m.
 - **Never call Dexie directly from a component.** Go through `src/db/repo.ts`.
   Reactive reads use `useLiveQuery`. Bump the Dexie version and add a migration
   on any change to the stored shape.

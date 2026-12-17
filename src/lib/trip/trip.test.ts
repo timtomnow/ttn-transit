@@ -13,6 +13,10 @@ import {
   draftFromTrip,
   draftToParams,
   draftToTrip,
+  addLeg,
+  removeLeg,
+  canAddLeg,
+  transferFrom,
   EMPTY_DRAFT,
   foldBetweenTimepoints,
   formatDays,
@@ -69,6 +73,7 @@ describe('the draft lives in the URL', () => {
       updatedAt: 0,
     };
     expect(draftFromTrip(t)).toEqual({
+      prev: [],
       routeIds: ['5-NAN'],
       board: SARUM,
       alight: BLACK_DIAMOND,
@@ -203,5 +208,51 @@ describe('names and labels', () => {
     expect(formatDays([0, 6])).toBe('Weekends');
     expect(formatDays([0, 1, 2, 3, 4, 5, 6])).toBe('Every day');
     expect(formatDays([0, 3, 1])).toBe('Mon, Wed, Sun');
+  });
+});
+
+describe('multi-step trips (Phase 12)', () => {
+  it('adds a bus after this one, keeping only the routes that connect', () => {
+    const d = draft({ board: SARUM, alight: BLACK_DIAMOND, routeIds: ['5-NAN', '15-NAN', '40-NAN'] });
+    const check = checkDraft(d, [f5, f15, ds.routeFiles.get('40-NAN')!]);
+    const two = addLeg(d, check);
+    expect(two.prev).toEqual([{ routeIds: ['5-NAN', '15-NAN'], board: SARUM, alight: BLACK_DIAMOND }]);
+    expect(two).toMatchObject({ routeIds: [], board: undefined, alight: undefined });
+    expect(transferFrom(two)).toBe(BLACK_DIAMOND);
+    expect(removeLeg(two)).toMatchObject({ prev: [], routeIds: ['5-NAN', '15-NAN'], board: SARUM, alight: BLACK_DIAMOND });
+  });
+
+  it('allows up to 3 buses', () => {
+    const leg = { routeIds: ['5-NAN'], board: SARUM, alight: BLACK_DIAMOND };
+    expect(canAddLeg(draft({ prev: [leg] }))).toBe(true);
+    expect(canAddLeg(draft({ prev: [leg, leg] }))).toBe(false);
+  });
+
+  it('keeps earlier buses in the URL and in the saved trip', () => {
+    const d = draft({
+      prev: [{ routeIds: ['15-NAN'], board: SARUM, alight: BLACK_DIAMOND }],
+      routeIds: ['5-NAN'],
+      board: BLACK_DIAMOND,
+      alight: '104176',
+    });
+    expect(draftFromParams(draftToParams(d, 'stops'))).toEqual({ draft: d, step: 'stops' });
+    expect(draftFromParams(new URLSearchParams('leg1=junk&leg2=:a:b')).draft.prev).toEqual([]);
+    const trip = draftToTrip(d, { ...checkDraft(d, [f5]), canSave: true, connecting: ['5-NAN'] }, 'x');
+    expect(trip.legs.map((l) => l.routeIds)).toEqual([['15-NAN'], ['5-NAN']]);
+    expect(draftFromTrip({ ...trip, id: 'x', defaultView: 'map', sortOrder: 1, createdAt: 0, updatedAt: 0 }).prev).toEqual(d.prev);
+  });
+
+  it('only lets the next bus start within 1 km of where you got off', () => {
+    const far = [...stops.values()].find((s) => Math.abs(s.lat - stops.get(BLACK_DIAMOND)!.lat) > 0.05)!;
+    const d = draft({ prev: [{ routeIds: ['15-NAN'], board: SARUM, alight: BLACK_DIAMOND }], board: far.id, alight: SARUM });
+    expect(checkDraft(d, [f5, f15], stops).stops[0]).toBe('Pick a stop within 1 km of where you got off.');
+    const near = draft({ prev: [{ routeIds: ['15-NAN'], board: SARUM, alight: BLACK_DIAMOND }], board: BLACK_DIAMOND });
+    expect(checkDraft(near, [f5, f15], stops).stops).not.toContain('Pick a stop within 1 km of where you got off.');
+  });
+
+  it('names multi-step trips by each bus', () => {
+    expect(autoTripName(['40-NAN'], routes, stops.get(SARUM), stops.get(BLACK_DIAMOND), [['15-NAN']])).toBe(
+      '15 › 40 · Sarum Rise Way → Black Diamond Dr',
+    );
   });
 });

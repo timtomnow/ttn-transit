@@ -41,7 +41,7 @@ export {
   routeCancellations,
   type Cancellation,
 } from './explore';
-export { approachingVehicles, tripAlerts, tripBoard, tripStopIds, type TripBoard } from './trip';
+export { approachingVehicles, tripAlerts, tripBoard, tripStopIds, type Journey, type TripBoard, type Transfer } from './trip';
 export {
   LINEAR_BEFORE,
   LINEAR_MAX_BEFORE,

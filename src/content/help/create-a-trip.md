@@ -29,10 +29,12 @@ The trip opens, showing your next bus at your stop. It's also listed under
 **Trips**, and the trip you opened last shows on **Home**.
 
 You can also start from a route page (**Create trip on route …**) or a stop
-page (**Create trip from this stop**).
+page (**Create trip from this stop**). Need a second bus? Tap **Add another
+bus** after choosing your stops.
 
 ## Related guides
 
+- [Create a trip with a transfer](/help/create-a-trip-with-a-transfer)
 - [Read your trip's next bus](/help/read-your-trips-next-bus)
 - [Change when a trip leaves](/help/change-when-a-trip-leaves)
 - [Edit, reorder or delete trips](/help/edit-reorder-or-delete-trips)

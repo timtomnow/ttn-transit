@@ -31,7 +31,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 10 | Login + cloud sync (Supabase), minimal account data | ✅ |
 | 10B | Anonymous usage analytics + admin dashboard | ✅ |
 | 11 | PWA polish, offline, attribution, help | ✅ |
-| 12 | Multi-step trips (transfers) — future | ⬜ |
+| 12 | Multi-step trips (transfers) | ✅ |
 | 13 | On-time performance tracking — future | ⬜ |
 
 ---
@@ -241,7 +241,7 @@ type Departure =
 type SavedTrip = {
   id: string;                // newId()
   name: string;
-  legs: TripLeg[];           // length 1 until Phase 12
+  legs: TripLeg[];           // 1–3 buses (Phase 12: transfers)
   departure: Departure;
   defaultView: 'map' | 'linear';
   sortOrder: number;
@@ -1262,11 +1262,61 @@ TOTP enrolment).
   collapsed the map to zero height (maplibre-gl.css sets the container to
   `position: relative`).
 
-### Phase 12 — Multi-step trips (future) ⬜
+### Phase 12 — Multi-step trips ✅
 - Wizard: "Add another step" → leg 2 starts at (or near) leg 1's alight stop.
 - Engine: connect legs with a minimum transfer time; show feasible
   combinations; live-aware ("your 15 is 4 min late — you'll still make the 40").
 - Linear view shows legs end-to-end with a transfer marker.
+
+**Decisions (owner, 2026-12-17):** up to **3 buses** per trip; the next bus
+is caught at the same stop or any stop within **1 km** (straight line);
+a change needs a fixed **2 min** plus walking at **1 min per 100 m, rounded
+up** (1–100 m = 1, 101–200 m = 2 …; same stop = 0); show the walk and the
+wait at the next stop explicitly.
+
+**As built (2026-12-17).**
+- **No stored-shape change.** `SavedTrip.legs` was already an array, so no
+  Dexie bump and no Supabase migration (`legs` is jsonb, 8 KB cap). The
+  transfer rules are constants, not stored.
+- **`lib/trip/transfer.ts`** (pure, tested): `MAX_LEGS`, `MAX_WALK_M`,
+  `TRANSFER_BUFFER_MIN`, `walkMinutes`, `walkBetween`, `nearbyStops`,
+  `tripWalks`, `formatDistance`.
+- **Engine** (`lib/realtime/trip.ts`): `tripBoard(…, { walks })` keeps leg 1
+  exactly as before and, for 2+ legs, adds `journeys` (each catchable first
+  bus chained to the earliest bus on the next leg leaving ≥ arrival + walk +
+  2 min, using live predictions on every leg), `nextJourney`, and
+  `legBoards` (a board per later leg, centred on the next journey, so the
+  map and line view show the connecting buses). When several first buses
+  make the same connections, only the latest is kept (same arrival, less
+  waiting). `approachingVehicles`, `tripAlerts` and `tripStopIds` cover
+  every leg. Tests use a real transfer found in the sample feed.
+- **Wizard:** `TripDraft.prev` holds earlier buses (URL `leg1`/`leg2` =
+  `routes:board:alight`). **Add another bus** after the stops; the next
+  bus's routes list "Within 1 km of …" first; its stops list only stops
+  within 1 km, nearest first, each with "250 m · 3 min walk" or "Same stop ·
+  no walk"; **Remove this bus**; Back from a later bus's first step returns
+  to the previous bus. `checkDraft` refuses a change over 1 km. Auto names
+  read `1 › 25 · Woodgrove → Gabriola Ferry Terminal`. The preview shows the
+  next journeys (scheduled).
+- **Trip screen:** route chips per bus (`›` between); the hero is the first
+  bus of the next journey, followed by `JourneySteps` (each bus with times,
+  "Walk … (… min) to …" or "Change at the same stop", "Wait … min" with a
+  **Tight** badge at ≤ 3 min, and the arrival). **Then** lists later
+  journeys. The map draws every leg and pins the first change; the line view
+  adds a "Change to bus 2 · Walk/Same stop · Wait" marker and a line per
+  later bus.
+- **Trips list / Home:** the card leads with the journey's first bus and
+  "Arrive 10:55 am · 1 change". `TripSummary` shows every bus and first stop
+  → last stop.
+- **Help:** new guide "Create a trip with a transfer"; "Create a trip" links
+  to it.
+- **Limits:** editing an earlier bus means removing the later ones first
+  (Remove this bus). Fixed-time trips chain from the buses after the set
+  time only (not the "earlier" one). Walking distance is straight-line.
+- **Checked in a browser** (isolated tab, `worker:mock`): built 1 → 25
+  through the wizard, saved, trip screen (live first bus, change, wait,
+  arrival), line view, map, trips list. Fixed there: Back/Cancel label on a
+  later bus, and preferring the later first bus for the same connection.
 
 ### Phase 13 — On-time performance tracking (future) ⬜
 Goal: on "watched" test routes, measure how often buses actually reach the

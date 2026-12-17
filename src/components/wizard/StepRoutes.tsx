@@ -1,4 +1,4 @@
-import { Check, Layers } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { RouteInfo, StopInfo } from '@/data/types';
 import { RouteChip } from '@/components/ui/RouteChip';
 
@@ -8,6 +8,7 @@ export function StepRoutes({
   selected,
   favourites,
   boardStop,
+  near,
   onToggle,
 }: {
   routes: readonly RouteInfo[];
@@ -15,12 +16,19 @@ export function StepRoutes({
   favourites: readonly string[];
   /** Came from "Create trip from this stop": show that stop's routes first. */
   boardStop?: StopInfo;
+  /** Later buses of a multi-step trip: routes that stop within walking distance, nearest first. */
+  near?: { title: string; routeIds: readonly string[] };
   onToggle: (routeId: string) => void;
 }) {
-  const atStop = boardStop ? routes.filter((r) => boardStop.routes.includes(r.id)) : [];
+  const atStop = near
+    ? near.routeIds.map((id) => routes.find((r) => r.id === id)).filter((r): r is RouteInfo => !!r)
+    : boardStop
+      ? routes.filter((r) => boardStop.routes.includes(r.id))
+      : [];
+  const atTitle = near ? near.title : boardStop ? `At ${boardStop.name}` : '';
   const favs = routes.filter((r) => favourites.includes(r.id) && !atStop.includes(r));
   const sections = [
-    ...(atStop.length ? [{ title: `At ${boardStop!.name}`, list: atStop }] : []),
+    ...(atStop.length ? [{ title: atTitle, list: atStop }] : []),
     ...(favs.length ? [{ title: 'Favourites', list: favs }] : []),
     { title: atStop.length || favs.length ? 'All routes' : '', list: routes },
   ];
@@ -28,7 +36,7 @@ export function StepRoutes({
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold">Which bus routes?</h2>
+        <h2 className="text-lg font-semibold">{near ? 'Which route next?' : 'Which bus routes?'}</h2>
         <p className="mt-1 text-sm text-ink-600 dark:text-ink-400">
           Pick more than one if any of them works for you, e.g. “5 or 15, whichever comes first”.
         </p>
@@ -66,10 +74,6 @@ export function StepRoutes({
         </section>
       ))}
 
-      <p className="flex items-start gap-2 rounded-2xl border border-dashed border-ink-200 px-4 py-3 text-sm text-ink-500 dark:border-ink-800 dark:text-ink-400">
-        <Layers size={16} className="mt-0.5 shrink-0" />
-        Trips with a transfer (one bus, then another) are coming later.
-      </p>
     </div>
   );
 }

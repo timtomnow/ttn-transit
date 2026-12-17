@@ -4,7 +4,7 @@ import type { RouteFile, RouteInfo, StopInfo } from '@/data/types';
 import { TransitMap } from '@/components/map';
 import { RouteChip } from '@/components/ui/RouteChip';
 import { boundsOf, routeLines, routeStops, stopPins } from '@/lib/map';
-import { alightItems, boardSections, type DraftCheck, type StopItem } from '@/lib/trip';
+import { alightItems, boardSections, formatDistance, type DraftCheck, type StopItem, type Walk } from '@/lib/trip';
 import { FoldedStopList, StopRowButton } from './parts';
 
 /**
@@ -19,6 +19,7 @@ export function StepStops({
   board,
   alight,
   check,
+  nearby,
   onBoard,
   onAlight,
 }: {
@@ -28,6 +29,11 @@ export function StepStops({
   board?: string;
   alight?: string;
   check: DraftCheck;
+  /**
+   * Later buses of a multi-step trip: stops within walking distance of where
+   * the previous bus drops you, nearest first. Only these can be picked.
+   */
+  nearby?: readonly Walk[];
   onBoard: (stopId: string | undefined) => void;
   onAlight: (stopId: string | undefined) => void;
 }) {
@@ -36,7 +42,29 @@ export function StepStops({
   const phase: 'board' | 'alight' | 'done' = !board ? 'board' : !alight ? 'alight' : 'done';
 
   const sections = useMemo(() => boardSections(files), [files]);
-  const boardSet = useMemo(() => new Set(sections.flatMap((s) => s.items.map((i) => i.stopId))), [sections]);
+  // Later buses: only stops within walking distance of the previous bus's stop.
+  const walkTo = useMemo(() => (nearby ? new Map(nearby.map((w) => [w.toStopId, w])) : undefined), [nearby]);
+  const boardSet = useMemo(
+    () => new Set(sections.flatMap((s) => s.items.map((i) => i.stopId)).filter((id) => !walkTo || walkTo.has(id))),
+    [sections, walkTo],
+  );
+  const nearItems = useMemo((): StopItem[] => {
+    if (!nearby) return [];
+    const byStop = new Map(sections.flatMap((s) => s.items).map((i) => [i.stopId, i]));
+    const out = new Map<string, StopItem>();
+    for (const w of nearby) {
+      const it = byStop.get(w.toStopId);
+      if (!it || out.has(it.stopId)) continue;
+      const routeIds = [...new Set(sections.flatMap((s) => s.items.filter((i) => i.stopId === it.stopId).flatMap((i) => i.routeIds)))];
+      out.set(it.stopId, { ...it, routeIds });
+    }
+    return [...out.values()];
+  }, [nearby, sections]);
+  const walkNote = (stopId: string) => {
+    const w = walkTo?.get(stopId);
+    if (!w) return undefined;
+    return w.meters === 0 ? 'Same stop · no walk' : `${formatDistance(w.meters)} · ${w.minutes} min walk`;
+  };
   const alightList = useMemo(() => (board ? alightItems(files, board) : []), [files, board]);
   const alightSet = useMemo(() => new Set(alightList.map((i) => i.stopId)), [alightList]);
 
@@ -48,8 +76,10 @@ export function StepStops({
     () =>
       phase === 'alight'
         ? { ...allStops, features: allStops.features.filter((f) => alightSet.has(f.properties.stopId)) }
-        : allStops,
-    [phase, allStops, alightSet],
+        : walkTo
+          ? { ...allStops, features: allStops.features.filter((f) => boardSet.has(f.properties.stopId)) }
+          : allStops,
+    [phase, allStops, alightSet, walkTo, boardSet],
   );
   const pins = useMemo(() => stopPins({ board, alight }, stopById), [board, alight, stopById]);
   const bounds = useMemo(() => boundsOf(lines), [lines]);
@@ -67,7 +97,9 @@ export function StepStops({
   const candidates: StopItem[] =
     phase === 'alight'
       ? alightList
-      : [...new Map(sections.flatMap((s) => s.items).map((i) => [i.stopId, i])).values()];
+      : walkTo
+        ? nearItems
+        : [...new Map(sections.flatMap((s) => s.items).map((i) => [i.stopId, i])).values()];
   const q = query.trim().toLowerCase();
   const matches = q
     ? candidates.filter((i) => {
@@ -169,10 +201,43 @@ export function StepStops({
               {matches.length === 0 && <li className="px-4 py-3 text-sm text-ink-500">No matching stops.</li>}
               {matches.slice(0, 30).map((i) => (
                 <li key={i.stopId}>
-                  <StopRowButton item={i} stop={stopById.get(i.stopId)} routeById={routeById} showRoutes={multi} onPick={pick} />
+                  <StopRowButton
+                    item={i}
+                    stop={stopById.get(i.stopId)}
+                    routeById={routeById}
+                    showRoutes={multi}
+                    note={phase === 'board' ? walkNote(i.stopId) : undefined}
+                    onPick={pick}
+                  />
                 </li>
               ))}
             </ul>
+          ) : phase === 'board' && walkTo ? (
+            nearItems.length === 0 ? (
+              <p className="card px-4 py-3 text-sm text-ink-500">
+                None of the selected routes stops within 1 km of where you get off the previous bus.
+              </p>
+            ) : (
+              <section>
+                <p className="mb-2 text-xs text-ink-500 dark:text-ink-400">
+                  Stops within 1 km of where you get off, nearest first. Walking time is 1 min per 100 m.
+                </p>
+                <ul className="card divide-y divide-ink-100 dark:divide-ink-800">
+                  {nearItems.map((i) => (
+                    <li key={i.stopId}>
+                      <StopRowButton
+                        item={i}
+                        stop={stopById.get(i.stopId)}
+                        routeById={routeById}
+                        showRoutes={multi}
+                        note={walkNote(i.stopId)}
+                        onPick={pick}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
           ) : phase === 'board' ? (
             sections.map((s) => {
               const r = routeById.get(s.routeId);

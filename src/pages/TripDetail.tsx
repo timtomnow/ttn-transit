@@ -44,7 +44,8 @@ import {
   type Bounds,
   type LngLat,
 } from '@/lib/map';
-import { formatDays, shortStopName } from '@/lib/trip';
+import { formatDays, formatDistance, shortStopName, tripWalks } from '@/lib/trip';
+import { JourneyLine, JourneySteps } from '@/components/trip/JourneySteps';
 import { formatClock, formatDay, formatHhmm } from '@/lib/format';
 
 const NO_ROUTES: readonly string[] = [];
@@ -62,7 +63,14 @@ export function TripDetail() {
   const stopById = useMemo(() => new Map(stops?.map((s) => [s.id, s])), [stops]);
 
   const leg = trip?.legs[0];
-  const routeIds = leg?.routeIds ?? NO_ROUTES;
+  const multi = (trip?.legs.length ?? 0) > 1;
+  // Every bus's routes (multi-step trips have several legs).
+  const routeKey = trip ? trip.legs.map((l) => l.routeIds.join(',')).join('|') : '';
+  const routeIds = useMemo(
+    () => (trip ? [...new Set(trip.legs.flatMap((l) => l.routeIds))] : NO_ROUTES),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [routeKey],
+  );
   const { data: ctx } = useSchedule(trip ? routeIds : null);
   const rt = useRealtime(trip ? routeIds : null);
   const now = useNow(rt.clockOffsetMs, 15_000);
@@ -83,7 +91,11 @@ export function TripDetail() {
     void trackRoutes('trip_route_viewed', trip.legs.flatMap((l) => l.routeIds));
   }, [trip]);
 
-  const board = useMemo(() => (ctx && trip ? tripBoard(ctx, rt.index, trip, now) : undefined), [ctx, trip, rt.index, now]);
+  const walks = useMemo(() => (trip ? tripWalks(trip, stopById) : []), [trip, stopById]);
+  const board = useMemo(
+    () => (ctx && trip ? tripBoard(ctx, rt.index, trip, now, { walks }) : undefined),
+    [ctx, trip, rt.index, now, walks],
+  );
   const alerts = useMemo(
     () => (rt.index && trip ? tripAlerts(rt.index.data.alerts, trip, board, now) : []),
     [rt.index, trip, board, now],
@@ -92,12 +104,27 @@ export function TripDetail() {
 
   // Map: my stretch of each route, bold; the rest of the routes faded.
   const files = useMemo(() => (ctx ? routeIds.map((r) => ctx.routes.get(r)).filter((f) => !!f) : []), [ctx, routeIds]);
-  const segments = useMemo(() => (leg ? legSegments(files, leg, routeById) : undefined), [files, leg, routeById]);
+  const segments = useMemo(() => {
+    if (!trip?.legs.length) return undefined;
+    const parts = trip.legs.map((l) =>
+      legSegments(
+        files.filter((f) => l.routeIds.includes(f.routeId)),
+        l,
+        routeById,
+      ),
+    );
+    return { ...parts[0], features: parts.flatMap((p) => p.features) };
+  }, [files, trip, routeById]);
   const lines = useMemo(
     () => (segments ? { ...segments, features: [...muted(routeLines(files, routeById)).features, ...segments.features] } : undefined),
     [segments, files, routeById],
   );
-  const pins = useMemo(() => stopPins({ board: boardStop, alight: alightStop }, stopById), [boardStop, alightStop, stopById]);
+  // Multi-step trips also pin the first change (where you get off the first bus).
+  const changeStop = multi && trip?.legs[0].alight.kind === 'stop' ? trip.legs[0].alight.stopId : undefined;
+  const pins = useMemo(
+    () => stopPins({ board: boardStop, alight: alightStop, stop: changeStop }, stopById),
+    [boardStop, alightStop, changeStop, stopById],
+  );
   const coming = useMemo(() => (board ? approachingVehicles(board) : []), [board]);
   const vehicles = useMemo(() => vehicleMarkers(ctx, coming, routeById), [ctx, coming, routeById]);
 
@@ -129,6 +156,15 @@ export function TripDetail() {
   const before = reach?.id === id ? reach.before : LINEAR_BEFORE;
   const line = useMemo(() => (ctx && leg ? linearLine(ctx, leg, before) : null), [ctx, leg, before]);
   const lineBuses = useMemo(() => (ctx && line && board ? linearBuses(ctx, line, board) : []), [ctx, line, board]);
+  // Later buses' lines (multi-step trips), with the connecting buses on them.
+  const laterLines = useMemo(() => {
+    if (!ctx || !trip || !board?.legBoards) return [];
+    return trip.legs.slice(1).map((l, i) => {
+      const ln = linearLine(ctx, l, LINEAR_BEFORE);
+      const lb = board.legBoards![i];
+      return { line: ln, buses: ln && lb ? linearBuses(ctx, ln, lb) : [], board: lb };
+    });
+  }, [ctx, trip, board]);
 
   if (trip === undefined) return <p className="text-sm text-ink-500">Loading…</p>;
   if (trip === null) {
@@ -154,6 +190,11 @@ export function TripDetail() {
     return r ? shortHeadsign(o.headsign, r.long) : o.headsign;
   };
   const others = board ? board.upcoming.filter((o) => o !== board.next) : [];
+  // Multi-step trips: the bus to catch is the first bus of the next journey you can complete.
+  const first = multi ? (board?.nextJourney?.legs[0] ?? board?.next) : board?.next;
+  const laterJourneys = (board?.journeys ?? []).filter(
+    (j) => j.complete && j !== board?.nextJourney && j.legs[0].board.prediction.at > (first?.board.prediction.at ?? 0),
+  );
 
   const remove = async () => {
     await deleteSavedTrip(trip.id);
@@ -182,15 +223,20 @@ export function TripDetail() {
         )}
         <h1 className="text-xl font-semibold leading-tight tracking-tight">{trip.name}</h1>
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-ink-600 dark:text-ink-400">
-          {routeIds.map((r, i) => {
-            const route = routeById.get(r);
-            return (
-              <span key={r} className="flex items-center gap-1.5">
-                {i > 0 && <span className="text-xs text-ink-500 dark:text-ink-400">or</span>}
-                {route && <RouteChip route={route} size="sm" />}
-              </span>
-            );
-          })}
+          {trip.legs.map((l, k) => (
+            <span key={k} className="flex items-center gap-1.5">
+              {k > 0 && <span className="text-ink-500 dark:text-ink-400" aria-label="then">›</span>}
+              {l.routeIds.map((r, i) => {
+                const route = routeById.get(r);
+                return (
+                  <span key={r} className="flex items-center gap-1.5">
+                    {i > 0 && <span className="text-xs text-ink-500 dark:text-ink-400">or</span>}
+                    {route && <RouteChip route={route} size="sm" />}
+                  </span>
+                );
+              })}
+            </span>
+          ))}
           <span className="ml-1 min-w-0">
             {shortStopName(stopName(boardStop))}
             <ArrowRight size={13} className="mx-1 inline text-ink-400" aria-label="to" />
@@ -221,14 +267,26 @@ export function TripDetail() {
         {!board ? (
           <p className="text-sm text-ink-500">Loading…</p>
         ) : (
-          <NextBusCard
-            option={board.next}
-            route={board.next ? routeById.get(board.next.routeId) : undefined}
-            now={now}
-            alightName={shortStopName(stopName(alightStop))}
-            detail={board.next ? busNear(board.next) : undefined}
-            empty="No buses found for this trip in the timetable."
-          />
+          <>
+            <NextBusCard
+              option={first}
+              route={first ? routeById.get(first.routeId) : undefined}
+              now={now}
+              alightName={multi ? undefined : shortStopName(stopName(alightStop))}
+              detail={first ? busNear(first) : undefined}
+              empty="No buses found for this trip in the timetable."
+            />
+            {multi && board.nextJourney && (
+              <div className="mt-3 border-t border-ink-100 pt-1 dark:border-ink-800">
+                <JourneySteps journey={board.nextJourney} routeById={routeById} stopById={stopById} />
+              </div>
+            )}
+            {multi && first && !board.nextJourney && (
+              <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">
+                No connecting bus found for this one in the timetable.
+              </p>
+            )}
+          </>
         )}
         {board && !board.live && (
           <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
@@ -237,7 +295,33 @@ export function TripDetail() {
         )}
       </section>
 
-      {board && (board.earlier.length > 0 || others.length > 0) && (
+      {multi && laterJourneys.length > 0 && (
+        <section>
+          <h2 className="label mb-1">Then</h2>
+          <ul className="card divide-y divide-ink-100 px-4 dark:divide-ink-800">
+            {laterJourneys.map((j) => (
+              <li key={`${j.legs[0].tripId}:${j.legs[0].serviceDay}`} className="py-3">
+                <JourneyLine journey={j} routeById={routeById} />
+                <p className="mt-1 text-xs text-ink-500 dark:text-ink-400">
+                  <span className="font-medium text-ink-700 dark:text-ink-300">
+                    Arrive {formatClock(j.arriveAt!)}
+                  </span>
+                  {' · '}
+                  {j.transfers
+                    .map((t) =>
+                      t.walk.meters === 0
+                        ? `change at the same stop, wait ${t.waitMin} min`
+                        : `walk ${formatDistance(t.walk.meters)} (${t.walk.minutes} min), wait ${t.waitMin} min`,
+                    )
+                    .join(' · ')}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!multi && board && (board.earlier.length > 0 || others.length > 0) && (
         <section>
           <h2 className="label mb-1">Then</h2>
           <div className="card divide-y divide-ink-100 px-4 dark:divide-ink-800">
@@ -298,6 +382,7 @@ export function TripDetail() {
         </div>
         {trip.defaultView === 'linear' ? (
           line ? (
+            <div className="space-y-3">
             <LinearTripView
               line={line}
               buses={lineBuses}
@@ -309,6 +394,42 @@ export function TripDetail() {
               boardSkipped={board?.upcoming[0]?.board.prediction.kind === 'skipped'}
               alightSkipped={board?.next?.alight.prediction.kind === 'skipped'}
             />
+            {laterLines.map(({ line: ln, buses, board: lb }, i) => {
+              const t = board?.nextJourney?.transfers[i];
+              return (
+                <div key={i} className="space-y-3">
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-ink-300 px-3 py-2 text-sm text-ink-600 dark:border-ink-700 dark:text-ink-400">
+                    <span className="font-semibold text-ink-900 dark:text-ink-50">Change to bus {i + 2}</span>
+                    {t && (
+                      <>
+                        <span>
+                          {t.walk.meters === 0
+                            ? 'Same stop'
+                            : `Walk ${formatDistance(t.walk.meters)} (${t.walk.minutes} min)`}
+                        </span>
+                        <span>Wait {t.waitMin} min</span>
+                      </>
+                    )}
+                  </p>
+                  {ln ? (
+                    <LinearTripView
+                      line={ln}
+                      buses={buses}
+                      cancelled={lb ? lb.upcoming.filter((o) => o.board.prediction.kind === 'canceled') : []}
+                      stopById={stopById}
+                      routeById={routeById}
+                      now={now}
+                      stale={rt.status === 'stale'}
+                      boardSkipped={false}
+                      alightSkipped={lb?.next?.alight.prediction.kind === 'skipped'}
+                    />
+                  ) : (
+                    <p className="card p-4 text-sm text-ink-500">No route makes this part of the trip any more.</p>
+                  )}
+                </div>
+              );
+            })}
+            </div>
           ) : (
             <p className="card p-4 text-sm text-ink-500">{ctx ? 'No route makes this trip any more.' : 'Loading…'}</p>
           )

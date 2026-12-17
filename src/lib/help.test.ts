@@ -5,7 +5,7 @@ describe('help guides', () => {
   const guides = getGuides();
 
   it('loads every guide with complete frontmatter', () => {
-    expect(guides.length).toBe(13);
+    expect(guides.length).toBe(14);
     for (const g of guides) {
       expect(g.title, g.slug).not.toBe(g.slug);
       expect(g.summary, g.slug).not.toBe('');

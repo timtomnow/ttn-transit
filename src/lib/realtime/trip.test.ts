@@ -125,3 +125,84 @@ describe('ride segments on the map', () => {
     expect(fc.features.every((f) => f.properties.muted)).toBe(true);
   });
 });
+
+describe('multi-step trips (Phase 12)', () => {
+  const MIN = 60_000;
+  const leg = (routeIds: string[], board: string, alight: string) => ({
+    routeIds,
+    board: { kind: 'stop' as const, stopId: board },
+    alight: { kind: 'stop' as const, stopId: alight },
+  });
+
+  /** A real transfer in the sample feed: ride route A to a stop also served by route B, then ride B on. */
+  function findTransfer() {
+    for (const [a, fa] of ctx.routes) {
+      for (const p of fa.patterns) {
+        for (let k = 3; k < p.stopIds.length - 1; k++) {
+          const t = p.stopIds[k];
+          for (const [b, fb] of ctx.routes) {
+            if (b === a) continue;
+            const on = alightOptions([fb], t);
+            if (on.length > 4) return { a, b, start: p.stopIds[0], transfer: t, end: on[3].stopId };
+          }
+        }
+      }
+    }
+    throw new Error('no transfer in sample');
+  }
+
+  it('chains each first bus to a connecting bus at least 2 min after arrival + walk', () => {
+    const x = findTransfer();
+    const t = { legs: [leg([x.a], x.start, x.transfer), leg([x.b], x.transfer, x.end)], departure: { kind: 'now' as const } };
+    const now = local('2026-12-16T09:00');
+    const b = tripBoard(ctx, undefined, t, now);
+    expect(b.journeys!.length).toBeGreaterThan(0);
+    for (const j of b.journeys!.filter((jj) => jj.complete)) {
+      const [first, second] = j.legs;
+      expect(second.board.prediction.at).toBeGreaterThanOrEqual(first.alight.prediction.at + 2 * MIN);
+      expect(j.transfers[0].walk.minutes).toBe(0);
+      expect(j.transfers[0].waitMin).toBeGreaterThanOrEqual(2);
+      expect(j.arriveAt).toBe(second.alight.prediction.at);
+    }
+    // The next journey starts with the next bus or a later one, and no later
+    // first bus makes the same connection (you'd only wait longer).
+    expect(b.nextJourney!.legs[0].board.prediction.at).toBeGreaterThanOrEqual(b.next!.board.prediction.at);
+    const key = (j: typeof b.nextJourney) => j!.legs.slice(1).map((o) => o.tripId).join('|');
+    const complete = b.journeys!.filter((j) => j.complete);
+    expect(new Set(complete.map(key)).size).toBe(complete.length);
+    expect(b.legBoards).toHaveLength(1);
+    expect(b.legBoards![0].next).toBe(b.nextJourney?.legs[1]);
+  });
+
+  it('allows for walking time: a long walk can push you to a later connection', () => {
+    const x = findTransfer();
+    const t = { legs: [leg([x.a], x.start, x.transfer), leg([x.b], x.transfer, x.end)], departure: { kind: 'now' as const } };
+    const now = local('2026-12-16T09:00');
+    const noWalk = tripBoard(ctx, undefined, t, now).nextJourney!;
+    const walk = { fromStopId: x.transfer, toStopId: x.transfer, meters: 1000, minutes: 10 };
+    const withWalk = tripBoard(ctx, undefined, t, now, { walks: [walk] }).nextJourney!;
+    expect(withWalk.transfers[0].readyAt).toBe(withWalk.legs[0].alight.prediction.at + 10 * MIN);
+    expect(withWalk.legs[1].board.prediction.at).toBeGreaterThanOrEqual(withWalk.transfers[0].readyAt + 2 * MIN);
+    expect(withWalk.legs[1].board.prediction.at).toBeGreaterThanOrEqual(noWalk.legs[1].board.prediction.at);
+  });
+
+  it('uses live predictions for the connection', () => {
+    const x = findTransfer();
+    const t = { legs: [leg([x.a], x.start, x.transfer), leg([x.b], x.transfer, x.end)], departure: { kind: 'now' as const } };
+    const b = tripBoard(ctx, indexRealtime(rt), t, SNAPSHOT_NOW);
+    for (const j of b.journeys!.filter((jj) => jj.complete)) {
+      expect(j.legs[1].board.prediction.at).toBeGreaterThanOrEqual(j.legs[0].alight.prediction.at + 2 * MIN);
+    }
+    expect(tripAlerts(rt.alerts, t, b, SNAPSHOT_NOW)).toBeInstanceOf(Array);
+    // Map and line view: connecting buses are included.
+    const ids = approachingVehicles(b).map((v) => v.id);
+    for (const o of b.legBoards![0].upcoming) if (o.vehicle && o.board.prediction.kind !== 'passed') expect(ids).toContain(o.vehicle.id);
+  });
+
+  it('leaves single-bus trips exactly as before', () => {
+    const t = trip(['5-NAN'], ASHLEE, downstreamOf('5-NAN', ASHLEE));
+    const b = tripBoard(ctx, indexRealtime(rt), t, SNAPSHOT_NOW);
+    expect(b.journeys).toBeUndefined();
+    expect(b.legBoards).toBeUndefined();
+  });
+});
