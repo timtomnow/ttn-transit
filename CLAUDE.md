@@ -69,15 +69,18 @@ scripts/gtfs/       ✓ build.ts (CLI: --from <dir|zip> | --live), ensure.ts (pr
                     validation), writeDataset, buildDataset.test.ts (sample + synthetic)
 worker/             ✓ realtime proxy: wrangler.toml (prod + `mock` env), src/handler.ts
                     (routes, CORS, cache, stale fallback, ?routes= filter), src/decode.ts
-                    (protobuf → JSON), src/index.ts (CF entry), src/mock.ts (fixtures entry),
-                    test/ (decode + handler, run in Node)
+                    (protobuf → JSON), src/usage.ts (POST /ev: supabaseSink, RateLimiter),
+                    src/index.ts (CF entry), src/mock.ts (fixtures entry),
+                    test/ (decode + handler + usage, run in Node)
 supabase/           ✓ migrations/0001_accounts.sql (Phase 10: profiles, consent log, saved_trips,
-                    user_settings, sync_guard, RLS, account RPCs); later: 10B usage_daily + admin, 13 on-time
+                    user_settings, sync_guard, RLS, account RPCs), 0002_usage.sql (10B: usage_daily,
+                    log_events, admin_usage, admin_account_stats; drops admin row reads); later: 13 on-time
 src/
   app/              ✓ App (routes), theme provider, RequireMode (→ /welcome until guest/login chosen),
                     auth.tsx (AuthProvider/useAuth: lazy Supabase, password + emailed code, sign-up
                     consent, sign out / delete with keep-or-remove), AccountSync (mode ↔ login,
-                    "bring my trips in?", sync triggers, terms re-accept prompt)
+                    "bring my trips in?", sync triggers, terms re-accept prompt), UsageCounter (app_open,
+                    once-per-period counts, flush on hide/online, marks the admin's device)
   components/
     layout/         ✓ AppShell (+ scroll restoration for <main>), Sidebar (md+), BottomNav (phone), nav (shared list),
                     ✓ Logo: the ONLY place the logo is drawn (bold text wordmark for now)
@@ -85,7 +88,8 @@ src/
     realtime/       ✓ LiveBadge, DataAge, AlertBanner, ArrivalRow, LiveBusNote (map caption)
     ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text), FavouriteButton (☆ toggle),
                     BackLink (history back, else fallback), UndoToast, Dialog (modal / phone sheet)
-    account/        ✓ AccountSection (Settings → Account: guest card or email, sync status, opt-in,
+    admin/          ✓ charts (Tile, ChartCard, ColumnChart, BarList: hand-rolled, accent colour)
+  account/        ✓ AccountSection (Settings → Account: guest card or email, sync status, opt-in,
                     password, log out / delete dialogs)
     map/            ✓ index.tsx: the ONLY entry: lazy TransitMap (Suspense + error boundary);
                     TransitMap.tsx (MapLibre: theme basemaps, tween loop, taps, controls),
@@ -95,15 +99,17 @@ src/
     wizard/         ✓ StepRoutes, StepStops, StepWhen, StepPreview, parts (StepBar, stop rows, folded list)
     trip/           ✓ TripSummary (routes · when · from → to), NextBusCard (hero), DepartureSheet
                     (quick When edit), HomeNextBus (Home card)
-  data/             ✓ realtimeTypes.ts (Worker JSON, shared with worker/), types.ts (static data format), loader.ts (memoised, hash
+  data/             ✓ realtimeTypes.ts (Worker JSON, shared with worker/), usageEvents.ts (counter
+                    allow-list + wire format + validation, shared with worker/), types.ts (static data format), loader.ts (memoised, hash
                     cache-busting), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta)
   hooks/            ✓ useRealtime (visibility-aware polling, backoff, mock clock), useNow,
                     useTripBoards (next bus + alerts for several trips, one load/poll)
-  db/               ✓ schema.ts (Dexie `ttn-transit`, v3: savedTrips, settings (+ favouriteRouteIds,
-                    prefsUpdatedAt), outbox, syncState), repo.ts (CRUD + live hooks, soft delete +
+  db/               ✓ schema.ts (Dexie `ttn-transit`, v4: savedTrips, settings (+ favouriteRouteIds,
+                    prefsUpdatedAt, shareUsage), outbox, syncState, usageQueue, usageState), repo.ts (CRUD + live hooks, soft delete +
                     restore, favourites; every write queues the outbox; clear/release local account
                     data), sync.ts (SyncRemote interface, adoptLocalData, syncOnce pull→push, runSync +
-                    useSyncStatus), repo.test.ts (v1/v2 → v3 migrations), sync.test.ts (fake server)
+                    useSyncStatus), usage.ts (counter queue merge/ack, usage state, useAdminDevice),
+                    repo.test.ts (v1/v2/v3 → v4 migrations), sync.test.ts (fake server)
   lib/
     schedule/       ✓ pure engine over makeContext(routeFiles, services): departuresAt,
                     tripOptions(+Around), routeStopLists, stopsServedBy, alightOptions,
@@ -119,7 +125,13 @@ src/
     format.ts       ✓ formatClock/Eta (day-aware)/Delay/Age (via lib/time)
     supabase/       ✓ client.ts (lazy loadSupabase, isSupabaseConfigured, session detection),
                     remote.ts (SyncRemote over saved_trips/user_settings, row mapping), account.ts
-                    (profile, accept_terms, set_email_opt_in, delete_my_account)
+                    (profile, accept_terms, set_email_opt_in, delete_my_account), admin.ts
+                    (admin_usage, admin_account_stats: totals only)
+    usage/          ✓ events.ts (pure: BC-time periods/ISO week, makeUsageEvent, merge key,
+                    periodEvents, detectPlatform, GPC/DNT), metrics.ts (dashboard buckets/series/
+                    splits/headline); tests
+    analytics.ts    ✓ track/trackRoutes/noteAppOpen/noteActive/flushUsage (queue in Dexie, POST /ev,
+                    off in dev, without a Worker URL, with the switch off, or under GPC/DNT); test
     legal.ts        ✓ TERMS_VERSION, EMAIL_OPT_IN wording+version, contact/repo/portfolio links
     trip/           ✓ draft (URL encode/decode, checkDraft, pruneStops, connectingRoutes, autoTripName,
                     draftToTrip), stopList (boardSections, alightItems, foldBetweenTimepoints); trip.test.ts
@@ -135,8 +147,9 @@ src/
     id.ts           ✓ newId()
     accent.ts       ✓ accent presets + applyAccent() (mirrored in index.html bootstrap)
   pages/            ✓ Login (/login, ?tab=signup), Legal (Terms /terms, Privacy /privacy),
-                    Welcome, Home, Settings (account, theme/accent/poll interval, About card), About (attribution
-                    + schedule-data coverage), Explore (favourites + all routes, search, live counts),
+                    Welcome, Home, Settings (account, theme/accent/poll interval, Privacy: usage switch +
+                    admin link, About card), About (attribution + schedule-data coverage + Privacy card),
+                    Admin (/admin: anonymous counts + account totals, admins only), Explore (favourites + all routes, search, live counts),
                     RouteDetail (/explore/route/:id), StopDetail (/explore/stop/:id);
                     DevRealtime (/dev/realtime check page, not in nav);
                     DevMap (/dev/map?route=5-NAN check page, not in nav);
@@ -231,12 +244,28 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
     install IDs, no IPs, no location and no stop IDs.
   - Account data is: email, terms acceptance, the email opt-in (with a CASL
     consent log, unchecked by default), and the user's synced trips/settings.
-    The admin can read these behind MFA.
+    The owner sees these in the Supabase dashboard only. **The in-app admin
+    gets totals only** (`admin_usage`, `admin_account_stats`): never add an
+    admin function or policy that returns emails, user ids or trips.
   - **Passwords live only in Supabase Auth as bcrypt hashes.** Never store,
     log, copy or send a password or hash anywhere else.
   - Never add a field, event, log line or third-party SDK that could identify
     a person or device. Any new event or stored field needs a line in plan.md
     §5.4 with a reason.
+- **Usage counters (Phase 10B).**
+  - Count with `track()` / `trackRoutes()` from `lib/analytics.ts` only.
+    Route events take a `route_id` (it must contain a letter, so a stop id
+    can't pass). Never pass a stop id, trip id or anything typed.
+  - A new event = add it to `src/data/usageEvents.ts` **and** the SQL
+    allow-list (a new migration redefining `log_events`) **and** plan.md
+    §5.4's event table **and** the Privacy page list. Deploy order: SQL,
+    then the Worker, then the app.
+  - Counting is off in `npm run dev`. To see it work, use a production build
+    (`npm run build && npm run preview`) with `VITE_RT_BASE_URL` pointing at
+    a Worker; `worker:mock` accepts and drops `/ev` unless `.dev.vars` sets
+    `SUPABASE_URL`/`SUPABASE_ANON_KEY`.
+  - The admin's devices send `a: true`; the dashboard leaves them out by
+    default ("Include my testing").
 - **Worker:** keep `handler.ts`/`decode.ts` free of Cloudflare-only APIs (they're
   tested in Node); Cloudflare specifics live in `index.ts`. The realtime JSON
   shape is `src/data/realtimeTypes.ts`. Bump `RT_SCHEMA_VERSION` on breaking
@@ -277,12 +306,18 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
     `{{ .Token }}` (docs/supabase-setup.md).
   - Changing the Terms/Privacy in substance → bump `TERMS_VERSION`.
     Changing the opt-in wording → bump `EMAIL_OPT_IN.version`. Keep
-    `/privacy` true to what's collected (Phase 10B must add the counters).
+    `/privacy` true to what's collected (including the usage counter list).
   - Sign-up consent travels as user metadata (`terms_version`,
     `email_opt_in`, `consent_wording`); the DB trigger writes the rows. The
     client never inserts `profiles` or `email_consent_log`.
 - **Secrets:** only `VITE_*` public values go in the frontend env. The Worker has
-  no secrets. Never commit `.env.local` or `.dev.vars`.
+  no real secrets: `SUPABASE_URL` and `SUPABASE_ANON_KEY` (public values) are set
+  with `wrangler secret put` only to keep them out of git. Never use the
+  service-role key anywhere. Never commit `.env.local` or `.dev.vars`.
+- **Browser checks with Playwright MCP:** first confirm the tabs it lists are a
+  test browser, not the owner's own browser (2026-12-17: it was attached to the
+  owner's real session and navigated their Supabase tab). If any unrelated tab
+  shows up, stop and ask.
 
 ## Data refresh model
 - The static feed covers a **rolling ~3-week window**. CI rebuilds `public/data/`

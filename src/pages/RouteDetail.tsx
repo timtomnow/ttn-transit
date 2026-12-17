@@ -1,7 +1,7 @@
 // Route detail (Phase 6): direction toggle, map with live buses, alerts and
 // cancellations, and the stop list with the next bus at each stop.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Ban, ChevronRight, Plus } from 'lucide-react';
 import { BackLink } from '@/components/ui/BackLink';
@@ -20,6 +20,7 @@ import { routeStopLists } from '@/lib/schedule';
 import { alertsFor, locateVehicle, nextByStop, routeCancellations } from '@/lib/realtime';
 import { boundsOf, routeColors, routeLines, routeStops, vehicleMarkers, type PatternFilter } from '@/lib/map';
 import { formatClock, formatEta } from '@/lib/format';
+import { track } from '@/lib/analytics';
 
 export function RouteDetail() {
   const { routeId = '' } = useParams();
@@ -30,6 +31,12 @@ export function RouteDetail() {
   const { data: routes, loading: routesLoading } = useRoutes();
   const { data: stops } = useStops();
   const route = routes?.find((r) => r.id === routeId);
+
+  // Anonymous counter: which routes people look at (route only, never a stop).
+  const viewedId = route?.id;
+  useEffect(() => {
+    if (viewedId) void track('route_viewed', { routeId: viewedId });
+  }, [viewedId]);
   const favIds = useFavouriteRouteIds();
 
   const { data: ctx, error: schedError } = useSchedule(route ? ids : null);

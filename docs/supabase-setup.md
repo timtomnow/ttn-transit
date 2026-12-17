@@ -1,4 +1,4 @@
-# Supabase setup (Phase 10: accounts + sync)
+# Supabase setup (Phase 10: accounts + sync; Phase 10B: usage counts)
 
 One-time steps for the owner. Claude never runs anything against the remote
 project. Nansit works as a guest-only app until steps 1–6 are done: with no
@@ -64,7 +64,7 @@ Check in the dashboard (Table Editor) that `profiles` has your row, and that
 then log in on another device or browser: it should appear within a few
 seconds.
 
-## 6. Make yourself admin (optional, needed for Phase 10B)
+## 6. Make yourself admin (needed for the /admin page)
 
 After signing up, run in the SQL editor:
 
@@ -73,8 +73,45 @@ update public.profiles set is_admin = true
 where id = (select id from auth.users where email = '<your email>');
 ```
 
-Admin read access only works from a two-factor session, which Phase 10B sets
-up.
+This only unlocks the in-app **totals** at `/admin` (linked from Settings →
+Privacy). The app never shows you other people's emails or trips: look at
+those in the dashboard's Table Editor if you ever need to.
+
+## 7. Anonymous usage counts (Phase 10B)
+
+Do these in order: database, then Worker, then the app.
+
+1. **SQL.** SQL Editor → New query → paste all of
+   [`supabase/migrations/0002_usage.sql`](../supabase/migrations/0002_usage.sql)
+   → **Run** ("Success. No rows returned"). Run it once only.
+2. **Worker keys.** The Worker passes counts to Supabase, so it needs the
+   same two public values as the app (Project URL + anon/publishable key;
+   never the secret/service_role key). In the repo folder:
+
+   ```bash
+   npx wrangler secret put SUPABASE_URL --config worker/wrangler.toml
+   npx wrangler secret put SUPABASE_ANON_KEY --config worker/wrangler.toml
+   ```
+
+   Each one asks you to paste the value. (They're "secrets" only so they stay
+   out of git.)
+3. **Redeploy the Worker:** `npm run worker:deploy`.
+4. **Deploy the app** (push to main as usual).
+5. **Check it:**
+   - Open the live app on your phone, and log in. You'll be asked to accept
+     the updated Terms once (the Privacy page now lists the counts).
+   - Settings → Privacy should show "This device is marked as the admin's".
+   - Wait about 15 seconds (or switch away from the app), then open
+     Settings → **Admin dashboard** and tick **Include my testing**: your
+     opens should appear. In Table Editor, `usage_daily` has rows with
+     `is_admin = true`.
+   - Untick it: the numbers drop to real (non-admin) use only.
+   - Turn off "Share anonymous usage counts" and use the app: nothing new
+     should arrive.
+
+Counting never runs in `npm run dev`, so local development doesn't add
+numbers. Any phone where you log in as admin is marked as yours from then
+on; Settings → Privacy → "Unmark this device" undoes that.
 
 ## Good to know
 
@@ -83,7 +120,7 @@ up.
   SMTP provider under Authentication → Emails.
 - **Pausing.** Free projects pause after about a week with no activity. A
   paused project only stops syncing: the app keeps working from the phone's
-  copy. Restore it from the dashboard. Phase 10B's usage counters will keep it
-  awake.
+  copy. Restore it from the dashboard. The usage counters (step 7) keep it
+  awake as long as people use the app.
 - **Deleting an account** (Settings → Account) removes the login and every
   row that belongs to it.

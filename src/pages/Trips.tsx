@@ -13,6 +13,7 @@ import { TripSummary } from '@/components/trip/TripSummary';
 import { NextBusCard } from '@/components/trip/NextBusCard';
 import { useRoutes, useStops } from '@/data/hooks';
 import { deleteSavedTrip, moveSavedTrip, restoreSavedTrip, useSavedTrips } from '@/db/repo';
+import { track } from '@/lib/analytics';
 import { useTripBoards } from '@/hooks/useTripBoards';
 import { shortStopName } from '@/lib/trip';
 
@@ -39,6 +40,7 @@ export function Trips() {
 
   const remove = async (t: SavedTrip) => {
     await deleteSavedTrip(t.id);
+    void track('trip_deleted');
     setDeleted({ id: t.id, name: t.name });
   };
 

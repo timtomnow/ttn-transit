@@ -29,7 +29,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 8 | Saved trips + trip detail (map view) | ✅ |
 | 9 | Linear view | ✅ |
 | 10 | Login + cloud sync (Supabase), minimal account data | ✅ |
-| 10B | Anonymous usage analytics + admin dashboard | ⬜ |
+| 10B | Anonymous usage analytics + admin dashboard | ✅ |
 | 11 | PWA polish, offline, attribution, help | ⬜ |
 | 12 | Multi-step trips (transfers) — future | ⬜ |
 | 13 | On-time performance tracking — future | ⬜ |
@@ -148,8 +148,8 @@ BC Transit GTFS zip ──► scripts/gtfs/build.ts ──► public/data/*.json
 | Realtime proxy | **Cloudflare Worker** (`worker/`, wrangler) + `gtfs-realtime-bindings` | Cache API for 15 s edge caching |
 | Static GTFS build | Node script (`tsx`) + `fflate` (unzip) + `papaparse` (CSV), all **devDependencies** | Runs in CI + locally against `sample-files/`; nothing ships to the phone |
 | Auth/sync | **Supabase** (`@supabase/supabase-js` 2.120, dependency) — Phase 10 | Hosted login (bcrypt passwords, emailed codes, 2FA later) + Postgres with row-level security, free tier; building login ourselves on Cloudflare was the riskier option. Project `ttn-transit-production` (§8 #3). **Lazy-loaded** (~57 KB gz chunk) only when a session exists or the login screen opens, so guests never download it |
-| Analytics | Own counters: Worker `POST /ev` → Supabase RPC `log_event` (upsert +1). **No third-party analytics SDK.** | Phase 10B; §5.4 |
-| Admin charts | Hand-rolled SVG (bar/line); add a chart lib only if this becomes painful | Phase 10B |
+| Analytics | Own counters: Worker `POST /ev` → Supabase RPC `log_events` (batched upsert +n). **No third-party analytics SDK, no new dependency.** | Phase 10B; §5.4 |
+| Admin charts | Hand-rolled Tailwind column + bar-list charts (`components/admin/charts.tsx`); add a chart lib only if this becomes painful | Phase 10B |
 | Tests | **Vitest 4** (unit, against `sample-files/`) + **fake-indexeddb** (Dexie repo tests in Node); Playwright MCP for manual UI checks | |
 | Deploy | GitHub Actions → GitHub Pages (`schedule` nightly + push) | Worker deployed with `wrangler deploy` (manual by user) |
 
@@ -311,9 +311,10 @@ email_consent_log (                     -- CASL proof of consent; append-only
     rows.
 - **RLS:**
   - Users can read and write their own rows only.
-  - The **admin can read** `profiles`, `email_consent_log`, `saved_trips` and
-    `user_settings` for all users, through `is_admin` and `aal2` (MFA) gated
-    policies or RPCs.
+  - ~~The admin can read all users' rows (aal2-gated policies).~~ Phase 10
+    shipped that; **Phase 10B removed it**: in the app the admin gets totals
+    only (see "Admin access" below). The owner sees records in the Supabase
+    dashboard.
   - The admin cannot write other users' data. Nobody can read password hashes.
 - **Terms & Privacy pages** (`/terms`, `/privacy`) are versioned in code. Plain
   language: what's stored, why, who can see it (you and the app owner),
@@ -367,8 +368,13 @@ usage_daily (
   primary key (day, hour, event, route_id, platform, standalone, app_version)
 )
 ```
-`log_event(...)` validates its input and runs
-`insert … on conflict do update set count = count + 1`.
+As built (`0002_usage.sql`): `route_id` is `''` (not null) for events
+without a route so it can sit in the primary key, and an `is_admin` column
+marks counts from the admin's devices. `log_events(p_events jsonb)` takes a
+batch of ≤ 20, validates every field (allow-listed name, route_id with a
+letter so a stop id can't pass, day within the last week, platform enum,
+version format, count 1–50, no extra keys), skips anything invalid and runs
+`insert … on conflict do update set count = count + n`.
 
 **Events**, and how user counts work without IDs. The device keeps "already
 sent" flags locally, so each device counts once per period:
@@ -380,7 +386,8 @@ sent" flags locally, so each device counts once per period:
 | `app_open` | each cold start or return from background (>30 min) | how often it's used (`app_open ÷ active_day`) |
 | `mode_guest` / `mode_account` | with `active_day` | guest vs logged-in split |
 | `trip_created` / `trip_edited` / `trip_deleted` | on save or delete | trips over time |
-| `trip_viewed` (+ `route_id` per leg route) | opening trip detail | which routes people rely on |
+| `trip_viewed` | opening trip detail | how much trips are used |
+| `trip_route_viewed` (+ `route_id`, one per route in the trip) | opening trip detail | which routes people rely on |
 | `route_viewed` (+ `route_id`) | opening route detail | explore usage per route |
 | `view_linear` / `view_map` | toggling the trip view | feature usage |
 | `wizard_started` / `wizard_completed` | wizard funnel | where people drop off |
@@ -399,11 +406,29 @@ counts as a new user, and there's no per-user retention or cohort analysis.
 - Never sent from `npm run dev`.
 - Plain-language note on the Welcome screen and the About page.
 
-**Admin access.**
+**Admin access** (as built in 10B, §8 #13).
 - `profiles.is_admin` is set by hand in SQL. There is no UI that grants it.
-- Admin RPCs are `security definer` and check both `is_admin` and an **MFA
-  session (`aal2`, TOTP)**, Supabase free tier.
-- The `/admin` route is only rendered for admins.
+- The in-app admin sees **totals only**: the anonymous counters and account
+  totals (how many accounts, opted in, synced trips, new accounts per day,
+  terms versions). Never an email, a user id or anyone's trips. 10B dropped
+  0001's "admin reads everyone's rows" policies; the owner uses the Supabase
+  dashboard for individual records.
+- Admin RPCs (`admin_usage`, `admin_account_stats`) are `security definer`
+  and check `is_admin`. No second factor, because they return nothing
+  personal.
+- The `/admin` route shows "Admins only" to everyone else.
+
+**Stored on the device for counting (Dexie v4, Phase 10B).**
+- `settings.shareUsage`: the "Share anonymous usage counts" switch (on by
+  default, device-only, never synced).
+- `usageQueue`: counter increments waiting to send (event, local day/hour,
+  route_id if any, platform, installed, app version, admin flag, count).
+  Week-old entries are dropped.
+- `usageState`: which periods were already counted (first open sent; last
+  day / ISO week / month; last day the guest/account split was counted) and
+  `adminDevice` (the admin logged in here; cleared in Settings). Never sent.
+- `usage_daily.is_admin` (server): counts from the admin's devices, so
+  testing can be left out of the dashboard.
 
 ### 5.5 On-time observations (Phase 13, future)
 
@@ -1070,7 +1095,7 @@ and against the live worker.
   - **Still to do once the project exists:** a real sign-up and a two-device
     check (docs/supabase-setup.md step 5).
 
-### Phase 10B — Anonymous usage analytics + admin dashboard ⬜
+### Phase 10B — Anonymous usage analytics + admin dashboard ✅
 Design in §5.4. The rule: count things, never people.
 - **Migration:**
   - `usage_daily`.
@@ -1114,6 +1139,70 @@ Design in §5.4. The rule: count things, never people.
 - With the opt-out or GPC on, nothing is sent.
 - A non-admin, or an admin without MFA, gets nothing from admin RPCs.
 - The dashboard renders all the metrics above from real data.
+
+**As built (2026-12-17).** Decisions at the start of the phase (§8 #11–13):
+counting is on by default with an off switch; routes are counted, stops
+never; the admin's own use is marked so the dashboard can leave it out; and
+the in-app admin sees totals only (so no Users tab, no email export, no
+TOTP enrolment).
+- **`supabase/migrations/0002_usage.sql`** (owner runs it after 0001):
+  - drops 0001's four "admin reads …" policies and `is_admin_mfa()`; adds a
+    private `is_admin()`;
+  - `usage_daily` (RLS on, no grants: only the functions touch it), with
+    `route_id ''` for route-less events and an `is_admin` column;
+  - `log_events(jsonb)` (anon + authenticated): ≤ 20 per call, every field
+    validated, invalid entries skipped, returns how many were counted;
+  - `admin_usage(from, to, include_admin)` → `{ rows (summed per day),
+    opensByHour }` as one jsonb (dodges PostgREST's 1000-row cap);
+    `admin_account_stats(include_admin)` → totals only. Both refuse
+    non-admins (42501). Day maths pins BC's UTC−7, not Postgres tz data.
+  - Checked in PGlite (39 checks): field validation, stop ids refused, anon
+    can't read the table or call admin functions, non-admins refused, admin
+    no longer reads others' rows, admin-device counts excluded unless asked,
+    no emails or uuids in any admin result.
+- **Shared allow-list:** `src/data/usageEvents.ts` (events, route events,
+  platforms, wire format with short keys, `validateUsageEvent/Batch`), used
+  by the app and the Worker; the SQL repeats it.
+- **Worker:** `POST /ev` in `handler.ts` (needs an allowed `Origin`; 8 KB
+  cap; 400 for a bad batch; 429 from an in-memory per-IP `RateLimiter`, 30
+  a minute per isolate; 502 if Supabase fails so the app retries; 204
+  otherwise). `usage.ts` holds `supabaseSink` (calls `rpc/log_events` with
+  the public key; `Authorization` only for legacy JWT keys) and the limiter.
+  `SUPABASE_URL` / `SUPABASE_ANON_KEY` come from `wrangler secret put`; unset
+  = events accepted and dropped (the mock env). CORS now allows POST.
+- **Client:**
+  - Dexie v4: `usageQueue`, `usageState`, `settings.shareUsage`.
+  - `lib/usage/events.ts` (pure): BC-time day/hour/ISO week/month,
+    `makeUsageEvent` (validated, so a stop id or unknown name never queues),
+    merge keys, `periodEvents`, coarse `detectPlatform`, GPC/DNT, staleness.
+  - `lib/analytics.ts`: `track`, `trackRoutes`, `noteAppOpen`,
+    `noteActive`, `flushUsage` (batches of 20, `text/plain` so no
+    preflight, `keepalive`, no credentials or referrer; keeps the queue on
+    network/5xx/429 errors, drops 4xx). Off in dev builds, without a Worker
+    URL, with the switch off (which also clears the queue), or with GPC/DNT.
+  - `app/UsageCounter.tsx`: cold start + return after 30 min = `app_open`;
+    once-per-period events; flush on hide/online; marks the device as the
+    admin's when the admin's profile loads.
+  - Events wired in TripWizard (started, completed, created, edited),
+    Trips/TripDetail (deleted), TripDetail (viewed + one
+    `trip_route_viewed` per route, map/line toggles), RouteDetail
+    (`route_viewed`). Undoing a delete doesn't un-count it.
+- **Admin:** `/admin` (linked from Settings → Privacy for admins only).
+  Range 7/30/90/all, day/week/month, "Include my testing". Tiles (installs,
+  average daily users, opens per user-day, trips created/deleted), column
+  charts (active devices per period, installs, opens, trips created, opens
+  by hour, new accounts), bar lists (top routes viewed / in trips, wizard
+  funnel, guest vs account, installed vs browser, platforms, map vs line,
+  app versions, terms versions). Maths in `lib/usage/metrics.ts` (tested).
+- **Disclosure:** Welcome note, About → Privacy card, Privacy page section
+  listing exactly what's counted, Settings → Privacy switch (greyed out with
+  a reason under GPC/DNT; "Unmark this device" for the admin's device).
+  The Privacy page no longer claims a two-factor admin view. `TERMS_VERSION`
+  → 2026-12-17, so signed-in users re-accept once.
+- **Not verified in a browser** (the browser tool was attached to the
+  owner's own browser, so the check was stopped). The owner checks it end
+  to end after running 0002 and redeploying the Worker
+  (docs/supabase-setup.md §7).
 
 ### Phase 11 — PWA polish, offline, attribution, help ⬜
 - PNG icon sizes made from the bold "Nansit" wordmark (or a real logo if one
@@ -1249,12 +1338,15 @@ All defaults accepted except **#7 (name)** and **#8 (ttn-backup)**.
 ### New open questions — privacy, analytics, on-time (added 2026-12-16)
 Defaults in **bold**. These don't block Phases 1–10. Answer before 10B / 13.
 
-11. **Analytics default.** **On by default, with an opt-out toggle and a clear
+11. ✅ *Decided 2026-12-17: on by default, with an opt-out.* **Analytics default.** **On by default, with an opt-out toggle and a clear
     note on Welcome/About.** The counters can't identify anyone, and GPC/DNT is
     honoured. Or would you prefer opt-in (more private, but far fewer numbers)?
-12. **Route-level counts.** Is it OK to count *which routes* are viewed or saved
+12. ✅ *Decided 2026-12-17: routes yes, stops never; the admin's own use is
+    marked as testing and left out of the dashboard by default.* **Route-level counts.** Is it OK to count *which routes* are viewed or saved
     in trips? **Default: yes for routes, never for stops.**
-13. **Admin login security.** **Default: magic link + required TOTP
+13. ✅ *Decided 2026-12-17: the in-app admin shows totals only (no emails,
+    no trips; the owner uses the Supabase dashboard for records), so no
+    second factor for now.* **Admin login security.** **Default: magic link + required TOTP
     two-factor (an authenticator app) for anything under `/admin`.**
 14. **What counts as "on time"?** **Default: 1 min early to 5 min late at
     timepoints.** This is a common transit-industry window. "Early" is tracked
@@ -1264,8 +1356,10 @@ Defaults in **bold**. These don't block Phases 1–10. Answer before 10B / 13.
     the fallback is a Supabase Edge Function on `pg_cron`.
 
 ### Decisions added 2026-12-16 (accounts & email)
-16. **Admin may see each account's trips** (email → trips), read-only and
-    behind MFA. Usage counters stay anonymous.
+16. ~~**Admin may see each account's trips** (email → trips), read-only and
+    behind MFA.~~ *Changed 2026-12-17 (Phase 10B): the in-app admin sees
+    totals only; individual records only via the Supabase dashboard.* Usage
+    counters stay anonymous.
 17. **Account data = email, Terms acceptance, email opt-in status (+ consent
     log), and the user's synced trips/settings.** Nothing else.
 18. **Email consent is CASL-style express opt-in.** The box is unchecked by

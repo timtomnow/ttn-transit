@@ -2,7 +2,7 @@
 // a map of my ride with the buses on their way, a trip switcher, and quick
 // edits (When, Edit, Delete with undo).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, Bus, ChevronDown, List, Map as MapIcon, Pencil, Trash2 } from 'lucide-react';
 import { BackLink } from '@/components/ui/BackLink';
@@ -18,6 +18,7 @@ import { LinearTripView } from '@/components/linear/LinearTripView';
 import { useRoutes, useSchedule, useStops } from '@/data/hooks';
 import { deleteSavedTrip, updateSavedTrip, updateSettings, useSavedTrip, useSavedTrips } from '@/db/repo';
 import { useNow, useRealtime } from '@/hooks/useRealtime';
+import { track, trackRoutes } from '@/lib/analytics';
 import {
   approachingVehicles,
   findPattern,
@@ -70,6 +71,16 @@ export function TripDetail() {
   // Remember the last trip opened (Home shows its next bus).
   useEffect(() => {
     if (trip) void updateSettings({ lastOpenedTripId: trip.id });
+  }, [trip]);
+
+  // Anonymous counters: a trip opened, and the routes it uses (once per
+  // opening, not on every edit of the trip).
+  const countedTrip = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!trip || countedTrip.current === trip.id) return;
+    countedTrip.current = trip.id;
+    void track('trip_viewed');
+    void trackRoutes('trip_route_viewed', trip.legs.flatMap((l) => l.routeIds));
   }, [trip]);
 
   const board = useMemo(() => (ctx && trip ? tripBoard(ctx, rt.index, trip, now) : undefined), [ctx, trip, rt.index, now]);
@@ -146,6 +157,7 @@ export function TripDetail() {
 
   const remove = async () => {
     await deleteSavedTrip(trip.id);
+    void track('trip_deleted');
     navigate('/trips', { replace: true, state: { deleted: { id: trip.id, name: trip.name } } });
   };
 
@@ -271,7 +283,11 @@ export function TripDetail() {
               type="button"
               role="tab"
               aria-selected={trip.defaultView === v}
-              onClick={() => trip.defaultView !== v && void updateSavedTrip(trip.id, { defaultView: v })}
+              onClick={() => {
+                if (trip.defaultView === v) return;
+                void updateSavedTrip(trip.id, { defaultView: v });
+                void track(v === 'linear' ? 'view_linear' : 'view_map');
+              }}
               className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-sm transition ${
                 trip.defaultView === v ? 'bg-white font-semibold shadow-sm dark:bg-ink-800' : 'text-ink-500 dark:text-ink-400'
               }`}

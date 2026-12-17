@@ -116,6 +116,22 @@ describe('sync outbox (v3)', () => {
       { key: 'settings', updatedAt: 7 },
       { key: 'trip:t1', updatedAt: 3 },
     ]);
+    // …and on through v4: usage counting on by default, empty queue.
+    expect((await getSettings()).shareUsage).toBe(true);
+    expect(await db.usageQueue.count()).toBe(0);
+  });
+
+  it('migrates v3 to v4: shareUsage on, other settings untouched', async () => {
+    db.close();
+    await Dexie.delete('ttn-transit');
+    const v3 = new Dexie('ttn-transit');
+    v3.version(3).stores({ savedTrips: 'id, sortOrder, updatedAt, deletedAt', settings: 'id', outbox: 'key', syncState: 'id' });
+    await v3.table('settings').put({ id: 'app', mode: 'guest', accentColor: '#2563eb', pollSeconds: 30, favouriteRouteIds: [], prefsUpdatedAt: 5, createdAt: 1, updatedAt: 7 });
+    v3.close();
+    await db.open();
+    expect(db.verno).toBe(SCHEMA_VERSION);
+    expect(await getSettings()).toMatchObject({ mode: 'guest', accentColor: '#2563eb', prefsUpdatedAt: 5, shareUsage: true });
+    expect(await db.outbox.count()).toBe(0);
   });
 });
 

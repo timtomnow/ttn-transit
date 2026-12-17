@@ -39,7 +39,8 @@ export function Privacy() {
         <h2>Without an account (guest)</h2>
         <p>
           Your saved trips, favourite routes and settings are stored only on your device, in your browser’s
-          storage. Nothing about you is sent to us.
+          storage. Nothing about you is sent to us (only the anonymous counts described below, which you can turn
+          off).
         </p>
       </section>
 
@@ -70,8 +71,9 @@ export function Privacy() {
         <ul>
           <li>You.</li>
           <li>
-            The app’s owner, who can view (but not change) account details and saved trips, only after logging
-            in with two-factor authentication. Nobody can see your password.
+            The app’s owner, who runs the database and can look at account details and saved trips there when
+            needed to run the service or answer a request. The owner’s in-app admin page shows only totals (like
+            “12 accounts”), never anyone’s email or trips. Nobody can see your password.
           </li>
           <li>
             Supabase, the service that hosts the accounts database and handles logins and login emails. They
@@ -90,7 +92,8 @@ export function Privacy() {
           </li>
           <li>
             Live bus data comes through our own small server on Cloudflare. It keeps no request logs, though
-            Cloudflare, like any host, sees your IP address in order to deliver the data.
+            Cloudflare, like any host, sees your IP address in order to deliver the data. The anonymous counts
+            below go through the same server, which passes them on without your IP address.
           </li>
           <li>
             “Show my location” on a map uses your device’s location only on the device, to draw the dot. It’s
@@ -102,8 +105,26 @@ export function Privacy() {
       <section className="space-y-2">
         <h2>Usage statistics</h2>
         <p>
-          Nansit doesn’t collect usage statistics right now. If anonymous counts are added later, this page will
-          list exactly what’s counted, and you’ll be able to turn them off.
+          To learn what’s useful, Nansit counts a few things anonymously. These are counts only (like “route 5
+          was viewed 12 times between 8 and 9 am”), with no record of who did what. Nansit counts:
+        </p>
+        <ul>
+          <li>when the app is opened, and whether it was used on a given day, week or month;</li>
+          <li>whether you use it as a guest or logged in;</li>
+          <li>trips created, edited, deleted and opened, and the create-trip steps started and finished;</li>
+          <li>which bus routes are viewed or used in trips (routes only, never stops);</li>
+          <li>switching between the map and line views.</li>
+        </ul>
+        <p>
+          Each count also notes the hour and day (BC time), the kind of device (iPhone/iPad, Android, computer or
+          other), whether Nansit is installed or in a browser tab, and the app version. Counts from the owner’s
+          own devices are marked as testing.
+        </p>
+        <p>
+          There are no user, device or install IDs, no IP addresses, no stops, no location and nothing you type.
+          To count a device only once a day, your device remembers what it already counted; that stays on the
+          device. Turn counting off any time in Settings → Privacy. It’s off automatically if your browser sends
+          a “do not track” or Global Privacy Control signal.
         </p>
       </section>
 

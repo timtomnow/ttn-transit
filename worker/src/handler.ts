@@ -1,10 +1,11 @@
 // Request handling for the realtime proxy. Runtime-agnostic: the Cloudflare
 // entry (index.ts) and the tests inject the feed source and cache.
 //
-// Routes (GET only):
-//   /rt/all            vehicles + trip updates + alerts in one response
-//   /rt/vehicles       /rt/trip-updates       /rt/alerts
-//   /health
+// Routes:
+//   GET  /rt/all        vehicles + trip updates + alerts in one response
+//   GET  /rt/vehicles   /rt/trip-updates   /rt/alerts
+//   GET  /health
+//   POST /ev            anonymous usage counters (Phase 10B, see usage.ts)
 
 import {
   RT_SCHEMA_VERSION,
@@ -12,7 +13,9 @@ import {
   type RtFeedMeta,
   type RtFeedName,
 } from '../../src/data/realtimeTypes';
+import { validateUsageBatch } from '../../src/data/usageEvents';
 import { decodeAlerts, decodeTripUpdates, decodeVehicles } from './decode';
+import { MAX_EV_BYTES, type EventSink, type RateLimiter } from './usage';
 
 /** Where protobuf bytes come from: BC Transit upstream, or bundled fixtures. */
 export type FeedSource = {
@@ -33,6 +36,8 @@ export type HandlerConfig = {
   /** How long the last good copy is kept for upstream outages, seconds. */
   staleSeconds: number;
   now?: () => number;
+  /** POST /ev: where counters go (unset = accepted and dropped) and the per-IP limit. */
+  events?: { sink?: EventSink; limiter?: RateLimiter };
 };
 
 export const UPSTREAM: Record<RtFeedName, string> = {
@@ -93,7 +98,8 @@ function corsHeaders(req: Request, cfg: HandlerConfig): Record<string, string> {
   if (!origin || !cfg.allowedOrigins.includes(origin)) return {};
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -123,7 +129,6 @@ export function createHandler(source: FeedSource, cache: JsonCache, cfg: Handler
     if (req.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders(req, cfg) });
     }
-    if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405, req, cfg);
 
     // Browsers on other sites get no CORS header (so they can't read the
     // response), but we also refuse outright to save upstream fetches.
@@ -131,6 +136,12 @@ export function createHandler(source: FeedSource, cache: JsonCache, cfg: Handler
     if (origin && !cfg.allowedOrigins.includes(origin)) {
       return json({ error: 'Origin not allowed' }, 403, req, cfg);
     }
+
+    if (url.pathname === '/ev') {
+      if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405, req, cfg);
+      return handleEvents(req, cfg);
+    }
+    if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405, req, cfg);
 
     if (url.pathname === '/health') {
       return json({ ok: true, v: RT_SCHEMA_VERSION, mock: !!source.mock }, 200, req, cfg);
@@ -176,6 +187,38 @@ export function createHandler(source: FeedSource, cache: JsonCache, cfg: Handler
 
     return json({ error: 'Not found' }, 404, req, cfg);
   };
+}
+
+/**
+ * POST /ev: a batch of anonymous counter increments from the app. Only the
+ * app's own origins may send. The IP is used for the in-memory rate limit and
+ * nothing else; it is never forwarded, logged or stored.
+ */
+async function handleEvents(req: Request, cfg: HandlerConfig): Promise<Response> {
+  if (!req.headers.get('Origin')) return json({ error: 'Origin required' }, 403, req, cfg);
+  const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
+  if (cfg.events?.limiter && !cfg.events.limiter.allow(ip)) {
+    return json({ error: 'Too many requests' }, 429, req, cfg);
+  }
+  const text = await req.text();
+  if (text.length > MAX_EV_BYTES) return json({ error: 'Too large' }, 413, req, cfg);
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return json({ error: 'Bad JSON' }, 400, req, cfg);
+  }
+  const events = validateUsageBatch(body);
+  if (!events) return json({ error: 'Bad batch' }, 400, req, cfg);
+  if (events.length && cfg.events?.sink) {
+    try {
+      await cfg.events.sink.send(events);
+    } catch {
+      // The app keeps the batch and retries later.
+      return json({ error: 'Counter store unavailable' }, 502, req, cfg);
+    }
+  }
+  return new Response(null, { status: 204, headers: corsHeaders(req, cfg) });
 }
 
 /**

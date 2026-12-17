@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { LogIn, UserRound } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { updateSettings } from '@/db/repo';
@@ -38,6 +38,12 @@ export function Welcome() {
         <p className="mt-6 text-xs text-ink-500 dark:text-ink-400">
           As a guest, your trips and settings are saved only on this device.
           {status !== 'unconfigured' && ' An account (just an email address) keeps them in sync across your devices.'}
+        </p>
+        <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
+          Anonymous usage counts help improve Nansit. No personal info. Turn off in Settings.{' '}
+          <Link className="underline" to="/privacy">
+            Privacy
+          </Link>
         </p>
       </div>
     </div>

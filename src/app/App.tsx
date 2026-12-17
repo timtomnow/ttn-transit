@@ -6,6 +6,7 @@ import { ThemeProvider } from './theme';
 import { RequireMode } from './RequireMode';
 import { AuthProvider } from './auth';
 import { AccountSync } from './AccountSync';
+import { UsageCounter } from './UsageCounter';
 import { Login } from '@/pages/Login';
 import { Privacy, Terms } from '@/pages/Legal';
 import { Welcome } from '@/pages/Welcome';
@@ -18,6 +19,7 @@ import { TripWizard } from '@/pages/TripWizard';
 import { TripDetail } from '@/pages/TripDetail';
 import { Settings } from '@/pages/Settings';
 import { About } from '@/pages/About';
+import { Admin } from '@/pages/Admin';
 import { DevRealtime } from '@/pages/DevRealtime';
 import { DevMap } from '@/pages/DevMap';
 import { useSettings } from '@/db/repo';
@@ -37,6 +39,7 @@ export function App() {
       <AuthProvider>
         <PwaUpdater />
         <AccountSync />
+        <UsageCounter />
         <Routes>
           <Route path="/welcome" element={<Welcome />} />
           {/* Reachable before choosing guest / login. */}
@@ -57,6 +60,8 @@ export function App() {
               <Route path="/trips/:id/edit" element={<TripWizard />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/about" element={<About />} />
+              {/* Phase 10B: anonymous counts for the admin; not in the nav. */}
+              <Route path="/admin" element={<Admin />} />
               {/* Developer check page (Phase 4); not in the nav. */}
               <Route path="/dev/realtime" element={<DevRealtime />} />
               {/* Developer check page (Phase 5): the map foundation. */}

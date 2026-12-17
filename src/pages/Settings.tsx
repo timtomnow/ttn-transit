@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Check, ChevronRight, Github, Info, LayoutGrid, Mail, Monitor, Moon, Sun } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BarChart3, Check, ChevronRight, Github, Info, LayoutGrid, Mail, Monitor, Moon, Sun } from 'lucide-react';
 import { AccountSection } from '@/components/account/AccountSection';
+import { useAuth } from '@/app/auth';
+import { clearUsageQueue, updateUsageState, useAdminDevice } from '@/db/usage';
+import { usageBlockedReason } from '@/lib/analytics';
 import { CONTACT_EMAIL, OWNER, PORTFOLIO_URL, REPO_URL } from '@/lib/legal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useTheme, type ThemePref } from '@/app/theme';
@@ -91,6 +95,8 @@ export function Settings() {
         </p>
       </section>
 
+      <UsageSection />
+
       <section className="space-y-3">
         <h2 className="label">About</h2>
         <AboutCard />
@@ -101,6 +107,73 @@ export function Settings() {
         </Link>
       </section>
     </div>
+  );
+}
+
+/** Settings → Privacy: the anonymous-counts switch, plus admin-only bits. */
+function UsageSection() {
+  const settings = useSettings();
+  const { profile } = useAuth();
+  const adminDevice = useAdminDevice();
+  const [blocked, setBlocked] = useState<Awaited<ReturnType<typeof usageBlockedReason>>>(null);
+  const on = settings?.shareUsage !== false;
+  useEffect(() => {
+    void usageBlockedReason().then(setBlocked);
+  }, [on]);
+
+  return (
+    <section className="space-y-3">
+      <h2 className="label">Privacy</h2>
+      <div className="card space-y-3 p-4">
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-accent"
+            checked={on && blocked !== 'browser'}
+            disabled={blocked === 'browser'}
+            onChange={async (e) => {
+              await updateSettings({ shareUsage: e.target.checked });
+              if (!e.target.checked) await clearUsageQueue();
+            }}
+          />
+          <span className="text-sm">
+            <span className="font-medium">Share anonymous usage counts</span>
+            <span className="mt-0.5 block text-ink-500 dark:text-ink-400">
+              Counts like “a trip was created” or “route 5 was viewed” help improve Nansit. No personal info, no stops,
+              no location, nothing that identifies you or this device.{' '}
+              <Link className="text-accent underline" to="/privacy">
+                What’s counted
+              </Link>
+            </span>
+            {blocked === 'browser' && (
+              <span className="mt-1 block text-ink-500 dark:text-ink-400">
+                Off: your browser asks sites not to track you, so nothing is counted.
+              </span>
+            )}
+            {blocked === 'build' && (
+              <span className="mt-1 block text-ink-500 dark:text-ink-400">Nothing is counted in this version.</span>
+            )}
+          </span>
+        </label>
+        {adminDevice && (
+          <div className="border-t border-ink-100 pt-3 text-sm dark:border-ink-800">
+            <p className="text-ink-600 dark:text-ink-300">
+              This device is marked as the admin’s: its counts are labelled as testing.
+            </p>
+            <button className="mt-1 text-sm font-medium text-accent" onClick={() => void updateUsageState({ adminDevice: false })}>
+              Unmark this device
+            </button>
+          </div>
+        )}
+      </div>
+      {profile?.isAdmin && (
+        <Link to="/admin" className="card flex items-center gap-3 p-4">
+          <BarChart3 size={18} className="text-ink-500" />
+          <span className="flex-1 font-medium">Admin dashboard</span>
+          <ChevronRight size={18} className="text-ink-400" />
+        </Link>
+      )}
+    </section>
   );
 }
 

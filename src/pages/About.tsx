@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Logo } from '@/components/layout/Logo';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useDataMeta } from '@/data/hooks';
@@ -61,6 +62,27 @@ export function About() {
         <p className="font-medium">Not affiliated with or endorsed by BC Transit.</p>
       </div>
       <ScheduleDataInfo />
+      <div className="card space-y-2 p-4 text-sm leading-relaxed">
+        <p className="font-medium">Privacy</p>
+        <p className="text-ink-600 dark:text-ink-400">
+          Nansit counts a few things anonymously to learn what’s useful: app opens and daily/weekly/monthly use,
+          guest vs logged in, trips created, edited, deleted and opened, the create-trip steps, which routes are
+          viewed or used in trips (routes only, never stops), and map vs line view. Each count notes only the hour,
+          the kind of device, installed or browser, and the app version. No IDs, no IP addresses, no stops, no
+          location.
+        </p>
+        <p className="text-ink-600 dark:text-ink-400">
+          Turn it off in{' '}
+          <Link className="text-accent underline" to="/settings">
+            Settings → Privacy
+          </Link>
+          . Full details in the{' '}
+          <Link className="text-accent underline" to="/privacy">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+      </div>
       <p className="text-xs text-ink-500 dark:text-ink-400">Version {__APP_VERSION__}</p>
     </div>
   );

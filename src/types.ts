@@ -4,6 +4,8 @@
 // Never persist trip_id / shape_id / service_id / pattern ids: they change
 // whenever BC Transit regenerates the feed.
 
+import type { UsageEvent } from '@/data/usageEvents';
+
 /** A boarding or alighting point on a leg. */
 export type StopChoice =
   | { kind: 'stop'; stopId: string }
@@ -69,6 +71,11 @@ export type AppSettings = {
    * Added in DB v3 (Phase 10).
    */
   prefsUpdatedAt: number;
+  /**
+   * "Share anonymous usage counts" (Phase 10B). On by default; device-only,
+   * never synced. Added in DB v4.
+   */
+  shareUsage: boolean;
   createdAt: number;
   updatedAt: number;
 };
@@ -95,4 +102,30 @@ export type SyncState = {
   tripsCursor?: string;
   /** Unix ms of the last successful sync. */
   lastSyncedAt?: number;
+};
+
+/**
+ * An anonymous counter increment waiting to be sent (DB v4, Phase 10B).
+ * `key` joins every field except `n`, so repeats of the same event in the
+ * same hour merge into one row.
+ */
+export type UsageQueued = UsageEvent & { key: string };
+
+/** Usage bookkeeping, singleton row id 'state' (DB v4). Never sent. */
+export type UsageState = {
+  id: 'state';
+  /** `first_open` already counted on this device. */
+  firstOpenSent?: boolean;
+  /** Last local day / ISO week / month already counted as active. */
+  day?: string;
+  week?: string;
+  month?: string;
+  /** Last local day the guest/account split was counted. */
+  modeDay?: string;
+  /**
+   * The admin has logged in on this device: its counts are marked as admin
+   * use (testing) so the dashboard can leave them out. Sticky until cleared
+   * in Settings.
+   */
+  adminDevice?: boolean;
 };

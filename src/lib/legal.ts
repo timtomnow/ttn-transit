@@ -4,7 +4,7 @@
 // acceptance, plan.md §5.4).
 
 /** Date of the current Terms of Use + Privacy Policy (YYYY-MM-DD). */
-export const TERMS_VERSION = '2026-12-16';
+export const TERMS_VERSION = '2026-12-17'; // 2026-12-17: anonymous usage counts (Phase 10B)
 
 /**
  * The email-updates checkbox, CASL-style: unchecked by default, separate from

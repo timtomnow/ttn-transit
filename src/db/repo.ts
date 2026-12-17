@@ -32,6 +32,7 @@ export function defaultSettings(): AppSettings {
     favouriteRouteIds: [],
     // 0 = "never chosen", so an account's saved preferences win over defaults.
     prefsUpdatedAt: 0,
+    shareUsage: true,
     createdAt: t,
     updatedAt: t,
   };

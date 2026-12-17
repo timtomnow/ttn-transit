@@ -15,6 +15,7 @@ import { StepPreview } from '@/components/wizard/StepPreview';
 import { useRoutes, useSchedule, useStops } from '@/data/hooks';
 import { createSavedTrip, updateSavedTrip, useFavouriteRouteIds, useSavedTrip } from '@/db/repo';
 import { useNow } from '@/hooks/useRealtime';
+import { track } from '@/lib/analytics';
 import {
   autoTripName,
   checkDraft,
@@ -35,6 +36,11 @@ export function TripWizard() {
   const [params, setParams] = useSearchParams();
   const saved = useSavedTrip(id);
   const [saving, setSaving] = useState(false);
+
+  // Anonymous counter: the wizard funnel (started → completed).
+  useEffect(() => {
+    if (!editing) void track('wizard_started');
+  }, [editing]);
 
   const { data: routes } = useRoutes();
   const { data: stops } = useStops();
@@ -98,8 +104,14 @@ export function TripWizard() {
     try {
       const trip = draftToTrip(draft, check, autoName);
       let tripId = id;
-      if (editing && id) await updateSavedTrip(id, trip);
-      else tripId = (await createSavedTrip({ ...trip, defaultView: 'map' })).id;
+      if (editing && id) {
+        await updateSavedTrip(id, trip);
+        void track('trip_edited');
+      } else {
+        tripId = (await createSavedTrip({ ...trip, defaultView: 'map' })).id;
+        void track('trip_created');
+        void track('wizard_completed');
+      }
       navigate(`/trips/${tripId}`, { replace: true });
     } finally {
       setSaving(false);

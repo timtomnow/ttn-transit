@@ -1,14 +1,16 @@
 import Dexie, { type Table } from 'dexie';
-import type { AppSettings, OutboxEntry, SavedTrip, SyncState } from '@/types';
+import type { AppSettings, OutboxEntry, SavedTrip, SyncState, UsageQueued, UsageState } from '@/types';
 
 /** Bump whenever the on-disk shape changes (and add a migration below). */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export class TtnTransitDB extends Dexie {
   savedTrips!: Table<SavedTrip, string>;
   settings!: Table<AppSettings, string>;
   outbox!: Table<OutboxEntry, string>;
   syncState!: Table<SyncState, string>;
+  usageQueue!: Table<UsageQueued, string>;
+  usageState!: Table<UsageState, string>;
 
   constructor() {
     // DB name stays `ttn-transit` even though the app is branded Nansit.
@@ -56,6 +58,26 @@ export class TtnTransitDB extends Dexie {
         if (settings) entries.push({ key: 'settings', updatedAt: settings.prefsUpdatedAt });
         await tx.table<OutboxEntry, string>('outbox').bulkPut(entries);
       });
+    // v4 (Phase 10B, anonymous usage counts): a queue of counter increments
+    // waiting to be sent, once-per-period bookkeeping, and the
+    // settings.shareUsage switch (on by default).
+    this.version(4)
+      .stores({
+        savedTrips: 'id, sortOrder, updatedAt, deletedAt',
+        settings: 'id',
+        outbox: 'key',
+        syncState: 'id',
+        usageQueue: 'key',
+        usageState: 'id',
+      })
+      .upgrade((tx) =>
+        tx
+          .table<AppSettings, string>('settings')
+          .toCollection()
+          .modify((s) => {
+            s.shareUsage ??= true;
+          }),
+      );
   }
 }
 
