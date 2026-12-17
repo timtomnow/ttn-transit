@@ -20,7 +20,13 @@ import { useNow } from '@/hooks/useRealtime';
 import { track } from '@/lib/analytics';
 import {
   addLeg,
+  applyDirections,
   autoTripName,
+  boardableDirections,
+  isDirectionSelected,
+  routeDirections,
+  toggleDirection,
+  type RouteDirection,
   canAddLeg,
   checkDraft,
   formatDistance,
@@ -86,11 +92,13 @@ export function TripWizard() {
   const { data: ctx } = useSchedule(allRouteIds.length ? allRouteIds : null);
   const now = useNow(0, 30_000);
 
+  // The selected routes, limited to the chosen direction where there is one
+  // (later buses). Everything below (stops, checks, pruning) uses these.
   const files = useMemo(
-    () => (ctx ? draft.routeIds.map((r) => ctx.routes.get(r)).filter((f) => !!f) : []),
-    // routeIds as a string: the array is rebuilt from the URL every render.
+    () => applyDirections(ctx ? draft.routeIds.map((r) => ctx.routes.get(r)).filter((f) => !!f) : [], draft.dirs),
+    // routeIds/dirs as strings: they're rebuilt from the URL every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ctx, draft.routeIds.join(',')],
+    [ctx, draft.routeIds.join(','), JSON.stringify(draft.dirs)],
   );
   const filesReady = files.length === draft.routeIds.length;
   const check = checkDraft(draft, files, stopById);
@@ -112,6 +120,21 @@ export function TripWizard() {
     for (const w of nearby) for (const r of stopById.get(w.toStopId)?.routes ?? []) if (!ids.includes(r)) ids.push(r);
     return { title: `Within 1 km of ${shortStopName(stopById.get(from)?.name ?? from)}`, routeIds: ids };
   }, [nearby, from, stopById]);
+  // …and, for those routes, the directions you can catch within 1 km: a
+  // two-way route is offered once per direction.
+  const { data: nearCtx } = useSchedule(step === 'routes' && nearRoutes ? nearRoutes.routeIds : null);
+  const nearDirections = useMemo(() => {
+    if (!nearCtx || !nearby) return undefined;
+    const within = new Set(nearby.map((w) => w.toStopId));
+    const out = new Map<string, RouteDirection[]>();
+    for (const f of nearCtx.routes.values()) {
+      // One-way and loop routes stay a single row (a loop's headsigns change along the way).
+      if (routeDirections(f).length < 2) continue;
+      const dirs = boardableDirections(f, within);
+      if (dirs.length) out.set(f.routeId, dirs);
+    }
+    return out;
+  }, [nearCtx, nearby]);
 
   const done: Record<WizardStep, boolean> = {
     routes: !check.routes.length,
@@ -180,13 +203,12 @@ export function TripWizard() {
       {step === 'routes' && (
         <StepRoutes
           routes={routes}
-          selected={draft.routeIds}
+          isSelected={(r, dir) => isDirectionSelected(draft, r, dir)}
+          directions={draft.prev.length ? nearDirections : undefined}
           favourites={favourites}
           boardStop={draft.board ? stopById.get(draft.board) : undefined}
           near={nearRoutes}
-          onToggle={(r) =>
-            update({ routeIds: draft.routeIds.includes(r) ? draft.routeIds.filter((x) => x !== r) : [...draft.routeIds, r] })
-          }
+          onToggle={(r, dir, offered) => go(toggleDirection(draft, r, dir, offered), step, true)}
         />
       )}
       {step === 'stops' &&

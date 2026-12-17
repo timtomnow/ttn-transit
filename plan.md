@@ -1318,6 +1318,24 @@ wait at the next stop explicitly.
   through the wizard, saved, trip screen (live first bus, change, wait,
   arrival), line view, map, trips list. Fixed there: Back/Cancel label on a
   later bus, and preferring the later first bus for the same connection.
+- **Directions (follow-up, 2026-12-17).** With 5 → 40 the 40 seemed to go
+  one way only: the later bus's stop list was flat (two "Wakesiah Ave at
+  Queen St" stops, one per direction, unlabelled), and the get-off list
+  from Bay B at VIU Exch (served both ways) mixed both directions.
+  - **Which route next?** now lists a two-way route once per direction you
+    can catch within 1 km ("To Downtown" / "To Woodgrove"; both = either
+    way). One-way and loop routes stay one row.
+  - The choice is wizard-only (`TripDraft.dirs`, URL `routes=40-NAN@0`):
+    the saved trip still holds only route and stop ids, since get-on →
+    get-off already fixes the direction. No Dexie or Supabase change.
+  - **Stops step, every bus:** the near-stops list is grouped by route and
+    direction (`nearSections`). "Where do you get off?" splits by direction
+    when the get-on stop is served both ways (`alightSections`). Search
+    results name the direction.
+  - Logic in `lib/trip/directions.ts` + `stopList.ts`, tested against the
+    sample 40.
+  - Editing a saved trip opens with both directions ticked; its stops still
+    pin the direction.
 
 ### Phase 13 — On-time performance tracking ✅
 Goal: on "watched" test routes, measure how often buses actually reach the

@@ -24,9 +24,13 @@ still make, and shows how far you walk and how long you wait at each change.
    then **Where do you get on?** and **Where do you get off?**
 2. Tap **Add another bus**.
 3. **Which route next?** The routes under **Within 1 km of …** stop near where
-   you get off. Tap the one (or ones) you take, then **Next**.
-4. **Where do you get on?** Pick from the stops within 1 km, nearest first.
-   Each shows its distance and walking time, or **Same stop · no walk**.
+   you get off. A route that runs both ways is listed once per direction, like
+   **To Downtown** and **To Woodgrove** for the 40: tap the way you're going
+   (tap both if either way works). Then tap **Next**.
+4. **Where do you get on?** Pick from the stops within 1 km, nearest first,
+   listed under each route and direction. Each shows its distance and walking
+   time, or **Same stop · no walk**. A stop that buses use both ways (like an
+   exchange bay) is listed under each direction.
 5. Pick where you get off the second bus.
 6. For a third bus, tap **Add another bus** again. Otherwise tap **Next**.
 7. Choose **When do you take it?**, tap **Next**, check the journeys, and tap

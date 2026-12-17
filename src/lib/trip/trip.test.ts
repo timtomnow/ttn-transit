@@ -75,6 +75,7 @@ describe('the draft lives in the URL', () => {
     expect(draftFromTrip(t)).toEqual({
       prev: [],
       routeIds: ['5-NAN'],
+      dirs: {},
       board: SARUM,
       alight: BLACK_DIAMOND,
       when: 'fixed',

@@ -143,9 +143,11 @@ src/
     analytics.ts    ✓ track/trackRoutes/noteAppOpen/noteActive/flushUsage (queue in Dexie, POST /ev,
                     off in dev, without a Worker URL, with the switch off, or under GPC/DNT); test
     legal.ts        ✓ TERMS_VERSION, EMAIL_OPT_IN wording+version, contact/repo/portfolio links
-    trip/           ✓ draft (URL encode/decode incl. earlier buses leg1/leg2, checkDraft, pruneStops,
-                    connectingRoutes, autoTripName, draftToTrip, addLeg/removeLeg/transferFrom), stopList
-                    (boardSections, alightItems, foldBetweenTimepoints), transfer (MAX_LEGS 3, 1 km walk,
+    trip/           ✓ draft (URL encode/decode incl. earlier buses leg1/leg2 and route@dir, checkDraft,
+                    pruneStops, connectingRoutes, autoTripName, draftToTrip, addLeg/removeLeg/transferFrom),
+                    directions (routeDirections, boardableDirections, applyDirections, toggleDirection),
+                    stopList (boardSections, nearSections, alightItems, alightSections,
+                    foldBetweenTimepoints), transfer (MAX_LEGS 3, 1 km walk,
                     2 min buffer, walkMinutes, nearbyStops, tripWalks); trip.test.ts, transfer.test.ts
     search.ts       ✓ searchRoutes (number first, then name), searchStops (name words / sign number)
     geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine), project.ts
@@ -227,6 +229,12 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   URL's search params.
 - **Wizard draft lives in the URL** (`lib/trip/draft.ts`), never in Dexie
   until Save. Saved trips keep only the routes that connect board → alight.
+- **Directions in the wizard.** A later bus can limit a two-way route to one
+  direction (`TripDraft.dirs`, URL `40-NAN@0`). This is wizard-only and is
+  never saved: the stops fix the direction. Pass the selected route files
+  through `applyDirections` before any stop list or check. Wherever the way
+  a bus goes isn't obvious, stop lists are headed by route + direction
+  (`BoardSection.twoWay`; loop routes show the route name, not a headsign).
 - **Map framing chosen "once per visit"** must wait until the data belongs
   to the screen's own routes (loaders keep the previous screen's data while
   loading). If framed before buses were known, re-frame once when they

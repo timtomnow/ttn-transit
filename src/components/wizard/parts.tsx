@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import type { RouteInfo, StopInfo } from '@/data/types';
 import { RouteChip } from '@/components/ui/RouteChip';
-import { WIZARD_STEPS, foldBetweenTimepoints, type StopItem, type WizardStep } from '@/lib/trip';
+import { shortHeadsign } from '@/lib/realtime';
+import { WIZARD_STEPS, foldBetweenTimepoints, type BoardSection, type StopItem, type WizardStep } from '@/lib/trip';
 
 const STEP_LABEL: Record<WizardStep, string> = { routes: 'Routes', stops: 'Stops', when: 'When', preview: 'Preview' };
 
@@ -49,6 +50,24 @@ export function StepBar({
   );
 }
 
+/** 'To Downtown' for a two-way route's section, else the route's name (one-way and loop routes). */
+export function sectionLabel(s: Pick<BoardSection, 'headsign' | 'twoWay'>, route?: RouteInfo): string {
+  if (!s.twoWay) return route?.long ?? s.headsign;
+  const h = route ? shortHeadsign(s.headsign, route.long) : s.headsign;
+  return h.charAt(0).toUpperCase() + h.slice(1);
+}
+
+/** A stop list's heading: route chip + which way it goes. */
+export function SectionHeading({ section, routeById }: { section: BoardSection; routeById: ReadonlyMap<string, RouteInfo> }) {
+  const r = routeById.get(section.routeId);
+  return (
+    <h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
+      {r && <RouteChip route={r} size="sm" />}
+      <span className="truncate">{sectionLabel(section, r)}</span>
+    </h3>
+  );
+}
+
 /** One tappable stop: name, sign number, route badges (when more than one route is in play), ride time. */
 export function StopRowButton({
   item,
@@ -57,6 +76,7 @@ export function StopRowButton({
   showRoutes,
   selected,
   note,
+  detail,
   onPick,
 }: {
   item: StopItem;
@@ -66,6 +86,8 @@ export function StopRowButton({
   selected?: boolean;
   /** Shown on the right instead of the ride time, e.g. "250 m · 3 min walk". */
   note?: string;
+  /** Extra text under the name, e.g. which way the bus goes from here (search results). */
+  detail?: string;
   onPick: (stopId: string) => void;
 }) {
   return (
@@ -84,6 +106,7 @@ export function StopRowButton({
         <span className="flex flex-wrap items-center gap-1 pt-0.5 text-xs text-ink-500 dark:text-ink-400">
           #{stop?.code ?? item.stopId}
           {item.timepoint && <span>· timed stop</span>}
+          {detail && <span>· {detail}</span>}
           {showRoutes &&
             item.routeIds.map((id) => {
               const r = routeById.get(id);

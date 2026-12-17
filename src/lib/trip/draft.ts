@@ -8,6 +8,7 @@ import type { RouteFile, RouteInfo, StopInfo } from '@/data/types';
 import type { Departure, SavedTrip, TripLeg } from '@/types';
 import { legSpanOnPattern } from '@/lib/schedule';
 import { MAX_LEGS, MAX_WALK_M, walkBetween } from './transfer';
+import type { DirectionId } from './directions';
 
 export const WIZARD_STEPS = ['routes', 'stops', 'when', 'preview'] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
@@ -22,6 +23,11 @@ export type DraftLeg = { routeIds: string[]; board: string; alight: string };
 export type TripDraft = {
   prev: DraftLeg[];
   routeIds: string[];
+  /**
+   * Routes of the bus being edited that are limited to one direction
+   * (wizard only, never saved). A route not listed runs either way.
+   */
+  dirs: Partial<Record<string, DirectionId>>;
   board?: string;
   alight?: string;
   when: 'now' | 'fixed';
@@ -35,7 +41,7 @@ export type TripDraft = {
 
 export const WEEKDAYS_MON_FRI = [1, 2, 3, 4, 5];
 
-export const EMPTY_DRAFT: TripDraft = { prev: [], routeIds: [], when: 'now', time: '08:00', days: WEEKDAYS_MON_FRI };
+export const EMPTY_DRAFT: TripDraft = { prev: [], routeIds: [], dirs: {}, when: 'now', time: '08:00', days: WEEKDAYS_MON_FRI };
 
 /** URL form of an earlier bus: 'route,route:board:alight' (ids never contain ':'). */
 const legToParam = (l: DraftLeg) => `${l.routeIds.join(',')}:${l.board}:${l.alight}`;
@@ -46,6 +52,30 @@ function legFromParam(v: string | null): DraftLeg | null {
 }
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * The bus being edited's routes, URL form: '5-NAN,40-NAN@0' ('@0'/'@1' =
+ * that direction only). Both directions listed = either way.
+ */
+function routesFromParam(tokens: readonly string[]): Pick<TripDraft, 'routeIds' | 'dirs'> {
+  const routeIds: string[] = [];
+  const seen = new Map<string, Set<DirectionId> | 'any'>();
+  for (const t of tokens) {
+    const [id, d] = t.split('@');
+    if (!id) continue;
+    if (!routeIds.includes(id)) routeIds.push(id);
+    const dir = d === '0' ? 0 : d === '1' ? 1 : undefined;
+    const cur = seen.get(id);
+    if (dir === undefined || cur === 'any') seen.set(id, 'any');
+    else seen.set(id, new Set([...(cur ?? []), dir]));
+  }
+  const dirs: TripDraft['dirs'] = {};
+  for (const [id, v] of seen) if (v !== 'any' && v.size === 1) dirs[id] = [...v][0];
+  return { routeIds, dirs };
+}
+
+const routesToParam = (d: Pick<TripDraft, 'routeIds' | 'dirs'>) =>
+  d.routeIds.map((id) => (d.dirs[id] === undefined ? id : `${id}@${d.dirs[id]}`)).join(',');
 
 /** Read a draft (and step) from URL search params. Unknown or bad values fall back to defaults. */
 export function draftFromParams(p: URLSearchParams): { draft: TripDraft; step: WizardStep } {
@@ -59,7 +89,7 @@ export function draftFromParams(p: URLSearchParams): { draft: TripDraft; step: W
         .map(legFromParam)
         .filter((l): l is DraftLeg => l !== null)
         .slice(0, MAX_LEGS - 1),
-      routeIds: [...new Set(list('routes'))],
+      ...routesFromParam(list('routes')),
       board: p.get('board') || undefined,
       alight: p.get('alight') || undefined,
       when: p.get('when') === 'fixed' ? 'fixed' : 'now',
@@ -76,7 +106,7 @@ export function draftToParams(d: TripDraft, step: WizardStep): URLSearchParams {
   const p = new URLSearchParams();
   if (step !== 'routes') p.set('step', step);
   d.prev.forEach((l, i) => p.set(`leg${i + 1}`, legToParam(l)));
-  if (d.routeIds.length) p.set('routes', d.routeIds.join(','));
+  if (d.routeIds.length) p.set('routes', routesToParam(d));
   if (d.board) p.set('board', d.board);
   if (d.alight) p.set('alight', d.alight);
   if (d.when === 'fixed') p.set('when', 'fixed');
@@ -97,6 +127,7 @@ export function draftFromTrip(t: SavedTrip): TripDraft {
       return board && alight ? [{ routeIds: [...l.routeIds], board, alight }] : [];
     }),
     routeIds: [...(leg?.routeIds ?? [])],
+    dirs: {},
     board: stopId(leg?.board),
     alight: stopId(leg?.alight),
     when: t.departure.kind,
@@ -122,7 +153,8 @@ export function boardableStops(files: readonly RouteFile[]): Set<string> {
 /**
  * After the route selection changes, keep the chosen stops only while they
  * still make sense: board must be boardable on some selected route, alight
- * reachable from it.
+ * reachable from it. Pass the files with the draft's direction limits
+ * applied (`applyDirections`).
  */
 export function pruneStops(d: TripDraft, files: readonly RouteFile[]): TripDraft {
   const selected = files.filter((f) => d.routeIds.includes(f.routeId));
@@ -156,6 +188,7 @@ export function addLeg(d: TripDraft, check: DraftCheck): TripDraft {
     ...d,
     prev: [...d.prev, { routeIds: check.connecting, board: d.board, alight: d.alight }],
     routeIds: [],
+    dirs: {},
     board: undefined,
     alight: undefined,
   };
@@ -165,7 +198,7 @@ export function addLeg(d: TripDraft, check: DraftCheck): TripDraft {
 export function removeLeg(d: TripDraft): TripDraft {
   const last = d.prev[d.prev.length - 1];
   if (!last) return d;
-  return { ...d, prev: d.prev.slice(0, -1), routeIds: last.routeIds, board: last.board, alight: last.alight };
+  return { ...d, prev: d.prev.slice(0, -1), routeIds: last.routeIds, dirs: {}, board: last.board, alight: last.alight };
 }
 
 /**

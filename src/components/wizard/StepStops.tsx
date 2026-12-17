@@ -4,13 +4,25 @@ import type { RouteFile, RouteInfo, StopInfo } from '@/data/types';
 import { TransitMap } from '@/components/map';
 import { RouteChip } from '@/components/ui/RouteChip';
 import { boundsOf, routeLines, routeStops, stopPins } from '@/lib/map';
-import { alightItems, boardSections, formatDistance, type DraftCheck, type StopItem, type Walk } from '@/lib/trip';
-import { FoldedStopList, StopRowButton } from './parts';
+import {
+  alightItems,
+  alightSections,
+  boardSections,
+  formatDistance,
+  nearSections,
+  type BoardSection,
+  type DraftCheck,
+  type StopItem,
+  type Walk,
+} from '@/lib/trip';
+import { FoldedStopList, SectionHeading, sectionLabel, StopRowButton } from './parts';
 
 /**
  * Step 2: where you get on, then where you get off. The get-off list only
  * holds stops the selected routes reach after the get-on stop, so a
- * wrong-way or unreachable stop can't be picked.
+ * wrong-way or unreachable stop can't be picked. Both lists are headed by
+ * route and direction ("40 · To Downtown") wherever the direction isn't
+ * obvious, so same-named stops on opposite sides of a road can't be mixed up.
  */
 export function StepStops({
   files,
@@ -45,30 +57,20 @@ export function StepStops({
   const phase: 'board' | 'alight' | 'done' = !board ? 'board' : !alight ? 'alight' : 'done';
 
   const sections = useMemo(() => boardSections(files), [files]);
-  // Later buses: only stops within walking distance of the previous bus's stop.
+  // Later buses: only stops within walking distance of the previous bus's
+  // stop, under one heading per route and direction you can catch there.
   const walkTo = useMemo(() => (nearby ? new Map(nearby.map((w) => [w.toStopId, w])) : undefined), [nearby]);
-  const boardSet = useMemo(
-    () => new Set(sections.flatMap((s) => s.items.map((i) => i.stopId)).filter((id) => !walkTo || walkTo.has(id))),
-    [sections, walkTo],
-  );
-  const nearItems = useMemo((): StopItem[] => {
-    if (!nearby) return [];
-    const byStop = new Map(sections.flatMap((s) => s.items).map((i) => [i.stopId, i]));
-    const out = new Map<string, StopItem>();
-    for (const w of nearby) {
-      const it = byStop.get(w.toStopId);
-      if (!it || out.has(it.stopId)) continue;
-      const routeIds = [...new Set(sections.flatMap((s) => s.items.filter((i) => i.stopId === it.stopId).flatMap((i) => i.routeIds)))];
-      out.set(it.stopId, { ...it, routeIds });
-    }
-    return [...out.values()];
-  }, [nearby, sections]);
+  const nearSecs = useMemo(() => (nearby ? nearSections(files, nearby) : []), [files, nearby]);
+  const boardSecs = walkTo ? nearSecs : sections;
+  const boardSet = useMemo(() => new Set(boardSecs.flatMap((s) => s.items.map((i) => i.stopId))), [boardSecs]);
   const walkNote = (stopId: string) => {
     const w = walkTo?.get(stopId);
     if (!w) return undefined;
     return w.meters === 0 ? 'Same stop · no walk' : `${formatDistance(w.meters)} · ${w.minutes} min walk`;
   };
   const alightList = useMemo(() => (board ? alightItems(files, board) : []), [files, board]);
+  // A get-on stop served both ways (an exchange bay): split the list by direction.
+  const alightSecs = useMemo(() => (board ? alightSections(files, board) : null), [files, board]);
   const alightSet = useMemo(() => new Set(alightList.map((i) => i.stopId)), [alightList]);
 
   // Map: the selected routes, their stops (only reachable ones once you're
@@ -97,13 +99,20 @@ export function StepStops({
     }
   };
 
-  // Search: a flat list of matches from whichever list is active.
+  // Search: a flat list of matches from whichever list is active, each
+  // saying which way(s) its bus goes when that isn't obvious.
+  const activeSecs: readonly BoardSection[] = phase === 'alight' ? (alightSecs ?? []) : boardSecs;
   const candidates: StopItem[] =
-    phase === 'alight'
-      ? alightList
-      : walkTo
-        ? nearItems
-        : [...new Map(sections.flatMap((s) => s.items).map((i) => [i.stopId, i])).values()];
+    phase === 'alight' ? alightList : [...new Map(boardSecs.flatMap((s) => s.items).map((i) => [i.stopId, i])).values()];
+  const directionOf = (stopId: string) => {
+    const labels = activeSecs
+      .filter((s) => s.twoWay && s.items.some((i) => i.stopId === stopId))
+      .map((s) => {
+        const label = sectionLabel(s, routeById.get(s.routeId));
+        return `${routeById.get(s.routeId)?.short ?? s.routeId} ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+      });
+    return labels.length ? labels.join(' · ') : undefined;
+  };
   const q = query.trim().toLowerCase();
   const matches = q
     ? candidates.filter((i) => {
@@ -211,54 +220,69 @@ export function StepStops({
                     routeById={routeById}
                     showRoutes={multi}
                     note={phase === 'board' ? walkNote(i.stopId) : undefined}
+                    detail={directionOf(i.stopId)}
                     onPick={pick}
                   />
                 </li>
               ))}
             </ul>
           ) : phase === 'board' && walkTo ? (
-            nearItems.length === 0 ? (
+            nearSecs.length === 0 ? (
               <p className="card px-4 py-3 text-sm text-ink-500">
                 None of the selected routes stops within 1 km of where you get off the previous bus.
               </p>
             ) : (
-              <section>
-                <p className="mb-2 text-xs text-ink-500 dark:text-ink-400">
+              <>
+                <p className="text-xs text-ink-500 dark:text-ink-400">
                   Stops within 1 km of where you get off, nearest first. Walking time is 1 min per 100 m.
                 </p>
-                <ul className="card divide-y divide-ink-100 dark:divide-ink-800">
-                  {nearItems.map((i) => (
-                    <li key={i.stopId}>
-                      <StopRowButton
-                        item={i}
-                        stop={stopById.get(i.stopId)}
-                        routeById={routeById}
-                        showRoutes={multi}
-                        note={walkNote(i.stopId)}
-                        onPick={pick}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
+                {nearSecs.map((s) => (
+                  <section key={s.key}>
+                    <SectionHeading section={s} routeById={routeById} />
+                    <ul className="card divide-y divide-ink-100 dark:divide-ink-800">
+                      {s.items.map((i) => (
+                        <li key={i.stopId}>
+                          <StopRowButton
+                            item={i}
+                            stop={stopById.get(i.stopId)}
+                            routeById={routeById}
+                            showRoutes={multi}
+                            note={walkNote(i.stopId)}
+                            onPick={pick}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </>
             )
           ) : phase === 'board' ? (
-            sections.map((s) => {
-              const r = routeById.get(s.routeId);
-              return (
+            sections.map((s) => (
+              <section key={s.key}>
+                <SectionHeading section={s} routeById={routeById} />
+                <div className="card">
+                  <FoldedStopList items={s.items} stopById={stopById} routeById={routeById} showRoutes={multi} onPick={pick} />
+                </div>
+              </section>
+            ))
+          ) : alightList.length === 0 ? (
+            <p className="card px-4 py-3 text-sm text-ink-500">None of the selected routes goes anywhere from this stop.</p>
+          ) : alightSecs ? (
+            <>
+              <p className="text-xs text-ink-500 dark:text-ink-400">
+                Buses leave this stop in more than one direction. Pick your stop under the way you’re going (nearest
+                first).
+              </p>
+              {alightSecs.map((s) => (
                 <section key={s.key}>
-                  <h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
-                    {r && <RouteChip route={r} size="sm" />}
-                    <span className="truncate">{s.headsign}</span>
-                  </h3>
+                  <SectionHeading section={s} routeById={routeById} />
                   <div className="card">
                     <FoldedStopList items={s.items} stopById={stopById} routeById={routeById} showRoutes={multi} onPick={pick} />
                   </div>
                 </section>
-              );
-            })
-          ) : alightList.length === 0 ? (
-            <p className="card px-4 py-3 text-sm text-ink-500">None of the selected routes goes anywhere from this stop.</p>
+              ))}
+            </>
           ) : (
             <section>
               <p className="mb-2 text-xs text-ink-500 dark:text-ink-400">Stops these routes reach from here, nearest first.</p>

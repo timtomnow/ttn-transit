@@ -14,9 +14,13 @@ which routes work. Once it's saved, one tap shows your next bus.
 2. **Which bus routes?** Tap a route. If more than one route works for you,
    tap them all: the trip then shows whichever bus comes first. Tap **Next**.
 3. **Where do you get on?** Tap your stop in the list, search for it
-   (**Search stop name or number**), or tap it on the map.
+   (**Search stop name or number**), or tap it on the map. The list is
+   grouped by route and direction (for example **To Downtown**), so you can
+   tell apart same-named stops on opposite sides of the road.
 4. **Where do you get off?** Tap the stop where you get off. Only stops the
-   routes reach from where you get on are listed. Tap **Next**.
+   routes reach from where you get on are listed. If buses leave your stop in
+   both directions (like an exchange bay), the stops are split by direction:
+   pick yours under the way you're going. Tap **Next**.
 5. **When do you take it?** Choose **Now** to see the next buses whenever you
    open the trip, or **At a set time** and pick a **Time** and **Days**. Tap
    **Next**.
