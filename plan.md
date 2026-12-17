@@ -32,7 +32,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 10B | Anonymous usage analytics + admin dashboard | ✅ |
 | 11 | PWA polish, offline, attribution, help | ✅ |
 | 12 | Multi-step trips (transfers) | ✅ |
-| 13 | On-time performance tracking — future | ⬜ |
+| 13 | On-time performance tracking | ✅ |
 
 ---
 
@@ -431,7 +431,7 @@ counts as a new user, and there's no per-user retention or cohort analysis.
 - `usage_daily.is_admin` (server): counts from the admin's devices, so
   testing can be left out of the dashboard.
 
-### 5.5 On-time observations (Phase 13, future)
+### 5.5 On-time observations (Phase 13; as built in 0003_ontime.sql, see Phase 13)
 
 ```sql
 ontime_watch (route_id text primary key, added_at timestamptz)   -- which routes to track
@@ -1318,7 +1318,7 @@ wait at the next stop explicitly.
   arrival), line view, map, trips list. Fixed there: Back/Cancel label on a
   later bus, and preferring the later first bus for the same connection.
 
-### Phase 13 — On-time performance tracking (future) ⬜
+### Phase 13 — On-time performance tracking ✅
 Goal: on "watched" test routes, measure how often buses actually reach the
 timed stops on schedule, and show the results in `/admin`. Data model in §5.5.
 
@@ -1351,6 +1351,58 @@ timed stops on schedule, and show the results in `/admin`. Data model in §5.5.
 
 **Done when:** a week of observations for the watched routes produces on-time
 stats in `/admin` that match a manual spot-check against the live map.
+
+**Decisions (owner, 2026-12-17):** on time = **3 min early to 5 min late**
+(§8 #14); collector = **Cloudflare Worker cron** (§8 #15).
+
+**As built (2026-12-17).**
+- **`supabase/migrations/0003_ontime.sql`** (owner runs it after 0002):
+  `ontime_watch`, `ontime_obs` (one row per trip × stop sequence with
+  first/last seen and "ever stopped"; a route is ~1,500 rows a day, not one
+  per minute), `ontime_canceled`, `ontime_daily` (day × route × timed stop ×
+  hour), `ontime_trip_daily` (for worst trips), `ontime_coverage` (scheduled
+  / seen / cancelled per route and day). RLS on, no table grants.
+  - Writers prove themselves with a shared **token** (`ontime_secret` holds
+    its SHA-256): `ontime_collect` (Worker; keeps only watched routes,
+    merges repeats, ≤ 300 per call), `ontime_days` / `ontime_export` /
+    `ontime_store` (scorer; `store` replaces a day and purges sightings
+    older than 60 days). No service-role key anywhere.
+  - Admin: `admin_ontime_watch` (list / add / remove) and `admin_ontime`
+    (by route-day, timed stop, hour, worst 15 trips, coverage), `is_admin`
+    only.
+  - PGlite: 23 checks (token refused/accepted, watch filter, merging, no
+    direct reads, admin-only, replace + purge).
+  - Deviation from §5.5: no `p90_delay_s` (a p90 can't be summed across
+    days); `sum_delay_s` + `max_delay_s` instead, so averages and worst
+    cases stay exact for any range.
+- **Collector** (`worker/src/ontime.ts`, cron `* * * * *` in
+  wrangler.toml, mock env has none): decodes vehicle positions (~0.1 ms),
+  sends a sighting per bus with a trip (date, route, direction, start time,
+  stop sequence, stop, timestamp, stopped?) and, every 5 minutes, decodes
+  trip updates (~2.5 ms) for cancellations, after the sightings are sent.
+  Does nothing without `ONTIME_TOKEN`. Tests use the sample `.pb` files.
+- **Scorer** (`src/lib/ontime/score.ts`, pure + tested;
+  `scripts/ontime/score.ts`, `npm run ontime:score [-- --dry-run]`): finds
+  the scheduled trip by route + direction + start time (calendar first,
+  else any pattern, for past days), takes the departure from each timed
+  stop as the middle of the gap between the last sighting at/before it and
+  the first one after it (arrival at the final stop from STOPPED_AT),
+  classifies early < −180 s ≤ on time ≤ 300 s < late, drops |delay| > 1 h
+  as bad matches. Scores unscored past days plus the last two again. Runs
+  in the nightly workflow (not on push), `continue-on-error`, skips without
+  the `ONTIME_TOKEN` secret. `tsconfig.node.json` gained the `@/` path for
+  it.
+- **Admin → On-time** (`components/admin/OnTimePanel.tsx`,
+  `lib/ontime/metrics.ts`): watched-route chips + "Watch my trips'
+  routes", 7/30/90/all + route filter, tiles (on time / late / early /
+  average delay), coverage (seen ÷ scheduled, cancelled), on-time % by day
+  and by hour, by route and by timed stop (worst first), least reliable
+  trips. Admin page gained Usage / On-time tabs (`?tab=ontime`).
+- **Checked in a browser** (isolated tab, fake Supabase answering the admin
+  calls): tabs, watch toggles, every chart and list.
+- **Not verified live:** the Worker cron and the nightly scorer against the
+  real project. The owner sets the token (docs/supabase-setup.md §8); the
+  "Done when" check (a week of sightings vs a manual spot-check) follows.
 
 ### Parking lot (not scheduled)
 - Push notifications ("bus is 5 min away" / "your trip has an alert") — needs a
@@ -1444,10 +1496,12 @@ Defaults in **bold**. These don't block Phases 1–10. Answer before 10B / 13.
     no trips; the owner uses the Supabase dashboard for records), so no
     second factor for now.* **Admin login security.** **Default: magic link + required TOTP
     two-factor (an authenticator app) for anything under `/admin`.**
-14. **What counts as "on time"?** **Default: 1 min early to 5 min late at
-    timepoints.** This is a common transit-industry window. "Early" is tracked
+14. ✅ *Decided 2026-12-17: 3 min early to 5 min late at timepoints.*
+    **What counts as "on time"?** ~~Default: 1 min early to 5 min late at
+    timepoints.~~ This is a common transit-industry window. "Early" is tracked
     separately because an early bus is a missed bus.
-15. **On-time collector host.** **Default: Cloudflare Worker cron (every
+15. ✅ *Decided 2026-12-17: Cloudflare Worker cron (the default).*
+    **On-time collector host.** **Default: Cloudflare Worker cron (every
     minute, vehicle positions only).** If it exceeds the free 10 ms CPU limit,
     the fallback is a Supabase Edge Function on `pg_cron`.
 

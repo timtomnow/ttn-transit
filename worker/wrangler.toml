@@ -14,6 +14,11 @@ type = "Data"
 globs = ["**/*.pb"]
 fallthrough = true
 
+# Phase 13: the on-time collector runs once a minute (worker/src/ontime.ts).
+# It does nothing until the ONTIME_TOKEN secret is set.
+[triggers]
+crons = ["* * * * *"]
+
 [vars]
 # Comma-separated browser origins allowed to read the API.
 ALLOWED_ORIGINS = "https://timtomnow.github.io,http://localhost:5175,http://127.0.0.1:5175"
@@ -28,6 +33,10 @@ STALE_SECONDS = "600"
 name = "ttn-transit-rt-mock"
 main = "src/mock.ts"
 workers_dev = false
+
+# No cron for the local mock.
+[env.mock.triggers]
+crons = []
 
 [env.mock.vars]
 ALLOWED_ORIGINS = "http://localhost:5175,http://127.0.0.1:5175"

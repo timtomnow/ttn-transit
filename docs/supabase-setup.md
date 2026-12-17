@@ -1,4 +1,4 @@
-# Supabase setup (Phase 10: accounts + sync; Phase 10B: usage counts)
+# Supabase setup (Phase 10: accounts + sync; 10B: usage counts; 13: on-time)
 
 One-time steps for the owner. Claude never runs anything against the remote
 project. Nansit works as a guest-only app until steps 1–6 are done: with no
@@ -124,3 +124,53 @@ on; Settings → Privacy → "Unmark this device" undoes that.
   awake as long as people use the app.
 - **Deleting an account** (Settings → Account) removes the login and every
   row that belongs to it.
+
+## 8. On-time tracking (Phase 13)
+
+Measures how often buses on the routes you pick leave their timed stops on
+time (3 min early to 5 min late). It's about buses only, nothing about
+people. Three pieces need one shared password ("token"): the database, the
+Worker (records bus positions every minute) and the nightly GitHub Action
+(scores them).
+
+1. **Make a token.** In a terminal: `openssl rand -hex 32`. Copy the long
+   line it prints. Keep it in your password manager. It's a real secret.
+2. **SQL.** SQL Editor → New query → paste all of
+   [`supabase/migrations/0003_ontime.sql`](../supabase/migrations/0003_ontime.sql)
+   → **Run**. Then run this once, with your token in place of `TOKEN`:
+
+   ```sql
+   insert into public.ontime_secret (id, token_sha256)
+   values (1, sha256(convert_to('TOKEN', 'UTF8')));
+   ```
+
+   Only a scrambled copy (SHA-256) of the token is stored.
+3. **Worker.** In the repo folder:
+
+   ```bash
+   npx wrangler secret put ONTIME_TOKEN --config worker/wrangler.toml
+   npm run worker:deploy
+   ```
+
+   (It also needs `SUPABASE_URL` and `SUPABASE_ANON_KEY` from §7.) The
+   deploy turns on a once-a-minute schedule (`[triggers]` in
+   `worker/wrangler.toml`). Until the token is set it does nothing.
+4. **GitHub.** Repo → Settings → Secrets and variables → Actions → new
+   secret `ONTIME_TOKEN` with the same token. The nightly run then scores
+   yesterday's buses (it skips itself while the secret is missing).
+5. **Pick routes.** In the app: Settings → **Admin dashboard** → **On-time**
+   → tap the routes to watch (or **Watch my trips' routes**).
+6. **Check it.** After a few minutes, Table Editor → `ontime_obs` should
+   have rows for the watched routes. The morning after, the On-time tab
+   shows results. You can also run the scorer by hand: Actions → "Deploy to
+   GitHub Pages" → **Run workflow**.
+
+Good to know:
+- Each route adds roughly 1,500 sightings a day; sightings are deleted after
+  60 days, the daily results are kept. Watching a handful of routes fits the
+  free plan comfortably.
+- Times come from bus positions read once a minute, so they're accurate to
+  about ±1 minute. Trips with no GPS aren't counted at all (see Coverage).
+- To change the token: make a new one, run the `insert` again as an
+  `update public.ontime_secret set token_sha256 = sha256(convert_to('NEW', 'UTF8')) where id = 1;`,
+  then update the Worker secret and the GitHub secret.

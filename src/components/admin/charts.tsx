@@ -31,14 +31,22 @@ export function ColumnChart({
   points,
   formatKey,
   empty = 'No data in this range.',
+  formatValue = (v) => v.toLocaleString(),
+  summary,
+  max: fixedMax,
 }: {
   points: { key: string; value: number }[];
   formatKey: (key: string) => string;
   empty?: string;
+  formatValue?: (v: number) => string;
+  /** Shown when nothing is hovered (default: the total). */
+  summary?: string;
+  /** Fixed top of the scale (e.g. 100 for percentages). */
+  max?: number;
 }) {
   const [active, setActive] = useState<number | null>(null);
-  const max = Math.max(0, ...points.map((p) => p.value));
-  if (!points.length || max === 0) return <p className="text-sm text-ink-500 dark:text-ink-400">{empty}</p>;
+  const max = fixedMax ?? Math.max(0, ...points.map((p) => p.value));
+  if (!points.length || max === 0 || points.every((p) => p.value === 0)) return <p className="text-sm text-ink-500 dark:text-ink-400">{empty}</p>;
   const shown = active !== null ? points[active] : null;
   const total = points.reduce((s, p) => s + p.value, 0);
 
@@ -48,8 +56,10 @@ export function ColumnChart({
         {shown ? (
           <>
             <span className="text-ink-500 dark:text-ink-400">{formatKey(shown.key)}:</span>{' '}
-            <strong className="text-ink-900 dark:text-ink-50">{shown.value.toLocaleString()}</strong>
+            <strong className="text-ink-900 dark:text-ink-50">{formatValue(shown.value)}</strong>
           </>
+        ) : summary !== undefined ? (
+          <span className="text-ink-500 dark:text-ink-400">{summary}</span>
         ) : (
           <>
             <span className="text-ink-500 dark:text-ink-400">Total:</span>{' '}
@@ -59,13 +69,13 @@ export function ColumnChart({
       </p>
       <div className="relative">
         <span className="absolute -top-2 right-0 bg-white pl-1 text-[10px] tabular-nums text-ink-500 dark:text-ink-400 dark:bg-ink-900">
-          {max.toLocaleString()}
+          {formatValue(max)}
         </span>
         <div
           className="flex h-32 items-end border-b border-t border-dashed border-ink-200 border-b-ink-300 dark:border-ink-800 dark:border-b-ink-700"
           onMouseLeave={() => setActive(null)}
           role="img"
-          aria-label={points.map((p) => `${formatKey(p.key)}: ${p.value}`).join(', ')}
+          aria-label={points.map((p) => `${formatKey(p.key)}: ${formatValue(p.value)}`).join(', ')}
         >
           {points.map((p, i) => (
             <button
@@ -99,16 +109,24 @@ export function BarList({
   label = (k) => k,
   empty = 'No data in this range.',
   percent = false,
+  formatValue = (v) => v.toLocaleString(),
+  note,
+  max: fixedMax,
 }: {
   items: { key: string; value: number }[];
   label?: (key: string) => ReactNode;
   empty?: string;
   /** Also show each item's share of the total. */
   percent?: boolean;
+  formatValue?: (v: number) => string;
+  /** Small text after the value, per item (e.g. "of 42"). */
+  note?: (key: string) => string | undefined;
+  /** Fixed full-bar value (e.g. 100 for percentages). */
+  max?: number;
 }) {
-  const max = Math.max(0, ...items.map((i) => i.value));
+  const max = fixedMax ?? Math.max(0, ...items.map((i) => i.value));
   const total = items.reduce((s, i) => s + i.value, 0);
-  if (!items.length || max === 0) return <p className="text-sm text-ink-500 dark:text-ink-400">{empty}</p>;
+  if (!items.length || max === 0 || items.every((i) => i.value === 0) && !fixedMax) return <p className="text-sm text-ink-500 dark:text-ink-400">{empty}</p>;
   return (
     <ul className="space-y-2">
       {items.map((i) => (
@@ -116,7 +134,8 @@ export function BarList({
           <div className="flex items-baseline justify-between gap-2">
             <span className="min-w-0 truncate">{label(i.key)}</span>
             <span className="shrink-0 tabular-nums text-ink-600 dark:text-ink-300">
-              {i.value.toLocaleString()}
+              {formatValue(i.value)}
+              {note?.(i.key) && <span className="ml-1 text-xs text-ink-500 dark:text-ink-400">{note(i.key)}</span>}
               {percent && total > 0 && (
                 <span className="ml-1 text-xs text-ink-500 dark:text-ink-400">({Math.round((i.value / total) * 100)}%)</span>
               )}

@@ -46,6 +46,18 @@ jobs:
       - name: Build GTFS data (live feed)
         run: npm run gtfs:live
 
+      # Phase 13: score yesterday's on-time sightings against the timetable
+      # just built. Nightly / manual runs only; never blocks a deploy. Skips
+      # itself until the ONTIME_TOKEN secret exists (docs/supabase-setup.md §8).
+      - name: Score on-time sightings
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: npm run ontime:score
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          ONTIME_TOKEN: ${{ secrets.ONTIME_TOKEN }}
+
       # Lint + typecheck + test + build (fails the deploy if any step fails).
       # The Vite build inlines VITE_* values at build time. Public values only;
       # never put a secret key here.

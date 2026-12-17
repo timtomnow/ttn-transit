@@ -4,6 +4,7 @@
 
 import { createHandler, parseOrigins, UPSTREAM, type FeedSource, type JsonCache } from './handler';
 import { RateLimiter, supabaseSink } from './usage';
+import { collectOnce, supabaseOntimeSink } from './ontime';
 
 export interface Env {
   ALLOWED_ORIGINS: string;
@@ -16,6 +17,12 @@ export interface Env {
    */
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
+  /**
+   * Phase 13 on-time collector: the shared token that lets the cron write
+   * sightings (its SHA-256 is in Supabase's ontime_secret). A real secret:
+   * `wrangler secret put ONTIME_TOKEN`. Unset = the cron does nothing.
+   */
+  ONTIME_TOKEN?: string;
 }
 
 /** POST /ev limit per IP, per isolate: 30 batches a minute is far above real use. */
@@ -68,6 +75,12 @@ export function workerFor(source: FeedSource) {
         },
       });
       return handle(req);
+    },
+    // Phase 13: once a minute (wrangler.toml [triggers]), record bus sightings.
+    async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+      if (!env.ONTIME_TOKEN || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return;
+      const sink = supabaseOntimeSink(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, env.ONTIME_TOKEN);
+      ctx.waitUntil(collectOnce(source, sink, new Date(event.scheduledTime).getUTCMinutes()).then(() => undefined));
     },
   } satisfies ExportedHandler<Env>;
 }

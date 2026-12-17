@@ -23,7 +23,8 @@
     "gtfs:live": "tsx scripts/gtfs/build.ts --live",
     "worker:dev": "wrangler dev --config worker/wrangler.toml --port 8787",
     "worker:mock": "wrangler dev --config worker/wrangler.toml --env mock --port 8787",
-    "worker:deploy": "wrangler deploy --config worker/wrangler.toml"
+    "worker:deploy": "wrangler deploy --config worker/wrangler.toml",
+    "ontime:score": "tsx --tsconfig tsconfig.app.json scripts/ontime/score.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

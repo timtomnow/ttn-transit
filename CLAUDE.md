@@ -70,11 +70,14 @@ scripts/gtfs/       ✓ build.ts (CLI: --from <dir|zip> | --live), ensure.ts (pr
 worker/             ✓ realtime proxy: wrangler.toml (prod + `mock` env), src/handler.ts
                     (routes, CORS, cache, stale fallback, ?routes= filter), src/decode.ts
                     (protobuf → JSON), src/usage.ts (POST /ev: supabaseSink, RateLimiter),
-                    src/index.ts (CF entry), src/mock.ts (fixtures entry),
-                    test/ (decode + handler + usage, run in Node)
+                    src/ontime.ts (Phase 13 cron collector: vehicleObs, canceledTrips, collectOnce),
+                    src/index.ts (CF entry + scheduled), src/mock.ts (fixtures entry),
+                    test/ (decode + handler + usage + ontime, run in Node)
 supabase/           ✓ migrations/0001_accounts.sql (Phase 10: profiles, consent log, saved_trips,
                     user_settings, sync_guard, RLS, account RPCs), 0002_usage.sql (10B: usage_daily,
-                    log_events, admin_usage, admin_account_stats; drops admin row reads); later: 13 on-time
+                    log_events, admin_usage, admin_account_stats; drops admin row reads), 0003_ontime.sql
+                    (13: watch list, sightings, results, token-gated collect/export/store, admin_ontime)
+scripts/ontime/     ✓ score.ts (nightly scorer CLI: ontime_days → export → scoreDay → store; --dry-run)
 src/
   app/              ✓ App (routes), theme provider, RequireMode (→ /welcome until guest/login chosen),
                     auth.tsx (AuthProvider/useAuth: lazy Supabase, password + emailed code, sign-up
@@ -89,7 +92,8 @@ src/
                     caption), FeedNotice (schedule data ending/ended; in AppShell)
     ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text), FavouriteButton (☆ toggle),
                     BackLink (history back, else fallback), UndoToast, Dialog (modal / phone sheet)
-    admin/          ✓ charts (Tile, ChartCard, ColumnChart, BarList: hand-rolled, accent colour)
+    admin/          ✓ charts (Tile, ChartCard, ColumnChart, BarList: hand-rolled, accent colour),
+                    OnTimePanel (/admin?tab=ontime: watch list, on-time %, stops, hours, worst trips)
   account/        ✓ AccountSection (Settings → Account: guest card or email, sync status, opt-in,
                     password, log out / delete dialogs)
     map/            ✓ index.tsx: the ONLY entry: lazy TransitMap (Suspense + error boundary);
@@ -134,6 +138,8 @@ src/
     usage/          ✓ events.ts (pure: BC-time periods/ISO week, makeUsageEvent, merge key,
                     periodEvents, detectPlatform, GPC/DNT), metrics.ts (dashboard buckets/series/
                     splits/headline); tests
+    ontime/         ✓ score.ts (pure scorer: classify −180…+300 s, tripDelays, scoreDay), metrics.ts
+                    (dashboard sums/shares); tests
     analytics.ts    ✓ track/trackRoutes/noteAppOpen/noteActive/flushUsage (queue in Dexie, POST /ev,
                     off in dev, without a Worker URL, with the switch off, or under GPC/DNT); test
     legal.ts        ✓ TERMS_VERSION, EMAIL_OPT_IN wording+version, contact/repo/portfolio links
@@ -156,7 +162,7 @@ src/
   pages/            ✓ Help (/help, /help/all, /help/section/:section, /help/:slug; lazy), Login (/login, ?tab=signup), Legal (Terms /terms, Privacy /privacy),
                     Welcome, Home, Settings (account, theme/accent/poll interval, Privacy: usage switch +
                     admin link, About card), About (attribution + schedule-data coverage + Privacy card),
-                    Admin (/admin: anonymous counts + account totals, admins only), Explore (favourites + all routes, search, live counts),
+                    Admin (/admin: Usage = anonymous counts + account totals; On-time tab; admins only), Explore (favourites + all routes, search, live counts),
                     RouteDetail (/explore/route/:id), StopDetail (/explore/stop/:id);
                     DevRealtime (/dev/realtime check page, not in nav);
                     DevMap (/dev/map?route=5-NAN check page, not in nav);
@@ -343,10 +349,19 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   - Sign-up consent travels as user metadata (`terms_version`,
     `email_opt_in`, `consent_wording`); the DB trigger writes the rows. The
     client never inserts `profiles` or `email_consent_log`.
-- **Secrets:** only `VITE_*` public values go in the frontend env. The Worker has
-  no real secrets: `SUPABASE_URL` and `SUPABASE_ANON_KEY` (public values) are set
-  with `wrangler secret put` only to keep them out of git. Never use the
-  service-role key anywhere. Never commit `.env.local` or `.dev.vars`.
+- **Secrets:** only `VITE_*` public values go in the frontend env. The Worker's
+  `SUPABASE_URL` / `SUPABASE_ANON_KEY` are public values set with `wrangler
+  secret put` only to keep them out of git. **`ONTIME_TOKEN` is a real secret**
+  (Worker secret + GitHub Actions secret); the database stores only its
+  SHA-256. Never use the service-role key anywhere. Never commit `.env.local`
+  or `.dev.vars`.
+- **On-time tracking (Phase 13):** about buses only, never app users. The
+  on-time window lives in `src/lib/ontime/score.ts` (and the Help/plan text);
+  change it there only. Results are measured from minute-by-minute positions
+  (±1 min): say so wherever they're shown, and never count a trip with no
+  sightings as on time (coverage is shown separately). Writers use the token
+  RPCs in 0003; admin reads use `admin_ontime*` (`is_admin`). The scorer runs
+  in CI after `gtfs:live` and must never fail the deploy.
 - **Browser checks with Playwright MCP:** first confirm the tabs it lists are a
   test browser, not the owner's own browser (2026-12-17: it was attached to the
   owner's real session and navigated their Supabase tab). If any unrelated tab

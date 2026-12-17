@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/app/auth';
 import { BackLink } from '@/components/ui/BackLink';
@@ -6,7 +7,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RouteChip } from '@/components/ui/RouteChip';
 import { BarList, ChartCard, ColumnChart, Tile } from '@/components/admin/charts';
-import { useRoutes } from '@/data/hooks';
+import { useRoutes, useStops } from '@/data/hooks';
+import { OnTimePanel } from '@/components/admin/OnTimePanel';
 import { fetchAccountStats, fetchAdminUsage, type AccountStats, type AdminUsage } from '@/lib/supabase/admin';
 import { usagePeriods } from '@/lib/usage/events';
 import { ACTIVE_EVENT, headline, seriesOf, splitBy, topRoutes, type Grain } from '@/lib/usage/metrics';
@@ -51,6 +53,10 @@ export function Admin() {
   const [accounts, setAccounts] = useState<AccountStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { data: routes } = useRoutes();
+  const { data: stops } = useStops();
+  const stopById = useMemo(() => new Map(stops?.map((s) => [s.id, s])), [stops]);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'ontime' ? 'ontime' : 'usage';
 
   const today = usagePeriods(Date.now()).day;
   const from = range === 'all' ? null : dashed(addDaysYmd(compact(today), -(range - 1)));
@@ -121,8 +127,40 @@ export function Admin() {
     <div className="space-y-5">
       <div>
         <BackLink fallback="/settings" label="Settings" />
-        <PageHeader title="Admin" subtitle="Anonymous counts only: no emails, ids, stops or trips." />
+        <PageHeader
+          title="Admin"
+          subtitle={
+            tab === 'usage'
+              ? 'Anonymous counts only: no emails, ids, stops or trips.'
+              : 'How often watched routes run on time. About buses, never people.'
+          }
+        />
+        <div className="grid w-64 grid-cols-2 gap-1 rounded-xl bg-ink-100 p-1 dark:bg-ink-900" role="tablist" aria-label="Section">
+          {(
+            [
+              ['usage', 'Usage'],
+              ['ontime', 'On-time'],
+            ] as const
+          ).map(([t, label]) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setParams(t === 'usage' ? {} : { tab: t }, { replace: true })}
+              className={`rounded-lg px-3 py-1.5 text-sm ${tab === t ? 'bg-white font-semibold shadow-sm dark:bg-ink-800' : 'text-ink-500 dark:text-ink-400'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {tab === 'ontime' && client && (
+        <OnTimePanel client={client} today={today} routes={routes ?? []} stopById={stopById} />
+      )}
+      {tab === 'usage' && (
+        <>
 
       <div className="space-y-2">
         <div className="flex flex-wrap gap-2">
@@ -276,6 +314,8 @@ export function Admin() {
           <ChartCard title="Terms version accepted">
             <BarList items={Object.entries(accounts.termsVersions).map(([key, value]) => ({ key, value }))} />
           </ChartCard>
+        </>
+      )}
         </>
       )}
     </div>
