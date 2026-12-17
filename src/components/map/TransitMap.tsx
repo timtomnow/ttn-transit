@@ -16,6 +16,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './map.css';
 import { useTheme } from '@/app/theme';
+import { useOnline } from '@/hooks/useOnline';
 import {
   boundsKey,
   easeInOut,
@@ -58,6 +59,7 @@ export default function TransitMap({
 }: TransitMapProps) {
   const { resolved: theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
+  const online = useOnline();
   const mapRef = useRef<MlMap | null>(null);
   const themeRef = useRef(theme);
   const labelRef = useRef(label);
@@ -229,7 +231,17 @@ export default function TransitMap({
       </div>
     );
   }
-  return <div ref={containerRef} className={className} />;
+  return (
+    <div className={`relative ${className}`}>
+      {/* h-full, not absolute: maplibre-gl.css sets the container to position: relative. */}
+      <div ref={containerRef} className="h-full w-full" />
+      {!online && (
+        <p className="pointer-events-none absolute left-2 right-14 top-2 rounded-lg bg-white/90 px-2 py-1 text-xs text-ink-600 shadow-sm dark:bg-ink-900/90 dark:text-ink-300">
+          Offline: the street map may be missing. Routes and stops still show.
+        </p>
+      )}
+    </div>
+  );
 }
 
 function setSourceData(map: MlMap | null, id: string, data: object | undefined) {

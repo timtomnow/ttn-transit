@@ -41,28 +41,27 @@ export default defineConfig({
       // `prompt`, not `autoUpdate`: a new deploy is surfaced in-app (see
       // PwaUpdater) with a Refresh button instead of silently waiting.
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'icon.svg', 'icon-maskable.svg'],
+      includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Nansit',
         short_name: 'Nansit',
         description:
           'Nanaimo buses: explore routes with live bus positions and save trips to see when your next bus is coming.',
         theme_color: '#0d9488',
+        // Splash screen: the light background (Android builds it from this,
+        // the name and the 512 icon).
         background_color: '#fafafa',
         display: 'standalone',
         orientation: 'portrait',
         start_url: BASE,
         scope: BASE,
-        // Placeholder SVG icons made from the bold "Nansit" wordmark. PNG sizes
-        // (and apple-touch-icon) land in Phase 11.
+        // "NANsit" wordmark (Phase 11): PNGs for Android/Chrome, SVG for
+        // browsers that take it. Made once from public/icon*.svg.
         icons: [
+          { src: `${BASE}icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: `${BASE}icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: `${BASE}icon-maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           { src: `${BASE}icon.svg`, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          {
-            src: `${BASE}icon-maskable.svg`,
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'maskable',
-          },
         ],
       },
       workbox: {

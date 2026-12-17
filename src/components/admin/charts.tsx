@@ -58,7 +58,7 @@ export function ColumnChart({
         )}
       </p>
       <div className="relative">
-        <span className="absolute -top-2 right-0 bg-white pl-1 text-[10px] tabular-nums text-ink-400 dark:bg-ink-900">
+        <span className="absolute -top-2 right-0 bg-white pl-1 text-[10px] tabular-nums text-ink-500 dark:text-ink-400 dark:bg-ink-900">
           {max.toLocaleString()}
         </span>
         <div
@@ -85,7 +85,7 @@ export function ColumnChart({
           ))}
         </div>
       </div>
-      <div className="mt-1 flex justify-between text-[10px] text-ink-400">
+      <div className="mt-1 flex justify-between text-[10px] text-ink-500 dark:text-ink-400">
         <span>{formatKey(points[0].key)}</span>
         {points.length > 1 && <span>{formatKey(points[points.length - 1].key)}</span>}
       </div>
@@ -118,7 +118,7 @@ export function BarList({
             <span className="shrink-0 tabular-nums text-ink-600 dark:text-ink-300">
               {i.value.toLocaleString()}
               {percent && total > 0 && (
-                <span className="ml-1 text-xs text-ink-400">({Math.round((i.value / total) * 100)}%)</span>
+                <span className="ml-1 text-xs text-ink-500 dark:text-ink-400">({Math.round((i.value / total) * 100)}%)</span>
               )}
             </span>
           </div>

@@ -19,7 +19,7 @@ export function BottomNav() {
             className={({ isActive }) =>
               [
                 'relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition',
-                isActive ? 'text-accent' : 'text-ink-400 dark:text-ink-500',
+                isActive ? 'text-accent' : 'text-ink-500 dark:text-ink-400',
               ].join(' ')
             }
           >

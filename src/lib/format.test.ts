@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAge, formatClock, formatDay, formatDelay, formatEta, formatHhmm, isCountdown } from './format';
+import { describeArrival, formatAge, formatClock, formatDay, formatDelay, formatEta, formatHhmm, isCountdown } from './format';
 import { local } from '@/test/sampleData';
 
 describe('formatting', () => {
@@ -33,5 +33,24 @@ describe('formatting', () => {
     expect(formatDelay(-90)).toBe('2 min early');
     expect(formatAge(12)).toBe('12 s ago');
     expect(formatAge(180)).toBe('3 min ago');
+  });
+
+  it('describes a bus time in one spoken sentence', () => {
+    const now = local('2026-12-16T09:20');
+    const at = local('2026-12-16T09:24');
+    expect(
+      describeArrival({ kind: 'live', at, scheduledAt: at - 120_000, delaySec: 120, now, routeShort: '15', headsign: 'Woodgrove' }),
+    ).toBe('Route 15 to Woodgrove: live, arrives in 4 minutes, at 9:24 am, 2 minutes late.');
+    expect(describeArrival({ kind: 'scheduled', at, scheduledAt: at, now })).toBe('scheduled, arrives in 4 minutes, at 9:24 am.');
+    expect(describeArrival({ kind: 'live', at: now, scheduledAt: now, delaySec: 10, now, routeShort: '5' })).toBe(
+      'Route 5: live, arriving now, at 9:20 am, on time.',
+    );
+    expect(describeArrival({ kind: 'canceled', at, scheduledAt: at, now, routeShort: '5' })).toBe(
+      'Route 5: the 9:24 am bus is canceled.',
+    );
+    const tomorrow = local('2026-12-17T06:05');
+    expect(describeArrival({ kind: 'nodata', at: tomorrow, scheduledAt: tomorrow, now })).toBe(
+      'scheduled, tomorrow at 6:05 am.',
+    );
   });
 });

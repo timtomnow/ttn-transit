@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Bookmark, ChevronRight, Map, Plus, type LucideIcon } from 'lucide-react';
+import { BookOpen, Bookmark, ChevronRight, Map, Plus, type LucideIcon } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { HomeNextBus } from '@/components/trip/HomeNextBus';
 
@@ -56,6 +56,12 @@ export function Home() {
           </li>
         ))}
       </ul>
+      <Link
+        to="/help"
+        className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-ink-50"
+      >
+        <BookOpen size={16} /> New to Nansit? Help &amp; guides
+      </Link>
     </div>
   );
 }

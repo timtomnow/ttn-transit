@@ -6,7 +6,7 @@ const STYLES: Record<PredictionKind, { label: string; cls: string }> = {
   nodata: { label: 'Scheduled', cls: 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-400' },
   canceled: { label: 'Canceled', cls: 'bg-red-500/15 text-red-700 dark:text-red-400' },
   skipped: { label: 'Not stopping', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
-  passed: { label: 'Departed', cls: 'bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-500' },
+  passed: { label: 'Departed', cls: 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300' },
 };
 
 /** "Live" vs "Scheduled" (plus canceled / not stopping / departed). Always shown next to a time. */

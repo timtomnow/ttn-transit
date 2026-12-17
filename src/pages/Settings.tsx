@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { BarChart3, Check, ChevronRight, Github, Info, LayoutGrid, Mail, Monitor, Moon, Sun } from 'lucide-react';
+import { BarChart3, BookOpen, Check, ChevronRight, Github, Info, LayoutGrid, Mail, Monitor, Moon, Sun } from 'lucide-react';
 import { AccountSection } from '@/components/account/AccountSection';
 import { useAuth } from '@/app/auth';
 import { clearUsageQueue, updateUsageState, useAdminDevice } from '@/db/usage';
@@ -100,6 +100,11 @@ export function Settings() {
       <section className="space-y-3">
         <h2 className="label">About</h2>
         <AboutCard />
+        <Link to="/help" className="card flex items-center gap-3 p-4">
+          <BookOpen size={18} className="text-ink-500" />
+          <span className="flex-1 font-medium">Help &amp; guides</span>
+          <ChevronRight size={18} className="text-ink-400" />
+        </Link>
         <Link to="/about" className="card flex items-center gap-3 p-4">
           <Info size={18} className="text-ink-500" />
           <span className="flex-1 font-medium">Data sources, credits &amp; schedule coverage</span>
@@ -203,7 +208,7 @@ function AboutCard() {
           {CONTACT_EMAIL}
         </a>
       </div>
-      <div className="mt-4 border-t border-ink-100 pt-3 text-xs text-ink-400 dark:border-ink-800 dark:text-ink-500">
+      <div className="mt-4 border-t border-ink-100 pt-3 text-xs text-ink-500 dark:border-ink-800 dark:text-ink-400">
         © {new Date().getFullYear()} {OWNER} · v{__APP_VERSION__} · not affiliated with BC Transit
       </div>
     </div>

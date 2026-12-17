@@ -33,11 +33,14 @@
     "maplibre-gl": "^6.21.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.18.8"
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.18.8",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261214.1",
     "@eslint/js": "^9.39.4",
+    "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^22.19.17",
     "@types/papaparse": "^5.5.3",
     "@types/react": "^18.3.12",

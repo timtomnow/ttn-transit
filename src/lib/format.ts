@@ -56,3 +56,41 @@ export function formatAge(sec: number): string {
   if (sec < 3600) return `${Math.round(sec / 60)} min ago`;
   return `${Math.round(sec / 3600)} h ago`;
 }
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/**
+ * One spoken sentence for a bus time, for screen readers (the screen shows
+ * the same facts as separate badges and numbers), e.g.
+ * "Route 15 to Woodgrove: live, arrives in 4 minutes, at 9:24 am, 2 minutes late."
+ * Always says Live or Scheduled.
+ */
+export function describeArrival(opts: {
+  kind: 'live' | 'scheduled' | 'nodata' | 'canceled' | 'skipped' | 'passed';
+  at: number;
+  scheduledAt: number;
+  delaySec?: number;
+  now: number;
+  routeShort?: string;
+  headsign?: string;
+}): string {
+  const { kind, at, scheduledAt, delaySec, now, routeShort, headsign } = opts;
+  const who = [routeShort && `Route ${routeShort}`, headsign && `to ${headsign}`].filter(Boolean).join(' ');
+  const lead = who ? `${who}: ` : '';
+  const clock = formatClock(kind === 'live' ? at : scheduledAt);
+  const day = formatDay(at, now);
+  const when = day === 'Today' ? `at ${clock}` : `${day === 'Tomorrow' ? 'tomorrow' : `on ${day}`} at ${clock}`;
+  if (kind === 'canceled') return `${lead}the ${formatClock(scheduledAt)} bus is canceled.`;
+  if (kind === 'skipped') return `${lead}the ${formatClock(scheduledAt)} bus is not stopping here.`;
+  if (kind === 'passed') return `${lead}departed ${when}.`;
+  const diff = at - now;
+  const min = Math.round(diff / 60_000);
+  const soon = diff < 45_000 ? 'arriving now, ' : min < 60 ? `arrives in ${plural(min, 'minute')}, ` : '';
+  const status = kind === 'live' ? 'live' : 'scheduled';
+  let late = '';
+  if (kind === 'live' && delaySec !== undefined) {
+    const m = Math.round(Math.abs(delaySec) / 60);
+    late = Math.abs(delaySec) < 60 ? ', on time' : `, ${plural(m, 'minute')} ${delaySec > 0 ? 'late' : 'early'}`;
+  }
+  return `${lead}${status}, ${soon}${when}${late}.`;
+}

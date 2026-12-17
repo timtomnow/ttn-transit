@@ -30,7 +30,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 9 | Linear view | ✅ |
 | 10 | Login + cloud sync (Supabase), minimal account data | ✅ |
 | 10B | Anonymous usage analytics + admin dashboard | ✅ |
-| 11 | PWA polish, offline, attribution, help | ⬜ |
+| 11 | PWA polish, offline, attribution, help | ✅ |
 | 12 | Multi-step trips (transfers) — future | ⬜ |
 | 13 | On-time performance tracking — future | ⬜ |
 
@@ -150,6 +150,7 @@ BC Transit GTFS zip ──► scripts/gtfs/build.ts ──► public/data/*.json
 | Auth/sync | **Supabase** (`@supabase/supabase-js` 2.120, dependency) — Phase 10 | Hosted login (bcrypt passwords, emailed codes, 2FA later) + Postgres with row-level security, free tier; building login ourselves on Cloudflare was the riskier option. Project `ttn-transit-production` (§8 #3). **Lazy-loaded** (~57 KB gz chunk) only when a session exists or the login screen opens, so guests never download it |
 | Analytics | Own counters: Worker `POST /ev` → Supabase RPC `log_events` (batched upsert +n). **No third-party analytics SDK, no new dependency.** | Phase 10B; §5.4 |
 | Admin charts | Hand-rolled Tailwind column + bar-list charts (`components/admin/charts.tsx`); add a chart lib only if this becomes painful | Phase 10B |
+| Help | **react-markdown 10** + **remark-gfm 4** (dependencies), **@tailwindcss/typography** (devDependency) | Phase 11. Same in-app Help as plot-my-notes (the ttn-docs reference app): guides are Markdown in `src/content/help/`, rendered with `prose`. Lazy-loaded with the Help pages (~185 KB raw chunk), never in the main bundle |
 | Tests | **Vitest 4** (unit, against `sample-files/`) + **fake-indexeddb** (Dexie repo tests in Node); Playwright MCP for manual UI checks | |
 | Deploy | GitHub Actions → GitHub Pages (`schedule` nightly + push) | Worker deployed with `wrangler deploy` (manual by user) |
 
@@ -1204,7 +1205,7 @@ TOTP enrolment).
   to end after running 0002 and redeploying the Worker
   (docs/supabase-setup.md §7).
 
-### Phase 11 — PWA polish, offline, attribution, help ⬜
+### Phase 11 — PWA polish, offline, attribution, help ✅
 - PNG icon sizes made from the bold "Nansit" wordmark (or a real logo if one
   exists by then), splash colours.
 - Offline: app + last-fetched static data work offline; trip detail shows
@@ -1215,6 +1216,51 @@ TOTP enrolment).
 - In-app Help (ttn-docs skill), feed-expiry warning, empty states, a11y pass
   (contrast, focus, screen-reader labels for ETAs), reduced-motion support.
 - No ttn-backup integration (§8 #8).
+
+**As built (2026-12-17).**
+- **Logo and icons:** the wordmark now reads **NANsit** (the owner's choice;
+  the app's name stays "Nansit" in text, the manifest and titles). Drawn as
+  outlines from Inter Black (SIL OFL), so it's identical on every device:
+  `Logo.tsx` (one `<path>`, `currentColor`), `public/icon.svg`,
+  `icon-maskable.svg` (safe zone), `favicon.svg` ("N"), and PNGs made once
+  with a throwaway script (no project dependency): `icon-192.png`,
+  `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` (180,
+  full bleed), `favicon-32.png`. Manifest lists the PNGs + SVG; splash is
+  `background_color` #fafafa + teal `theme_color`.
+- **Offline:** `hooks/useOnline`. `DataAge` turns into an amber banner
+  ("You're offline" / "Live data unavailable": scheduled times only) on
+  trip, route, stop and Explore. Maps show "Offline: the street map may be
+  missing" over the map (tiles aren't stored for offline: too big, and the
+  line view needs none). Explore's load error is now plain language with
+  **Try again**.
+- **Feed expiry:** `FeedNotice` in `AppShell` (every screen) when the
+  schedule data ends within 3 days or has ended (`feedWindowStatus`).
+- **About:** attribution, disclaimer and the Privacy card were already in
+  place (Phases 5, 10B); checked.
+- **Help:** ttn-docs setup copied from plot-my-notes: `lib/help.ts` (loader,
+  build-time glob), `pages/Help.tsx` (`/help`, `/help/all`,
+  `/help/section/:section`, `/help/:slug`; lazy routes, reachable before
+  choosing guest/login). Guide links go through the router (base path, no
+  reload). 13 guides in `src/content/help/` (Getting started, Explore,
+  Trips, Account & privacy; `order` 10/110/210/310 sets section order).
+  Linked from the sidebar, Settings → About and Home. `help.test.ts` checks
+  frontmatter, section order and that every cross-link exists.
+- **Accessibility:**
+  - Keyboard focus ring (accent outline, `:focus-visible`) on links,
+    buttons, tabs and checkboxes.
+  - Low-contrast text raised (ink-400 → ink-500 on light, ink-500 → ink-400
+    on dark).
+  - Screen readers hear one sentence per bus time
+    (`describeArrival` in `lib/format.ts`, tested), e.g. "Route 15 to
+    Woodgrove: live, arrives in 4 minutes, at 9:24 am, 2 minutes late.",
+    in `ArrivalRow` and `NextBusCard`.
+  - Global `prefers-reduced-motion` (animations/transitions off; Help's
+    smooth scroll too); icon-only buttons all have labels.
+- **Checked in a browser** (isolated tab, test build against `worker:mock`):
+  welcome logo, Help index/guide/links, light + dark, route page online and
+  offline, focus ring. Found and fixed: the offline-note wrapper had
+  collapsed the map to zero height (maplibre-gl.css sets the container to
+  `position: relative`).
 
 ### Phase 12 — Multi-step trips (future) ⬜
 - Wizard: "Add another step" → leg 2 starts at (or near) leg 1's alight stop.

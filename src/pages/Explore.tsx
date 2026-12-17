@@ -82,7 +82,16 @@ export function Explore() {
       <DataAge status={rt.status} ageSec={rt.ageSec} mock={mock} />
 
       {error ? (
-        <EmptyState icon={AlertTriangle} title="Couldn’t load routes" description={error.message} />
+        <EmptyState
+          icon={AlertTriangle}
+          title="Couldn’t load routes"
+          description="The schedule hasn’t been saved on this device yet. Connect to the internet and try again."
+          action={
+            <button className="btn-secondary" onClick={() => window.location.reload()}>
+              Try again
+            </button>
+          }
+        />
       ) : loading || !routes ? (
         <p className="text-sm text-ink-500">Loading routes…</p>
       ) : query.trim() ? (

@@ -75,7 +75,7 @@ export function StepPreview({
               const r = routeById.get(id);
               return (
                 <span key={id} className="flex items-center gap-1.5">
-                  {i > 0 && <span className="text-ink-400">or</span>}
+                  {i > 0 && <span className="text-ink-500 dark:text-ink-400">or</span>}
                   {r && <RouteChip route={r} size="sm" />}
                 </span>
               );

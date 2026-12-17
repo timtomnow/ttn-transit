@@ -2,7 +2,7 @@ import type { RouteInfo } from '@/data/types';
 import type { LiveTripOption } from '@/lib/realtime';
 import { RouteChip } from '@/components/ui/RouteChip';
 import { LiveBadge } from '@/components/realtime/LiveBadge';
-import { formatClock, formatDelay, formatEta, isCountdown } from '@/lib/format';
+import { describeArrival, formatClock, formatDelay, formatEta, isCountdown } from '@/lib/format';
 
 /**
  * The bus to catch: route, countdown, Live/Scheduled, how late it's running,
@@ -34,8 +34,17 @@ export function NextBusCard({
   const moved = p.kind === 'live' && Math.abs(p.at - p.scheduledAt) >= 60_000;
   return (
     <div className="flex items-start gap-3">
-      {route && <RouteChip route={route} size={compact ? 'md' : 'lg'} />}
-      <div className="min-w-0 flex-1">
+      <p className="sr-only">
+        {describeArrival({ ...p, now, routeShort: route?.short })}
+        {alightName ? ` Gets to ${alightName} at ${formatClock(alight.prediction.at)}.` : ''}
+        {detail ? ` ${detail}.` : ''}
+      </p>
+      {route && (
+        <span aria-hidden>
+          <RouteChip route={route} size={compact ? 'md' : 'lg'} />
+        </span>
+      )}
+      <div className="min-w-0 flex-1" aria-hidden>
         <p className={`font-bold tabular-nums leading-none ${compact ? 'text-2xl' : 'text-4xl'}`}>{eta}</p>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-600 dark:text-ink-400">
           <LiveBadge kind={p.kind} />

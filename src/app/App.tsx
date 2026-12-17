@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { PwaUpdater } from '@/components/PwaUpdater';
@@ -25,6 +25,15 @@ import { DevMap } from '@/pages/DevMap';
 import { useSettings } from '@/db/repo';
 import { applyAccent } from '@/lib/accent';
 
+// Help (Phase 11) is lazy: react-markdown and the guides load only when opened.
+const HelpIndex = lazy(() => import('@/pages/Help').then((m) => ({ default: m.HelpIndex })));
+const HelpAll = lazy(() => import('@/pages/Help').then((m) => ({ default: m.HelpAll })));
+const HelpSectionPage = lazy(() => import('@/pages/Help').then((m) => ({ default: m.HelpSectionPage })));
+const GuidePage = lazy(() => import('@/pages/Help').then((m) => ({ default: m.GuidePage })));
+const lazyPage = (node: ReactNode) => (
+  <Suspense fallback={<p className="text-sm text-ink-500">Loading…</p>}>{node}</Suspense>
+);
+
 export function App() {
   // The DB is the source of truth for the accent. The inline script in
   // index.html already applied the localStorage mirror; this covers a fresh
@@ -47,6 +56,11 @@ export function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
+            {/* Help: static routes first so they win over /help/:slug. */}
+            <Route path="/help" element={lazyPage(<HelpIndex />)} />
+            <Route path="/help/all" element={lazyPage(<HelpAll />)} />
+            <Route path="/help/section/:section" element={lazyPage(<HelpSectionPage />)} />
+            <Route path="/help/:slug" element={lazyPage(<GuidePage />)} />
           </Route>
           <Route element={<RequireMode />}>
             <Route element={<AppShell />}>

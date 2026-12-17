@@ -83,9 +83,10 @@ src/
                     once-per-period counts, flush on hide/online, marks the admin's device)
   components/
     layout/         ✓ AppShell (+ scroll restoration for <main>), Sidebar (md+), BottomNav (phone), nav (shared list),
-                    ✓ Logo: the ONLY place the logo is drawn (bold text wordmark for now)
+                    ✓ Logo: the ONLY place the logo is drawn ("NANsit" wordmark as an outline path)
     PwaUpdater.tsx  ✓ "new version → Refresh" pill
-    realtime/       ✓ LiveBadge, DataAge, AlertBanner, ArrivalRow, LiveBusNote (map caption)
+    realtime/       ✓ LiveBadge, DataAge (offline → banner), AlertBanner, ArrivalRow, LiveBusNote (map
+                    caption), FeedNotice (schedule data ending/ended; in AppShell)
     ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text), FavouriteButton (☆ toggle),
                     BackLink (history back, else fallback), UndoToast, Dialog (modal / phone sheet)
     admin/          ✓ charts (Tile, ChartCard, ColumnChart, BarList: hand-rolled, accent colour)
@@ -102,7 +103,7 @@ src/
   data/             ✓ realtimeTypes.ts (Worker JSON, shared with worker/), usageEvents.ts (counter
                     allow-list + wire format + validation, shared with worker/), types.ts (static data format), loader.ts (memoised, hash
                     cache-busting), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta)
-  hooks/            ✓ useRealtime (visibility-aware polling, backoff, mock clock), useNow,
+  hooks/            ✓ useRealtime (visibility-aware polling, backoff, mock clock), useNow, useOnline,
                     useTripBoards (next bus + alerts for several trips, one load/poll)
   db/               ✓ schema.ts (Dexie `ttn-transit`, v4: savedTrips, settings (+ favouriteRouteIds,
                     prefsUpdatedAt, shareUsage), outbox, syncState, usageQueue, usageState), repo.ts (CRUD + live hooks, soft delete +
@@ -122,7 +123,9 @@ src/
                     boardableHeadsigns, shortHeadsign), trip (tripBoard, approachingVehicles,
                     tripAlerts, tripStopIds), linear (linearLine, linearBuses, slotOf,
                     linearBeforeFor)
-    format.ts       ✓ formatClock/Eta (day-aware)/Delay/Age (via lib/time)
+    format.ts       ✓ formatClock/Eta (day-aware)/Delay/Age (via lib/time), describeArrival (screen-reader
+                    sentence for a bus time)
+    help.ts         ✓ Help loader (build-time glob of src/content/help/*.md, frontmatter, headings)
     supabase/       ✓ client.ts (lazy loadSupabase, isSupabaseConfigured, session detection),
                     remote.ts (SyncRemote over saved_trips/user_settings, row mapping), account.ts
                     (profile, accept_terms, set_email_opt_in, delete_my_account), admin.ts
@@ -146,7 +149,8 @@ src/
                     serviceDayStartMs (GTFS noon−12h), gtfsTimeToMs, YMD helpers
     id.ts           ✓ newId()
     accent.ts       ✓ accent presets + applyAccent() (mirrored in index.html bootstrap)
-  pages/            ✓ Login (/login, ?tab=signup), Legal (Terms /terms, Privacy /privacy),
+  content/help/     ✓ 13 ttn-docs guides (Markdown + frontmatter: title, category, order, summary)
+  pages/            ✓ Help (/help, /help/all, /help/section/:section, /help/:slug; lazy), Login (/login, ?tab=signup), Legal (Terms /terms, Privacy /privacy),
                     Welcome, Home, Settings (account, theme/accent/poll interval, Privacy: usage switch +
                     admin link, About card), About (attribution + schedule-data coverage + Privacy card),
                     Admin (/admin: anonymous counts + account totals, admins only), Explore (favourites + all routes, search, live counts),
@@ -222,14 +226,31 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   Reactive reads use `useLiveQuery`. Bump the Dexie version and add a migration
   on any change to the stored shape.
 - **IDs** come from `crypto.randomUUID()` via `newId()`.
+- **Help guides** live in `src/content/help/*.md` and follow the ttn-docs skill
+  (template, exact UI labels, `/help/<slug>` cross-links). Section order comes
+  from `order` (Getting started 10s, Explore 110s, Trips 210s, Account &
+  privacy 310s). When a screen's labels change, update its guide;
+  `help.test.ts` fails on a broken cross-link.
+- **Accessibility:**
+  - Text contrast: `text-ink-500` (light) / `dark:text-ink-400` for secondary
+    text, never `text-ink-400` on light backgrounds.
+  - A bus time shown as badges and numbers gets a `describeArrival`
+    sentence in an `sr-only` span, with the visual parts `aria-hidden`.
+  - Icon-only buttons need an `aria-label`. Focus rings come from
+    `index.css`; don't remove outlines.
+- **Offline:** screens that show bus times use `DataAge`, which becomes the
+  "scheduled times only" banner when offline or the live feed is gone. Don't
+  add a second offline message.
 - **Tailwind classes only.** Use `style={{}}` only for genuinely dynamic values
   such as route colours and vehicle positions. **One responsive layout,
   mobile-first.**
 - **Polling** happens only while the document is visible. Back off on errors.
 - **Branding:** the user-facing name is **Nansit** everywhere (manifest,
   `<title>`, headers). Paths, package names, the Worker (`ttn-transit-rt`) and the
-  Dexie DB stay `ttn-transit`. The logo comes only from `Logo.tsx` (a bold text
-  wordmark for now). There is no ttn-backup integration.
+  Dexie DB stay `ttn-transit`. The logo comes only from `Logo.tsx`: the
+  **"NANsit"** wordmark (capital NAN) as an outline path (Inter Black, OFL).
+  The icons in `public/` (SVG + PNG sizes, apple-touch, favicons) match it; to
+  change the logo, regenerate all of them together. There is no ttn-backup integration.
 - **Attribution:** keep "Transit data provided by BC Transit" plus the map
   attributions visible (About screen and map corner). Never use BC Transit's
   name or logo as branding.
@@ -275,7 +296,9 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
     `gtfs-realtime-bindings` to 0.0.6 (2016).
   - Known, accepted (2026-12-16): moderate `glob`/`minimatch` advisories
     inside `workbox-build` (PWA build) and `protobufjs-cli` (a codegen CLI
-    pulled in by gtfs-realtime-bindings and never executed). Both are
+    pulled in by gtfs-realtime-bindings and never executed). Added
+    2026-12-17: moderate `postcss-selector-parser` inside
+    `@tailwindcss/typography` (build-time CSS, our own stylesheet only). Both are
     build-time only, with our own fixed patterns, so they aren't exploitable
     here, and there's no upstream fix yet. Re-check when workbox or
     gtfs-realtime-bindings release.

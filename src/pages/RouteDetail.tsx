@@ -218,7 +218,7 @@ export function RouteDetail() {
                           <LiveBadge kind={ev.prediction.kind} />
                         </>
                       ) : (
-                        next && <span className="text-xs text-ink-400">No upcoming buses</span>
+                        next && <span className="text-xs text-ink-500 dark:text-ink-400">No upcoming buses</span>
                       )}
                     </span>
                     <ChevronRight size={14} className="shrink-0 self-center text-ink-300" />

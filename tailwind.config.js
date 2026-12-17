@@ -1,3 +1,5 @@
+import typography from '@tailwindcss/typography';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -42,5 +44,6 @@ export default {
       },
     },
   },
-  plugins: [],
+  // Typography: `prose` styles for the in-app Help guides (Phase 11).
+  plugins: [typography],
 };

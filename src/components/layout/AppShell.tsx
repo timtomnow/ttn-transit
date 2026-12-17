@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { BottomNav } from './BottomNav';
+import { FeedNotice } from '@/components/realtime/FeedNotice';
 
 // One responsive shell for both form factors: a left sidebar on md+ screens,
 // a bottom tab bar on phones. The content column is identical either way.
@@ -16,6 +17,7 @@ export function AppShell() {
         style={{ paddingTop: 'var(--safe-top)' }}
       >
         <div className="mx-auto w-full max-w-4xl px-4 py-6 md:px-8 md:py-10">
+          <FeedNotice />
           <Outlet />
         </div>
       </main>

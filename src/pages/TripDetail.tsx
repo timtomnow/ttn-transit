@@ -186,7 +186,7 @@ export function TripDetail() {
             const route = routeById.get(r);
             return (
               <span key={r} className="flex items-center gap-1.5">
-                {i > 0 && <span className="text-xs text-ink-400">or</span>}
+                {i > 0 && <span className="text-xs text-ink-500 dark:text-ink-400">or</span>}
                 {route && <RouteChip route={route} size="sm" />}
               </span>
             );

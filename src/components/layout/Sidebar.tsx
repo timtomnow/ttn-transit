@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Info } from 'lucide-react';
+import { BookOpen, Info } from 'lucide-react';
 import { Logo } from './Logo';
 import { NAV } from './nav';
 
@@ -27,6 +27,12 @@ export function Sidebar() {
               </NavLink>
             </li>
           ))}
+          <li>
+            <NavLink to="/help" className={linkClass}>
+              <BookOpen size={18} />
+              Help
+            </NavLink>
+          </li>
           <li>
             <NavLink to="/about" className={linkClass}>
               <Info size={18} />

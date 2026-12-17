@@ -1,6 +1,6 @@
 import type { RouteInfo } from '@/data/types';
 import type { Prediction } from '@/lib/realtime';
-import { formatClock, formatDelay, formatEta, isCountdown } from '@/lib/format';
+import { describeArrival, formatClock, formatDelay, formatEta, isCountdown } from '@/lib/format';
 import { RouteChip } from '@/components/ui/RouteChip';
 import { LiveBadge } from './LiveBadge';
 
@@ -35,9 +35,16 @@ export function ArrivalRow({
   const clock = formatClock(at);
   return (
     <div className="flex items-center gap-3 py-3">
-      {route ? <RouteChip route={route} /> : <span className="h-8 w-11" />}
-      <div className="min-w-0 flex-1">
-        {headsign && <p className={`truncate font-medium ${struck ? 'text-ink-400 line-through' : ''}`}>{headsign}</p>}
+      {/* Screen readers get one sentence; the badges and numbers below are for the eye. */}
+      <span className="sr-only">
+        {describeArrival({ ...prediction, now, routeShort: route?.short, headsign })}
+        {detail ? ` ${detail}.` : ''}
+      </span>
+      <span aria-hidden className="shrink-0">
+        {route ? <RouteChip route={route} /> : <span className="block h-8 w-11" />}
+      </span>
+      <div className="min-w-0 flex-1" aria-hidden>
+        {headsign && <p className={`truncate font-medium ${struck ? 'text-ink-500 line-through dark:text-ink-400' : ''}`}>{headsign}</p>}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-500 dark:text-ink-400">
           <LiveBadge kind={kind} />
           {kind === 'live' && delaySec !== undefined && (
@@ -49,7 +56,7 @@ export function ArrivalRow({
           {detail && <span className="truncate">{detail}</span>}
         </p>
       </div>
-      <div className={`shrink-0 text-right ${struck ? 'text-ink-400 line-through' : ''}`}>
+      <div aria-hidden className={`shrink-0 text-right ${struck ? 'text-ink-500 line-through dark:text-ink-400' : ''}`}>
         <p className="text-lg font-semibold tabular-nums">{eta}</p>
         {isCountdown(eta) && <p className="text-xs tabular-nums text-ink-500 dark:text-ink-400">{clock}</p>}
       </div>
