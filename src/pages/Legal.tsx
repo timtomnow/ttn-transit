@@ -76,8 +76,12 @@ export function Privacy() {
             “12 accounts”), never anyone’s email or trips. Nobody can see your password.
           </li>
           <li>
-            Supabase, the service that hosts the accounts database and handles logins and login emails. They
-            process it only to run the service.
+            Supabase, the service that hosts the accounts database and handles logins. They process it only to
+            run the service.
+          </li>
+          <li>
+            Google (Gmail), which delivers the login and sign-up emails. It sees your email address and the
+            one-time code in that email, nothing else.
           </li>
         </ul>
         <p>We don’t sell or share your information, and there are no ads or third-party trackers.</p>

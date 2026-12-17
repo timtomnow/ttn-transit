@@ -30,6 +30,22 @@ SQL Editor → New query → paste all of
     `http://localhost:5175/ttn-transit/**`
 - **Sign In / Providers → Email**: enabled, **Confirm email on**, minimum
   password length **8**. Leave every social provider off.
+- **Emails → SMTP Settings (required, do this before the templates).**
+  Supabase's built-in sender only mails addresses on the project's team (about
+  2 an hour), and on the free plan its templates are locked until custom SMTP
+  is on. So without this step, nobody else can sign up. Send through the
+  project Gmail, `timtomnow.github@gmail.com` (not a personal address):
+  1. In that Google account: turn on **2-Step Verification**, then
+     myaccount.google.com → Security → **App passwords** → create one named
+     "Supabase". Paste it straight into Supabase; don't save it anywhere else.
+     Revoke it there if it ever leaks.
+  2. Enable custom SMTP with: sender email `timtomnow.github@gmail.com`,
+     sender name `Nansit`, host `smtp.gmail.com`, port `465`, username
+     `timtomnow.github@gmail.com`, password = the app password.
+  3. **Rate Limits**: emails per hour starts at 30, which is plenty (Gmail
+     allows about 500 a day).
+  4. Google now delivers login emails, so the Privacy page lists it. If the
+     sender ever changes, update `/privacy` (src/pages/Legal.tsx) too.
 - **Email Templates**: the app asks people to *type a code*, because a link
   in an email opens the browser rather than an installed app. Add the code to
   **both** the "Confirm signup" and "Magic Link" templates. For example:
