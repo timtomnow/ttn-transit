@@ -17,6 +17,7 @@ import {
   routeLines,
   routeStops,
   stopPins,
+  tripPins,
   tweenPose,
   vehicleFeatures,
   vehicleIconId,
@@ -88,7 +89,37 @@ describe('route stops', () => {
       ['alight', b],
     ]);
     expect(fc.features[0].geometry.coordinates).toEqual([stops.get(a)!.lon, stops.get(a)!.lat]);
+    expect(fc.features.map((f) => f.properties.label)).toEqual(['A', 'B']);
     expect(stopPins({ alight: 'no-such-stop' }, stops).features).toEqual([]);
+    // The wizard's second bus is C/D; "this stop" on a stop page has no letter.
+    expect(stopPins({ board: a, alight: b }, stops, 1).features.map((f) => f.properties.label)).toEqual(['C', 'D']);
+    expect(stopPins({ stop: a }, stops).features[0].properties.label).toBe('');
+  });
+
+  it('letters every bus of a trip and merges a same-stop change', () => {
+    const ids = r5.patterns[0].stopIds;
+    const at = (stopId: string) => ({ kind: 'stop' as const, stopId });
+    const pinsOf = (legs: Parameters<typeof tripPins>[0]) =>
+      tripPins(legs, stops).features.map((f) => [f.properties.label, f.properties.kind, f.properties.stopId]);
+
+    expect(pinsOf([{ board: at(ids[0]), alight: at(ids[5]) }])).toEqual([
+      ['A', 'board', ids[0]],
+      ['B', 'alight', ids[5]],
+    ]);
+    // Change at the same stop: one pin.
+    expect(pinsOf([{ board: at(ids[0]), alight: at(ids[3]) }, { board: at(ids[3]), alight: at(ids[6]) }])).toEqual([
+      ['A', 'board', ids[0]],
+      ['B·C', 'stop', ids[3]],
+      ['D', 'alight', ids[6]],
+    ]);
+    // Walk to another stop, then a third bus.
+    expect(
+      pinsOf([
+        { board: at(ids[0]), alight: at(ids[2]) },
+        { board: at(ids[3]), alight: at(ids[5]) },
+        { board: at(ids[5]), alight: at(ids[7]) },
+      ]).map((p) => p[0]),
+    ).toEqual(['A', 'B', 'C', 'D·E', 'F']);
   });
 });
 

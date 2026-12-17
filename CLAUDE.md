@@ -150,7 +150,7 @@ src/
     search.ts       ✓ searchRoutes (number first, then name), searchStops (name words / sign number)
     geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine), project.ts
                     (point → distance along shape, loop-aware via a hint; pointAtDistance, bearingDeg)
-    map/            ✓ pure map logic: geojson (routeLines, routeStops, stopPins, boundsOf,
+    map/            ✓ pure map logic: geojson (routeLines, routeStops, stopPins + tripPins = lettered A/B, C/D, E/F pins, boundsOf,
                     routeColors), vehicles (vehicleMarkers snap-to-line, tweenPose, vehicleFeatures),
                     styles (OpenFreeMap positron/dark URLs, attribution strings); map.test.ts
     color.ts        ✓ WCAG contrast, readableTextColor for route chips

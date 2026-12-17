@@ -20,6 +20,7 @@ export function StepStops({
   alight,
   check,
   nearby,
+  legIndex = 0,
   onBoard,
   onAlight,
 }: {
@@ -34,6 +35,8 @@ export function StepStops({
    * the previous bus drops you, nearest first. Only these can be picked.
    */
   nearby?: readonly Walk[];
+  /** Which bus this is (0 = first): sets the map letters (A/B, C/D, E/F). */
+  legIndex?: number;
   onBoard: (stopId: string | undefined) => void;
   onAlight: (stopId: string | undefined) => void;
 }) {
@@ -81,7 +84,8 @@ export function StepStops({
           : allStops,
     [phase, allStops, alightSet, walkTo, boardSet],
   );
-  const pins = useMemo(() => stopPins({ board, alight }, stopById), [board, alight, stopById]);
+  // Letters follow the bus: A/B for the first, C/D the second, E/F the third.
+  const pins = useMemo(() => stopPins({ board, alight }, stopById, legIndex), [board, alight, stopById, legIndex]);
   const bounds = useMemo(() => boundsOf(lines), [lines]);
 
   const pick = (stopId: string) => {

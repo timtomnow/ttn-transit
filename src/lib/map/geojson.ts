@@ -154,26 +154,71 @@ export function routeStops(
   return { type: 'FeatureCollection', features: [...byId.values()] };
 }
 
-/** board / alight: a trip's stops (labelled). stop: "this stop" on a stop page (unlabelled). */
+/**
+ * board: get on (green). alight: get off (red). stop: a change at one stop,
+ * or "this stop" on a stop page (accent colour).
+ */
 export type PinKind = 'board' | 'alight' | 'stop';
-export type PinProps = { kind: PinKind; stopId: string; name: string };
+/**
+ * label: the letter drawn beside the pin. 'A' gets on the first bus and 'B'
+ * gets off it; the second bus is C/D and the third E/F. '' = no label.
+ */
+export type PinProps = { kind: PinKind; stopId: string; name: string; label: string };
 
-/** Pins for the chosen stops (any may be missing). */
+/** Map letter for a trip's stops: leg 0 → A (on) / B (off), leg 1 → C / D, … */
+export const pinLetter = (leg: number, end: 'board' | 'alight') =>
+  String.fromCharCode(65 + leg * 2 + (end === 'alight' ? 1 : 0));
+
+function pinFeature(s: StopInfo, kind: PinKind, label: string): Feature<PointGeometry, PinProps> {
+  return {
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
+    properties: { kind, stopId: s.id, name: s.name, label },
+  };
+}
+
+/**
+ * Pins for the chosen stops (any may be missing). `leg` picks the letters:
+ * 0 = A/B (the default), 1 = C/D, 2 = E/F (the wizard's later buses).
+ */
 export function stopPins(
   pins: Partial<Record<PinKind, string>>,
   stops: ReadonlyMap<string, StopInfo>,
+  leg = 0,
 ): FeatureCollection<PointGeometry, PinProps> {
   const features: Feature<PointGeometry, PinProps>[] = [];
   for (const kind of ['stop', 'board', 'alight'] as const) {
     const s = pins[kind] ? stops.get(pins[kind]!) : undefined;
-    if (s) {
-      features.push({
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
-        properties: { kind, stopId: s.id, name: s.name },
-      });
-    }
+    if (s) features.push(pinFeature(s, kind, kind === 'stop' ? '' : pinLetter(leg, kind)));
   }
+  return { type: 'FeatureCollection', features };
+}
+
+const firstStop = (c: TripLeg['board']) => (c.kind === 'stop' ? c.stopId : c.fromStopId);
+
+/**
+ * Lettered pins for every bus of a trip: A/B, then C/D, then E/F. Getting off
+ * one bus and on the next at the same stop is one pin labelled "B·C".
+ */
+export function tripPins(
+  legs: readonly Pick<TripLeg, 'board' | 'alight'>[],
+  stops: ReadonlyMap<string, StopInfo>,
+): FeatureCollection<PointGeometry, PinProps> {
+  const features: Feature<PointGeometry, PinProps>[] = [];
+  legs.forEach((leg, i) => {
+    const board = stops.get(firstStop(leg.board));
+    const prevOff = i > 0 ? firstStop(legs[i - 1].alight) : undefined;
+    if (board) {
+      if (prevOff === board.id) {
+        features.pop(); // the previous bus's "off" pin, now merged
+        features.push(pinFeature(board, 'stop', `${pinLetter(i - 1, 'alight')}·${pinLetter(i, 'board')}`));
+      } else {
+        features.push(pinFeature(board, 'board', pinLetter(i, 'board')));
+      }
+    }
+    const alight = stops.get(firstStop(leg.alight));
+    if (alight) features.push(pinFeature(alight, 'alight', pinLetter(i, 'alight')));
+  });
   return { type: 'FeatureCollection', features };
 }
 

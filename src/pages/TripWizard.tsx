@@ -199,6 +199,7 @@ export function TripWizard() {
             alight={draft.alight}
             check={check}
             nearby={nearby}
+            legIndex={draft.prev.length}
             onBoard={(b) => update({ board: b, alight: undefined })}
             onAlight={(a) => update({ alight: a })}
           />

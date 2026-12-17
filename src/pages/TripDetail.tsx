@@ -39,7 +39,7 @@ import {
   legSegments,
   muted,
   routeLines,
-  stopPins,
+  tripPins,
   vehicleMarkers,
   type Bounds,
   type LngLat,
@@ -119,12 +119,8 @@ export function TripDetail() {
     () => (segments ? { ...segments, features: [...muted(routeLines(files, routeById)).features, ...segments.features] } : undefined),
     [segments, files, routeById],
   );
-  // Multi-step trips also pin the first change (where you get off the first bus).
-  const changeStop = multi && trip?.legs[0].alight.kind === 'stop' ? trip.legs[0].alight.stopId : undefined;
-  const pins = useMemo(
-    () => stopPins({ board: boardStop, alight: alightStop, stop: changeStop }, stopById),
-    [boardStop, alightStop, changeStop, stopById],
-  );
+  // Lettered pins for every bus: A/B, then C/D, E/F (a same-stop change is "B·C").
+  const pins = useMemo(() => (trip ? tripPins(trip.legs, stopById) : undefined), [trip, stopById]);
   const coming = useMemo(() => (board ? approachingVehicles(board) : []), [board]);
   const vehicles = useMemo(() => vehicleMarkers(ctx, coming, routeById), [ctx, coming, routeById]);
 
