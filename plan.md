@@ -1530,3 +1530,9 @@ Defaults in **bold**. These don't block Phases 1–10. Answer before 10B / 13.
 19. **Passwords:** Supabase Auth only (bcrypt hashes in `auth.users`), never
     stored or logged by us. A magic link is offered as a no-password
     alternative.
+20. **Scope: a tracker, not a journey planner** (decided 2026-12-17). Nansit
+    is for riders who already know their route (often from a Google Maps
+    search) and want to track that bus clearly and quickly on set schedules.
+    No address or place search (geocoding) and no "plan a journey from A to
+    B": it would mean a third-party lookup service and Privacy changes, for
+    something Google already does better.

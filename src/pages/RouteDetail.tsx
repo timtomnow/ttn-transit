@@ -17,7 +17,7 @@ import { useRoutes, useSchedule, useStops } from '@/data/hooks';
 import { useFavouriteRouteIds } from '@/db/repo';
 import { useNow, useRealtime } from '@/hooks/useRealtime';
 import { routeStopLists } from '@/lib/schedule';
-import { alertsFor, locateVehicle, nextByStop, routeCancellations } from '@/lib/realtime';
+import { alertsFor, describeBusPosition, nextByStop, routeCancellations } from '@/lib/realtime';
 import { boundsOf, routeColors, routeLines, routeStops, vehicleMarkers, type PatternFilter } from '@/lib/map';
 import { formatClock, formatEta } from '@/lib/format';
 import { track } from '@/lib/analytics';
@@ -82,15 +82,7 @@ export function RouteDetail() {
 
   const color = routeColors(route).color;
   const bus = pickedBus ? rt.index?.vehicles.find((v) => v.id === pickedBus) : undefined;
-  const busText = (() => {
-    if (!bus) return undefined;
-    const loc = ctx ? locateVehicle(ctx, bus) : null;
-    const name = (i: number) => (loc ? stopById.get(loc.pattern.stopIds[i])?.name : undefined);
-    if (!loc?.progress) return 'Live bus, trip unknown';
-    const p = loc.progress;
-    const where = p.atStop ? `At ${name(p.prevIndex)}` : `Between ${name(p.prevIndex)} and ${name(p.nextIndex)}`;
-    return `${where} · to ${loc.pattern.headsign}`;
-  })();
+  const busText = bus ? describeBusPosition(ctx, bus, (id) => stopById.get(id)?.name) : undefined;
 
   return (
     <div className="space-y-5">

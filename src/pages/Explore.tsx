@@ -57,6 +57,10 @@ export function Explore() {
     <div className="space-y-6">
       <PageHeader title="Explore bus routes" />
 
+      <Link to="/explore/map" className="btn-secondary w-full">
+        <MapIcon size={16} /> See all buses on a map
+      </Link>
+
       <div className="relative">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
         <input

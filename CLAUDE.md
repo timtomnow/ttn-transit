@@ -124,7 +124,7 @@ src/
                     propagation), progress (shape projection), alerts, status,
                     merge (liveStopEvent/liveTripOption/locateVehicle), client (fetch; 'all' or
                     'positions' = vehicles + alerts only), explore (busesByRoute,
-                    alertCountsByRoute, nextByStop, routeCancellations, stopDay,
+                    alertCountsByRoute, nextByStop, routeCancellations, stopDay, busesOnRoutes, describeBusPosition,
                     boardableHeadsigns, shortHeadsign), trip (tripBoard, approachingVehicles,
                     tripAlerts, tripStopIds; multi-step journeys/nextJourney/legBoards), linear (linearLine, linearBuses, slotOf,
                     linearBeforeFor)
@@ -158,13 +158,14 @@ src/
                     serviceDayStartMs (GTFS noon−12h), gtfsTimeToMs, YMD helpers
     id.ts           ✓ newId()
     accent.ts       ✓ accent presets + applyAccent() (mirrored in index.html bootstrap)
-  content/help/     ✓ 13 ttn-docs guides (Markdown + frontmatter: title, category, order, summary)
+  content/help/     ✓ 15 ttn-docs guides (Markdown + frontmatter: title, category, order, summary)
   pages/            ✓ Help (/help, /help/all, /help/section/:section, /help/:slug; lazy), Login (/login, ?tab=signup), Legal (Terms /terms, Privacy /privacy),
                     Welcome, Home, Settings (account, theme/accent/poll interval, Privacy: usage switch +
                     admin link, About: app card, Help link, Data & credits card = BC Transit attribution +
                     disclaimer, map credits, schedule-data coverage; there is no separate About page),
                     Admin (/admin: Usage = anonymous counts + account totals; On-time tab; admins only), Explore (favourites + all routes, search, live counts),
-                    RouteDetail (/explore/route/:id), StopDetail (/explore/stop/:id);
+                    RouteDetail (/explore/route/:id), StopDetail (/explore/stop/:id), ExploreMap (/explore/map:
+                    every route + live bus; Map options in the URL: ?buses=0 ?lines=0 ?hide=ids);
                     DevRealtime (/dev/realtime check page, not in nav);
                     DevMap (/dev/map?route=5-NAN check page, not in nav);
                     TripWizard (/trips/new, /trips/:id/edit; draft in the URL),

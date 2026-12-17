@@ -35,6 +35,8 @@ export {
   alertCountsByRoute,
   boardableHeadsigns,
   busesByRoute,
+  busesOnRoutes,
+  describeBusPosition,
   nextByStop,
   shortHeadsign,
   stopDay,

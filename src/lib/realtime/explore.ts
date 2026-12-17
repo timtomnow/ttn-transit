@@ -8,7 +8,32 @@ import { runsOn } from '@/lib/schedule/context';
 import { addDaysYmd, gtfsTimeToMs, localParts, localToMs } from '@/lib/time';
 import { alertsFor, isAlertActive, isTripCancellationAlert } from './alerts';
 import type { RealtimeIndex } from './match';
-import { isUpcoming, liveStopEvent, type LiveStopEvent } from './merge';
+import { isUpcoming, liveStopEvent, locateVehicle, type LiveStopEvent } from './merge';
+
+/**
+ * Live buses to draw when only some routes are shown (`shown` = null: every
+ * route). A bus whose route is unknown shows only when every route does.
+ */
+export function busesOnRoutes(vehicles: readonly RtVehicle[], shown: ReadonlySet<string> | null): RtVehicle[] {
+  return shown ? vehicles.filter((v) => !!v.routeId && shown.has(v.routeId)) : [...vehicles];
+}
+
+/**
+ * Where a live bus is, in words: "At X · to Y", "Between X and Y · to Y", or
+ * "Live bus, trip unknown" when it can't be tied to a scheduled trip.
+ */
+export function describeBusPosition(
+  ctx: ScheduleContext | undefined,
+  bus: RtVehicle,
+  stopName: (stopId: string) => string | undefined,
+): string {
+  const loc = ctx ? locateVehicle(ctx, bus) : null;
+  if (!loc?.progress) return 'Live bus, trip unknown';
+  const p = loc.progress;
+  const name = (i: number) => stopName(loc.pattern.stopIds[i]);
+  const where = p.atStop ? `At ${name(p.prevIndex)}` : `Between ${name(p.prevIndex)} and ${name(p.nextIndex)}`;
+  return `${where} · to ${loc.pattern.headsign}`;
+}
 
 /** Live buses per route id. */
 export function busesByRoute(vehicles: readonly RtVehicle[]): Map<string, number> {
