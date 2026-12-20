@@ -33,6 +33,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 11 | PWA polish, offline, attribution, help | ✅ |
 | 12 | Multi-step trips (transfers) | ✅ |
 | 13 | On-time performance tracking | ✅ |
+| 14 | Find stops near you or a place (on-device place search) | ✅ |
 
 ---
 
@@ -145,6 +146,7 @@ BC Transit GTFS zip ──► scripts/gtfs/build.ts ──► public/data/*.json
 | PWA | **vite-plugin-pwa**, `registerType: 'prompt'` + `PwaUpdater` | Copy ttn-chords pattern; `404.html` SPA fallback |
 | Icons | **lucide-react** | |
 | Map | **MapLibre GL JS 6** (`maplibre-gl`, dependency) + **OpenFreeMap** vector tiles (no key, free) | §8 #4. Open-source WebGL vector map: smooth pinch/zoom on phones, GeoJSON layers for routes/stops/buses, built-in geolocate + attribution. Lazy-loaded (~304 KB gz chunk + 151 KB gz worker), never in the main bundle. Basemaps: `positron` (light) / `dark` |
+| Place search | Own list in `places/` (OpenStreetMap via the owner's `places:import` + `curated.csv`), shipped as a hashed static asset and searched on the device. **No geocoding service, no new dependency.** | Phase 14; §8 #20 |
 | Realtime proxy | **Cloudflare Worker** (`worker/`, wrangler) + `gtfs-realtime-bindings` | Cache API for 15 s edge caching |
 | Static GTFS build | Node script (`tsx`) + `fflate` (unzip) + `papaparse` (CSV), all **devDependencies** | Runs in CI + locally against `sample-files/`; nothing ships to the phone |
 | Auth/sync | **Supabase** (`@supabase/supabase-js` 2.120, dependency) — Phase 10 | Hosted login (bcrypt passwords, emailed codes, 2FA later) + Postgres with row-level security, free tier; building login ourselves on Cloudflare was the riskier option. Project `ttn-transit-production` (§8 #3). **Lazy-loaded** (~57 KB gz chunk) only when a session exists or the login screen opens, so guests never download it |
@@ -349,7 +351,10 @@ mode, last opened trip.
 **Never collected, anywhere:**
 - plaintext passwords (Supabase stores a bcrypt hash; we never touch it)
 - names, phone numbers, photos or IP addresses
-- GPS location (nearby-stops maths stays on the device)
+- GPS location (nearby-stops maths stays on the device; Phase 14's "Stops near
+  me" keeps the position in memory only: not stored, not in the URL, not sent)
+- place searches (Phase 14: the place list ships with the app and is searched
+  on the device; the only outside lookup is the owner's `places:import`)
 - device fingerprints
 - user, device or install IDs in analytics
 - stop IDs in analytics, because a regular boarding stop can point to someone's
@@ -1457,10 +1462,61 @@ notice" from "bus not signed in / GPS off". Owner's decisions:
   scheduled trips** (tiles + per-route table) and **Most often missed
   trips**. Deploy order: SQL, then Worker, then push.
 
+### Phase 14 — Find stops near you or a place ✅
+Decided 2026-12-20 (§8 #20 narrowed). Two ways to find a stop without knowing
+its name: **Stops near me** (browser geolocation) and **place search** over a
+curated list of landmarks and streets. Both run on the device.
+
+**As built:**
+- **Place list = files in the repo** (`places/`, see its README):
+  - `npm run places:import` (owner only): Overpass query for named landmarks
+    (`CATEGORIES` in `scripts/places/osm.ts`) and named streets in the
+    stops' bounding box; node+area duplicates merged; streets joined by name
+    and split where pieces are > 600 m apart (`ar` = nearest town or
+    neighbourhood); points every ~150 m; kept only within 1.5 km of a served
+    stop; places without an address get the nearest street ("Near …").
+    Writes `places/osm.json` (one entry per line). Retries busy servers.
+  - `places/curated.csv`: the owner's aliases (VIU, NRGH, BC Ferries…), fixes,
+    hidden duplicates and hand-added places. Match by id or unique name; a
+    row that matches nothing (or several) stops the build with its line.
+  - `npm run places:build` merges both into `places/places.json` (compact:
+    street points delta-coded in 1e-5°). First import: 1,738 places + 2,849
+    streets, 453 KB raw / **130 KB gzipped**. `places.test.ts` fails the check
+    if it's stale.
+  - The app imports it with `?url` (hashed asset, lazy: fetched the first
+    time someone types 2+ characters or opens a "near" screen;
+    service-worker CacheFirst). Search: `lib/places/search.ts` (normalised
+    tokens, Road↔Rd etc., ranking exact → prefix → word starts → category;
+    "123 Bowen Rd" finds the street).
+- **Nearby maths** (`lib/places/nearby.ts`): straight-line distance from the
+  origin (your point, a place, or the nearest point of a street); within
+  1 km (`NEAR_RADIUS_M` = `MAX_WALK_M`), else the 3 closest. "Near me" lists
+  keep **the nearest boardable stop per route + direction** (≤ 2 per two-way
+  route, 1 per loop) via `nearSections`.
+- **Where it shows:**
+  - Explore: **Stops near me** button and **Stops near a place or street**
+    in search results → `/explore/near` (asks for the location on arrival)
+    or `/explore/near?place=<id>`: map + list linking to stop pages.
+  - Wizard step 1 (first bus): **Start from a stop near you or a place** →
+    `StopFinder` (search places/stops or **Near me**) → picking a stop sets
+    `?board=` (the existing "Create trip from this stop" flow).
+  - **Where do you get on?** (first bus): **Near me** and place search show the
+    3 closest stops per selected route + direction, with distances.
+  - **Where do you get off?**: place search lists the reachable stops near it,
+    closest first.
+- **Privacy:** the location is asked for only on a tap (or on opening
+  "Stops near me"), kept in React state, never stored, never in the URL.
+  No new usage events. Privacy page and Settings → Data & credits (ODbL
+  credit) updated; not a substantive Terms change, so `TERMS_VERSION` stays.
+- Help: new guide **Find stops near you or a place**; Create a trip updated.
+- No new dependencies (Overpass is plain `fetch`, owner tooling only).
+
 ### Parking lot (not scheduled)
 - Push notifications ("bus is 5 min away" / "your trip has an alert") — needs a
   Worker cron + Web Push (VAPID); iOS supports it for installed PWAs.
-- Nearby stops via geolocation; favourite stops.
+- Favourite stops.
+- Street addresses (house numbers) in the place list, if landmarks + streets
+  aren't enough (Phase 14 sized it: ~50k addresses ≈ 250–700 KB gzipped).
 - Plain JSON export/import of saved trips in Settings (instead of ttn-backup).
 - Reverse-trip shortcut ("make the trip home").
 - Home-screen widgets / shortcuts (manifest `shortcuts` to a saved trip).
@@ -1583,9 +1639,11 @@ Defaults in **bold**. These don't block Phases 1–10. Answer before 10B / 13.
 19. **Passwords:** Supabase Auth only (bcrypt hashes in `auth.users`), never
     stored or logged by us. A magic link is offered as a no-password
     alternative.
-20. **Scope: a tracker, not a journey planner** (decided 2026-12-17). Nansit
-    is for riders who already know their route (often from a Google Maps
-    search) and want to track that bus clearly and quickly on set schedules.
-    No address or place search (geocoding) and no "plan a journey from A to
-    B": it would mean a third-party lookup service and Privacy changes, for
-    something Google already does better.
+20. **Scope: a tracker, not a journey planner** (decided 2026-12-17,
+    narrowed 2026-12-20). Nansit is for riders who already know their route
+    (often from a Google Maps search) and want to track that bus clearly and
+    quickly on set schedules. No "plan a journey from A to B" and no live
+    geocoding service. **Allowed since 2026-12-20 (Phase 14):** finding
+    *stops* near you or near a place/street, using a curated place list that
+    ships with the app and is searched on the device, so no search leaves the
+    phone and no third-party service is involved at runtime.

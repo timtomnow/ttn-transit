@@ -99,7 +99,10 @@ export function alightItems(files: readonly RouteFile[], boardStopId: string): S
  * direction you can board there. A stop both directions use (an exchange
  * bay) appears under each. The nearest direction comes first.
  */
-export function nearSections(files: readonly RouteFile[], nearby: readonly Walk[]): BoardSection[] {
+export function nearSections(
+  files: readonly RouteFile[],
+  nearby: readonly Pick<Walk, 'toStopId' | 'meters'>[],
+): BoardSection[] {
   const distance = new Map(nearby.map((w) => [w.toStopId, w.meters]));
   const sections: BoardSection[] = [];
   const boardableBy = new Map<string, string[]>(); // stop → routes you can board there

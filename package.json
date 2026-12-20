@@ -21,6 +21,8 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "gtfs:sample": "tsx scripts/gtfs/build.ts --from sample-files/GTFS",
     "gtfs:live": "tsx scripts/gtfs/build.ts --live",
+    "places:import": "tsx scripts/places/import.ts",
+    "places:build": "tsx scripts/places/build.ts",
     "worker:dev": "wrangler dev --config worker/wrangler.toml --port 8787",
     "worker:mock": "wrangler dev --config worker/wrangler.toml --env mock --port 8787",
     "worker:deploy": "wrangler deploy --config worker/wrangler.toml",

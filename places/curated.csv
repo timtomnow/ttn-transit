@@ -1,0 +1,15 @@
+id,name,aliases,category,lat,lon,address,hide,note
+w200091020,Vancouver Island University,Malaspina;Malaspina College,,,,,,Nanaimo campus
+r2694349,Nanaimo Regional General Hospital,Hospital;Nanaimo Hospital,,,,,,
+w1203403384,Departure Bay Ferry Terminal,BC Ferries;Departure Bay ferry;Horseshoe Bay ferry,,,,,,
+n1348815512,,,,,,,yes,"Berth 2: duplicate of the ferry terminal"
+n1644780504,,,,,,,yes,"Berth 3: duplicate of the ferry terminal"
+n1644780546,,,,,,,yes,"Berth 2 foot access: duplicate"
+n1644780574,,,,,,,yes,"Berth 3 foot access: duplicate"
+n1644780751,,,,,,,yes,"Berth 1: duplicate"
+w316318293,Nanaimo Airport,YCD;Cassidy airport,,,,,,
+w169520468,Woodgrove Centre,Woodgrove Mall;Woodgrove,,,,,,
+r12545876,Nanaimo North Town Centre,North Town,,,,,,
+w974471290,Country Club Centre,Country Club Mall,,,,,,
+w479133307,Port Place Shopping Centre,Port Place Mall,,,,,,
+,Downtown,Downtown Nanaimo;City centre,Neighbourhood,49.1655,-123.9365,,,Added by hand: OSM has no area for it

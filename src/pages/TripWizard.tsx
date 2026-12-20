@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ChevronLeft, ChevronRight, Footprints, Plus, Save, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Footprints, LocateFixed, Plus, Save, X } from 'lucide-react';
 import { RouteChip } from '@/components/ui/RouteChip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -13,6 +13,7 @@ import { StepRoutes } from '@/components/wizard/StepRoutes';
 import { StepStops } from '@/components/wizard/StepStops';
 import { StepWhen } from '@/components/wizard/StepWhen';
 import { StepPreview } from '@/components/wizard/StepPreview';
+import { StopFinder } from '@/components/places/StopFinder';
 import { useRoutes, useSchedule, useStops } from '@/data/hooks';
 import type { RouteInfo as RouteInfoT, StopInfo as StopInfoT } from '@/data/types';
 import { createSavedTrip, updateSavedTrip, useFavouriteRouteIds, useSavedTrip } from '@/db/repo';
@@ -53,6 +54,8 @@ export function TripWizard() {
   const [params, setParams] = useSearchParams();
   const saved = useSavedTrip(id);
   const [saving, setSaving] = useState(false);
+  // Step 1's "Start from a stop near you or a place" panel (Phase 14).
+  const [finding, setFinding] = useState(false);
 
   // Anonymous counter: the wizard funnel (started → completed).
   useEffect(() => {
@@ -200,6 +203,33 @@ export function TripWizard() {
         />
       )}
 
+      {step === 'routes' && draft.prev.length === 0 && (
+        <div className="card mb-5 p-4">
+          {finding ? (
+            <>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="font-semibold">Start from a stop</h2>
+                <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => setFinding(false)}>
+                  <X size={14} aria-hidden /> Close
+                </button>
+              </div>
+              <StopFinder
+                stops={stops}
+                stopById={stopById}
+                routeById={routeById}
+                onPick={(stopId) => {
+                  setFinding(false);
+                  go({ ...draft, board: stopId, alight: undefined }, 'routes', true);
+                }}
+              />
+            </>
+          ) : (
+            <button type="button" className="btn-secondary w-full" onClick={() => setFinding(true)}>
+              <LocateFixed size={16} aria-hidden /> {draft.board ? 'Start from a different stop' : 'Start from a stop near you or a place'}
+            </button>
+          )}
+        </div>
+      )}
       {step === 'routes' && (
         <StepRoutes
           routes={routes}

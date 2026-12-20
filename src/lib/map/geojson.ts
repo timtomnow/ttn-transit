@@ -278,3 +278,47 @@ export function extendBounds(b: Bounds | null, points: readonly LngLat[]): Bound
 export function boundsKey(b: Bounds | null | undefined): string {
   return b ? b.flat().map((v) => v.toFixed(4)).join(',') : '';
 }
+
+/**
+ * Just these stops (e.g. the stops near a place), each drawn large in the
+ * colour of its first route.
+ */
+export function stopPoints(
+  stopIds: readonly string[],
+  stops: ReadonlyMap<string, StopInfo>,
+  routes: ReadonlyMap<string, RouteInfo>,
+): FeatureCollection<PointGeometry, StopProps> {
+  const features: Feature<PointGeometry, StopProps>[] = [];
+  for (const id of new Set(stopIds)) {
+    const s = stops.get(id);
+    if (!s) continue;
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
+      properties: { stopId: id, name: s.name, timepoint: true, color: routeColors(routes.get(s.routes[0])).color },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/**
+ * A plain pin where a searched place is (a street: its middle point). Its
+ * stopId is '' (not a stop): tap handlers ignore it.
+ */
+export function placePin(name: string, points: readonly [number, number][]): FeatureCollection<PointGeometry, PinProps> {
+  const p = points[Math.floor(points.length / 2)];
+  return {
+    type: 'FeatureCollection',
+    features: p
+      ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [p[1], p[0]] }, properties: { kind: 'stop', stopId: '', name, label: '' } }]
+      : [],
+  };
+}
+
+/** A FeatureCollection of bare points ([lat, lon]), e.g. for boundsOf. */
+export function latLonPoints(points: readonly [number, number][]): FeatureCollection<PointGeometry, Record<string, never>> {
+  return {
+    type: 'FeatureCollection',
+    features: points.map(([lat, lon]) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: {} })),
+  };
+}

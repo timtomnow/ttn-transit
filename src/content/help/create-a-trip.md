@@ -11,14 +11,16 @@ which routes work. Once it's saved, one tap shows your next bus.
 ## Steps
 
 1. Tap **Trips**, then **Create trip** (or **Create trip** on **Home**).
+   Not sure of your stop? Tap **Start from a stop near you or a place**.
 2. **Which bus routes?** Tap a route. If more than one route works for you,
    tap them all: the trip then shows whichever bus comes first. Tap **Next**.
 3. **Where do you get on?** Tap your stop in the list, search for it
-   (**Search stop name or number**), or tap it on the map. The list is
+   (**Stop or place**), tap **Near me**, or tap it on the map. The list is
    grouped by route and direction (for example **To Downtown**), so you can
    tell apart same-named stops on opposite sides of the road.
 4. **Where do you get off?** Tap the stop where you get off. Only stops the
-   routes reach from where you get on are listed. If buses leave your stop in
+   routes reach from where you get on are listed. To find a stop near where
+   you're going, search for the place (for example "VIU"). If buses leave your stop in
    both directions (like an exchange bay), the stops are split by direction:
    pick yours under the way you're going. Tap **Next**.
 5. **When do you take it?** Choose **Now** to see the next buses whenever you
@@ -39,6 +41,7 @@ bus** after choosing your stops.
 ## Related guides
 
 - [Create a trip with a transfer](/help/create-a-trip-with-a-transfer)
+- [Find stops near you or a place](/help/find-stops-near-you-or-a-place)
 - [Read your trip's next bus](/help/read-your-trips-next-bus)
 - [Change when a trip leaves](/help/change-when-a-trip-leaves)
 - [Edit, reorder or delete trips](/help/edit-reorder-or-delete-trips)

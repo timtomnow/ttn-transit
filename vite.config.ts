@@ -88,6 +88,13 @@ export default defineConfig({
               expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 45 },
             },
           },
+          {
+            // The place list (Phase 14): a hashed asset, so a cached copy is
+            // always right for its URL. Fetched only when someone searches.
+            urlPattern: /\/assets\/places-[\w-]+\.json$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'places', expiration: { maxEntries: 2 } },
+          },
         ],
       },
     }),

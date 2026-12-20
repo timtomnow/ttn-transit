@@ -242,6 +242,10 @@ function CreditsCard() {
         <a className={creditLink} href="https://openfreemap.org" target="_blank" rel="noreferrer">
           OpenFreeMap
         </a>
+        . Place and street names for search: © OpenStreetMap contributors, under the{' '}
+        <a className={creditLink} href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noreferrer">
+          ODbL
+        </a>
         .
       </p>
       <div className="border-t border-ink-100 pt-3 dark:border-ink-800">

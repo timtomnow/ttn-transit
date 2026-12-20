@@ -13,6 +13,7 @@ import { Welcome } from '@/pages/Welcome';
 import { Home } from '@/pages/Home';
 import { Explore } from '@/pages/Explore';
 import { ExploreMap } from '@/pages/ExploreMap';
+import { ExploreNear } from '@/pages/ExploreNear';
 import { RouteDetail } from '@/pages/RouteDetail';
 import { StopDetail } from '@/pages/StopDetail';
 import { Trips } from '@/pages/Trips';
@@ -67,6 +68,7 @@ export function App() {
               <Route index element={<Home />} />
               <Route path="/explore" element={<Explore />} />
               <Route path="/explore/map" element={<ExploreMap />} />
+              <Route path="/explore/near" element={<ExploreNear />} />
               <Route path="/explore/route/:routeId" element={<RouteDetail />} />
               <Route path="/explore/stop/:stopId" element={<StopDetail />} />
               <Route path="/trips" element={<Trips />} />

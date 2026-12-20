@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, Info, Search, X } from 'lucide-react';
 import type { RouteFile, RouteInfo, StopInfo } from '@/data/types';
 import { TransitMap } from '@/components/map';
 import { RouteChip } from '@/components/ui/RouteChip';
-import { boundsOf, routeLines, routeStops, stopPins } from '@/lib/map';
+import { boundsOf, latLonPoints, placePin, routeLines, routeStops, stopPins } from '@/lib/map';
 import {
   alightItems,
   alightSections,
@@ -15,7 +15,16 @@ import {
   type StopItem,
   type Walk,
 } from '@/lib/trip';
+import { distanceFrom, NEAR_RADIUS_M, FALLBACK_COUNT, originPoints, type Origin } from '@/lib/places';
+import { useGeolocation } from '@/hooks/useGeolocation';
+import { usePlaceSearch } from '@/hooks/usePlaceSearch';
+import { GeoMessage, NearMeButton } from '@/components/places/NearMeButton';
+import { nearbyNote, nearRadiusText, OriginBanner } from '@/components/places/NearbyStopList';
+import { PlaceHits } from '@/components/places/PlaceHits';
 import { FoldedStopList, SectionHeading, sectionLabel, StopRowButton } from './parts';
+
+/** The get-on list near a place keeps this many stops per route and direction. */
+const NEAR_PER_SECTION = 3;
 
 /**
  * Step 2: where you get on, then where you get off. The get-off list only
@@ -56,6 +65,22 @@ export function StepStops({
   const multi = files.length > 1;
   const phase: 'board' | 'alight' | 'done' = !board ? 'board' : !alight ? 'alight' : 'done';
 
+  // Phase 14: "near me" (get on, first bus only) and "near a place" (both
+  // lists). The origin belongs to the list it was chosen for, so it's
+  // cleared when you move from getting on to getting off.
+  const [origin, setOrigin] = useState<Origin>();
+  const geo = useGeolocation();
+  const { hits: placeHits } = usePlaceSearch(query, { limit: 5 });
+  const canNearMe = !nearby;
+  const resetGeo = geo.reset;
+  useEffect(() => {
+    setOrigin(undefined);
+    resetGeo();
+  }, [phase, resetGeo]);
+  useEffect(() => {
+    if (geo.status === 'ok' && geo.point) setOrigin({ kind: 'me', point: geo.point, accuracyM: geo.accuracyM ?? 0 });
+  }, [geo.status, geo.point, geo.accuracyM]);
+
   const sections = useMemo(() => boardSections(files), [files]);
   // Later buses: only stops within walking distance of the previous bus's
   // stop, under one heading per route and direction you can catch there.
@@ -73,22 +98,78 @@ export function StepStops({
   const alightSecs = useMemo(() => (board ? alightSections(files, board) : null), [files, board]);
   const alightSet = useMemo(() => new Set(alightList.map((i) => i.stopId)), [alightList]);
 
+  // Distances from the origin to the stops of the active list.
+  const originDist = useMemo(() => {
+    if (!origin) return undefined;
+    const pts = originPoints(origin);
+    const ids = phase === 'alight' ? alightSet : boardSet;
+    const out = new Map<string, number>();
+    for (const id of ids) {
+      const st = stopById.get(id);
+      if (st) out.set(id, Math.round(distanceFrom(pts, st.lat, st.lon)));
+    }
+    return out;
+  }, [origin, phase, alightSet, boardSet, stopById]);
+  const originNear = useMemo(() => {
+    if (!originDist) return undefined;
+    const sorted = [...originDist].map(([toStopId, meters]) => ({ toStopId, meters })).sort((a, b) => a.meters - b.meters || a.toStopId.localeCompare(b.toStopId));
+    const within = sorted.filter((w) => w.meters <= NEAR_RADIUS_M);
+    return within.length ? { list: within, within: true } : { list: sorted.slice(0, FALLBACK_COUNT), within: false };
+  }, [originDist]);
+  // Get on near the origin: per route and direction, the few nearest stops.
+  const originBoardSecs = useMemo(
+    () =>
+      originNear && phase === 'board'
+        ? nearSections(files, originNear.list).map((sec) => ({ ...sec, items: sec.items.slice(0, NEAR_PER_SECTION) }))
+        : [],
+    [originNear, phase, files],
+  );
+  // Get off near the origin: the reachable stops, closest first.
+  const originAlight = useMemo(() => {
+    if (!originNear || phase !== 'alight') return [];
+    const byId = new Map(alightList.map((i) => [i.stopId, i]));
+    return originNear.list.map((w) => byId.get(w.toStopId)).filter((i): i is StopItem => !!i);
+  }, [originNear, phase, alightList]);
+  const distNote = (stopId: string) => {
+    const m = originDist?.get(stopId);
+    return m === undefined ? undefined : formatDistance(m);
+  };
+
   // Map: the selected routes, their stops (only reachable ones once you're
   // picking where to get off), and the chosen pins.
   const lines = useMemo(() => routeLines(files, routeById), [files, routeById]);
   const allStops = useMemo(() => routeStops(files, stopById, routeById), [files, stopById, routeById]);
+  const originIds = useMemo(
+    () => (originNear ? new Set(originNear.list.map((w) => w.toStopId)) : undefined),
+    [originNear],
+  );
   const mapStops = useMemo(
     () =>
-      phase === 'alight'
+      originIds
+        ? { ...allStops, features: allStops.features.filter((f) => originIds.has(f.properties.stopId)) }
+        : phase === 'alight'
         ? { ...allStops, features: allStops.features.filter((f) => alightSet.has(f.properties.stopId)) }
         : walkTo
           ? { ...allStops, features: allStops.features.filter((f) => boardSet.has(f.properties.stopId)) }
           : allStops,
-    [phase, allStops, alightSet, walkTo, boardSet],
+    [originIds, phase, allStops, alightSet, walkTo, boardSet],
   );
   // Letters follow the bus: A/B for the first, C/D the second, E/F the third.
-  const pins = useMemo(() => stopPins({ board, alight }, stopById, legIndex), [board, alight, stopById, legIndex]);
-  const bounds = useMemo(() => boundsOf(lines), [lines]);
+  const placeAt = useMemo(
+    () => (origin?.kind === 'place' ? placePin(origin.place.name, [...origin.place.points]) : undefined),
+    [origin],
+  );
+  const pins = useMemo(() => {
+    const p = stopPins({ board, alight }, stopById, legIndex);
+    return placeAt ? { ...p, features: [...p.features, ...placeAt.features] } : p;
+  }, [board, alight, stopById, legIndex, placeAt]);
+  const bounds = useMemo(
+    () =>
+      origin && mapStops.features.length
+        ? boundsOf(mapStops, placeAt ?? latLonPoints(origin.kind === 'me' ? [origin.point] : []))
+        : boundsOf(lines),
+    [origin, mapStops, placeAt, lines],
+  );
 
   const pick = (stopId: string) => {
     setQuery('');
@@ -187,29 +268,44 @@ export function StepStops({
             onStopClick={pick}
           />
 
-          <div className="relative">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
-            <input
-              className="input pl-9 pr-9 [&::-webkit-search-cancel-button]:appearance-none"
-              type="search"
-              placeholder="Search stop name or number"
-              aria-label="Search stops"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {query && (
-              <button
-                type="button"
-                className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-ink-400"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-              >
-                <X size={16} />
-              </button>
+          <div className="flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
+              <input
+                className="input pl-9 pr-9 [&::-webkit-search-cancel-button]:appearance-none"
+                type="search"
+                placeholder="Stop or place"
+                aria-label="Search stops or a place"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-ink-400"
+                  onClick={() => setQuery('')}
+                  aria-label="Clear search"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+            {phase === 'board' && canNearMe && (
+              <NearMeButton
+                status={geo.status}
+                label="Near me"
+                className="btn-secondary shrink-0"
+                onClick={() => {
+                  setQuery('');
+                  geo.request();
+                }}
+              />
             )}
           </div>
+          <GeoMessage status={geo.status} />
 
           {q ? (
+            <div className="space-y-3">
             <ul className="card divide-y divide-ink-100 dark:divide-ink-800">
               {matches.length === 0 && <li className="px-4 py-3 text-sm text-ink-500">No matching stops.</li>}
               {matches.slice(0, 30).map((i) => (
@@ -226,6 +322,89 @@ export function StepStops({
                 </li>
               ))}
             </ul>
+            {placeHits.length > 0 && (
+              <section>
+                <h3 className="label mb-2">
+                  {phase === 'alight' ? 'Get off near a place or street' : 'Get on near a place or street'}
+                </h3>
+                <PlaceHits
+                  hits={placeHits}
+                  onPick={(h) => {
+                    setQuery('');
+                    geo.reset();
+                    setOrigin({ kind: 'place', place: h.place });
+                  }}
+                />
+              </section>
+            )}
+            </div>
+          ) : origin && originNear ? (
+            <div className="space-y-3">
+              <OriginBanner
+                origin={origin}
+                onClear={() => {
+                  setOrigin(undefined);
+                  geo.reset();
+                }}
+              />
+              {phase === 'board' ? (
+                originBoardSecs.length === 0 ? (
+                  <p className="card px-4 py-3 text-sm text-ink-500">None of the selected routes stops near here.</p>
+                ) : (
+                  <>
+                    <p className="text-xs text-ink-500 dark:text-ink-400">
+                      {originNear.within
+                        ? `Stops within ${nearRadiusText}: the ${NEAR_PER_SECTION} closest for each route and direction (straight-line distance).`
+                        : nearbyNote(false, false)}
+                    </p>
+                    {originBoardSecs.map((sec) => (
+                      <section key={sec.key}>
+                        <SectionHeading section={sec} routeById={routeById} />
+                        <ul className="card divide-y divide-ink-100 dark:divide-ink-800">
+                          {sec.items.map((i) => (
+                            <li key={i.stopId}>
+                              <StopRowButton
+                                item={i}
+                                stop={stopById.get(i.stopId)}
+                                routeById={routeById}
+                                showRoutes={multi}
+                                note={[distNote(i.stopId), walkNote(i.stopId)].filter(Boolean).join(' · ')}
+                                onPick={pick}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ))}
+                  </>
+                )
+              ) : originAlight.length === 0 ? (
+                <p className="card px-4 py-3 text-sm text-ink-500">None of the selected routes goes near here from your stop.</p>
+              ) : (
+                <>
+                  <p className="text-xs text-ink-500 dark:text-ink-400">
+                    {originNear.within
+                      ? `Stops you can reach within ${nearRadiusText}, closest first (straight-line distance).`
+                      : nearbyNote(false, false)}
+                  </p>
+                  <ul className="card divide-y divide-ink-100 dark:divide-ink-800">
+                    {originAlight.map((i) => (
+                      <li key={i.stopId}>
+                        <StopRowButton
+                          item={i}
+                          stop={stopById.get(i.stopId)}
+                          routeById={routeById}
+                          showRoutes={multi}
+                          note={distNote(i.stopId)}
+                          detail={directionOf(i.stopId)}
+                          onPick={pick}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
           ) : phase === 'board' && walkTo ? (
             nearSecs.length === 0 ? (
               <p className="card px-4 py-3 text-sm text-ink-500">

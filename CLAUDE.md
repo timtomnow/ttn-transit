@@ -38,6 +38,8 @@ nvm use                # Node 24 (.nvmrc; CI reads the same file. Needs ≥ 24.2
 npm install
 npm run gtfs:sample    # build public/data/ from sample-files/ (dev/build auto-run this if missing)
 npm run gtfs:live      # build public/data/ from BC Transit's live feed
+npm run places:import  # owner: refresh places/ from OpenStreetMap (review, then commit)
+npm run places:build   # after editing places/curated.csv
 npm run worker:dev     # realtime proxy on :8787 against live BC Transit feeds
 npm run worker:mock    # same API serving sample-files/GTFS/*.pb (offline, deterministic)
 npm run dev            # http://localhost:5175/ttn-transit/
@@ -79,6 +81,12 @@ supabase/           ✓ migrations/0001_accounts.sql (Phase 10: profiles, consen
                     log_events, admin_usage, admin_account_stats; drops admin row reads), 0003_ontime.sql
                     (13: watch list, sightings, results, token-gated collect/export/store, admin_ontime),
                     0004_ontime_unassigned.sql (no-bus trips, per-trip outcomes, coverage.unassigned)
+scripts/places/     ✓ import.ts (owner CLI: Overpass → places/osm.json, then build), build.ts (osm.json +
+                    curated.csv → places/places.json), osm.ts (Overpass queries, CATEGORIES, landmarks,
+                    streets: sample/cluster), area.ts (service area, nearest street), merge.ts (curated rules),
+                    places.test.ts (incl. "places.json is up to date")
+places/             ✓ README.md (owner routine), osm.json (imported), curated.csv (hand-edited aliases/
+                    fixes/hides/additions), places.json (built, shipped with the app)
 scripts/ontime/     ✓ score.ts (nightly scorer CLI: ontime_days → export → scoreDay → store; --dry-run)
 src/
   app/              ✓ App (routes), theme provider, RequireMode (→ /welcome until guest/login chosen),
@@ -97,6 +105,8 @@ src/
     admin/          ✓ charts (Tile, ChartCard, ColumnChart, BarList: hand-rolled, accent colour),
                     OnTimePanel (/admin?tab=ontime: watch list, on-time %, trip outcomes, stops, hours,
                     worst trips, most often missed trips)
+  places/         ✓ StopFinder (wizard step 1: places/stops search + Near me), NearbyStopList (+ OriginBanner,
+                    nearbyNote), NearbyMap, PlaceHits, NearMeButton + GeoMessage
   account/        ✓ AccountSection (Settings → Account: guest card or email, sync status, opt-in,
                     password, log out / delete dialogs)
     map/            ✓ index.tsx: the ONLY entry: lazy TransitMap (Suspense + error boundary);
@@ -108,11 +118,12 @@ src/
     trip/           ✓ TripSummary (routes per bus · when · from → to), NextBusCard (hero), DepartureSheet
                     (quick When edit), HomeNextBus (Home card), JourneySteps/JourneyLine (multi-bus:
                     each bus, walk, wait, arrival)
-  data/             ✓ realtimeTypes.ts (Worker JSON, shared with worker/), usageEvents.ts (counter
+  data/             ✓ placeTypes.ts (place list format, encode/decodePoints, unpackPlaces), realtimeTypes.ts (Worker JSON, shared with worker/), usageEvents.ts (counter
                     allow-list + wire format + validation, shared with worker/), types.ts (static data format), loader.ts (memoised, hash
-                    cache-busting), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta)
+                    cache-busting; loadPlaces via ?url), hooks.ts (useRoutes/useStops/useRouteFile/useDataMeta/usePlaces)
   hooks/            ✓ useRealtime (visibility-aware polling, backoff, mock clock), useNow, useOnline,
-                    useTripBoards (next bus + alerts for several trips, one load/poll; cardBus)
+                    useTripBoards (next bus + alerts for several trips, one load/poll; cardBus),
+                    useGeolocation (one-shot, memory only), usePlaceSearch, useNearbyStops
   db/               ✓ schema.ts (Dexie `ttn-transit`, v4: savedTrips, settings (+ favouriteRouteIds,
                     prefsUpdatedAt, shareUsage), outbox, syncState, usageQueue, usageState), repo.ts (CRUD + live hooks, soft delete +
                     restore, favourites; every write queues the outbox; clear/release local account
@@ -152,10 +163,12 @@ src/
                     stopList (boardSections, nearSections, alightItems, alightSections,
                     foldBetweenTimepoints), transfer (MAX_LEGS 3, 1 km walk,
                     2 min buffer, walkMinutes, nearbyStops, tripWalks); trip.test.ts, transfer.test.ts
+    places/         ✓ normalize (tokens: Road→rd…), search (makePlaceIndex, searchPlaces), nearby (Origin,
+                    stopsNear (1 km, else closest 3), nearestByDirection, routesAt); places.test.ts
     search.ts       ✓ searchRoutes (number first, then name), searchStops (name words / sign number)
     geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine), project.ts
                     (point → distance along shape, loop-aware via a hint; pointAtDistance, bearingDeg)
-    map/            ✓ pure map logic: geojson (routeLines, routeStops, stopPins + tripPins = lettered A/B, C/D, E/F pins, boundsOf,
+    map/            ✓ pure map logic: geojson (routeLines, routeStops, stopPoints, placePin, latLonPoints, stopPins + tripPins = lettered A/B, C/D, E/F pins, boundsOf,
                     routeColors), vehicles (vehicleMarkers snap-to-line, tweenPose, vehicleFeatures),
                     styles (OpenFreeMap positron/dark URLs, attribution strings); map.test.ts
     color.ts        ✓ WCAG contrast, readableTextColor for route chips
@@ -163,14 +176,15 @@ src/
                     serviceDayStartMs (GTFS noon−12h), gtfsTimeToMs, YMD helpers
     id.ts           ✓ newId()
     accent.ts       ✓ accent presets + applyAccent() (mirrored in index.html bootstrap)
-  content/help/     ✓ 15 ttn-docs guides (Markdown + frontmatter: title, category, order, summary)
+  content/help/     ✓ 16 ttn-docs guides (Markdown + frontmatter: title, category, order, summary)
   pages/            ✓ Help (/help, /help/all, /help/section/:section, /help/:slug; lazy), Login (/login, ?tab=signup), Legal (Terms /terms, Privacy /privacy),
                     Welcome, Home, Settings (account, theme/accent/poll interval, Privacy: usage switch +
                     admin link, About: app card, Help link, Data & credits card = BC Transit attribution +
                     disclaimer, map credits, schedule-data coverage; there is no separate About page),
                     Admin (/admin: Usage = anonymous counts + account totals; On-time tab; admins only), Explore (favourites + all routes, search, live counts),
                     RouteDetail (/explore/route/:id), StopDetail (/explore/stop/:id), ExploreMap (/explore/map:
-                    every route + live bus; Map options in the URL: ?buses=0 ?lines=0 ?hide=ids);
+                    every route + live bus; Map options in the URL: ?buses=0 ?lines=0 ?hide=ids),
+                    ExploreNear (/explore/near = near me, ?place=<id> = near a place/street);
                     DevRealtime (/dev/realtime check page, not in nav);
                     DevMap (/dev/map?route=5-NAN check page, not in nav);
                     TripWizard (/trips/new, /trips/:id/edit; draft in the URL),
@@ -386,6 +400,18 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   "no bus assigned" only if no bus was seen on it all day and it wasn't
   cancelled (cancelled wins). New RPC arguments get defaults so an older
   Worker or scorer keeps working until redeployed.
+- **Finding stops (Phase 14).** Nansit finds *stops* near you or a place;
+  it is still not a journey planner (plan.md §8 #20).
+  - The place list is `places/` in the repo, searched on the device. Never
+    add a runtime geocoding/search service or send a query anywhere. Only
+    the owner's `places:import` contacts Overpass.
+  - Edit `places/curated.csv`, never `osm.json`/`places.json` by hand; run
+    `places:build` (the check fails if `places.json` is stale).
+  - The device location is asked for only on a tap (or opening
+    `/explore/near`), kept in memory: never stored, never in the URL.
+  - Nearby maths lives in `lib/places/nearby.ts` (1 km straight line, else
+    the 3 closest; nearest stop per route + direction). Keep the OSM (ODbL)
+    credit in Settings → Data & credits.
 - **Browser checks with Playwright MCP:** first confirm the tabs it lists are a
   test browser, not the owner's own browser (2026-12-17: it was attached to the
   owner's real session and navigated their Supabase tab). If any unrelated tab

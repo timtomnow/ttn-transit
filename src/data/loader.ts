@@ -9,6 +9,10 @@
 
 import type { DataMeta, RouteFile, RouteInfo, ServiceDates, StopInfo } from './types';
 import { DATA_SCHEMA_VERSION } from './types';
+import { unpackPlaces, type Place, type PlacesFile } from './placeTypes';
+// The place list (Phase 14) ships with the app: Vite copies it to
+// assets/places-<hash>.json, so the URL changes whenever the list does.
+import placesUrl from '../../places/places.json?url';
 
 const dataUrl = (file: string) => `${import.meta.env.BASE_URL}data/${file}`;
 
@@ -70,6 +74,14 @@ export function loadRoute(routeId: string): Promise<RouteFile> {
     if (!hash) throw new Error(`Unknown route ${routeId}`);
     return getJson<RouteFile>(dataUrl(`route/${encodeURIComponent(routeId)}.json?v=${hash}`));
   });
+}
+
+/**
+ * The searchable place list (~130 KB gzipped). Loaded only when someone
+ * searches or opens a "near" screen; the service worker then keeps it.
+ */
+export function loadPlaces(): Promise<Place[]> {
+  return once('places', async () => unpackPlaces(await getJson<PlacesFile>(placesUrl)));
 }
 
 /** For tests (and a future "reload data" action). */

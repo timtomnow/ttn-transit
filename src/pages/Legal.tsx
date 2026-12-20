@@ -100,8 +100,12 @@ export function Privacy() {
             below go through the same server, which passes them on without your IP address.
           </li>
           <li>
-            “Show my location” on a map uses your device’s location only on the device, to draw the dot. It’s
-            never sent anywhere.
+            “Show my location” on a map and “Stops near me” use your device’s location only on the device, to
+            draw the dot and to work out the closest stops. It’s never saved or sent anywhere.
+          </li>
+          <li>
+            Searching for a place (“VIU”, a street) happens on your device: the place list is downloaded with the app
+            and nothing you type is sent anywhere.
           </li>
         </ul>
       </section>

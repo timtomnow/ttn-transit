@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { DataMeta, RouteFile, RouteInfo, ServiceDates, StopInfo } from './types';
-import { loadMeta, loadRoute, loadRoutes, loadServices, loadStops } from './loader';
+import { loadMeta, loadPlaces, loadRoute, loadRoutes, loadServices, loadStops } from './loader';
+import type { Place } from './placeTypes';
 import { makeContext, type ScheduleContext } from '@/lib/schedule/context';
 
 export type AsyncState<T> = { data?: T; error?: Error; loading: boolean };
@@ -33,6 +34,9 @@ function useLoader<T>(load: (() => Promise<T>) | null, key: string): AsyncState<
 export const useDataMeta = (): AsyncState<DataMeta> => useLoader(loadMeta, 'meta');
 export const useRoutes = (): AsyncState<RouteInfo[]> => useLoader(loadRoutes, 'routes');
 export const useStops = (): AsyncState<StopInfo[]> => useLoader(loadStops, 'stops');
+/** The place list, fetched only once `enabled` (someone started a place search). */
+export const usePlaces = (enabled: boolean): AsyncState<Place[]> =>
+  useLoader(enabled ? loadPlaces : null, enabled ? 'places' : 'places:off');
 /**
  * A schedule-engine context for these routes (services + route files), or
  * nothing while loading. Pass the same ids in any order; it's keyed sorted.

@@ -12,7 +12,7 @@ at each stop.
 
 1. Tap **Explore** in the menu.
 2. Find the route under **All routes**, or type its number or name in the
-   search box (**Route number, name or stop**).
+   search box (**Route, stop or place**).
 3. Tap the route.
 4. If the route runs in two directions, tap the direction you want at the top.
 5. Tap a bus on the map to see where it is.

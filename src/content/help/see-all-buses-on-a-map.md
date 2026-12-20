@@ -12,7 +12,7 @@ the buses and routes nearby.
 ## Steps
 
 1. Tap **Explore**.
-2. Tap **See all buses on a map**.
+2. Tap **All buses map**.
 3. To jump to where you are, tap the location button in the map's corner and
    allow location access. Your location stays on your device.
 4. Zoom in on the area you care about.

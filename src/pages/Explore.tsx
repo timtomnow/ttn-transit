@@ -1,9 +1,10 @@
 // Explore bus routes (Phase 6): favourites first, then all routes, with live
-// bus and alert counts. Typing searches routes (number or name) and stops.
+// bus and alert counts. Typing searches routes (number or name), stops, and
+// (Phase 14) places and streets, which open "Stops near …".
 
 import { useMemo, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ChevronRight, Map as MapIcon, MapPin, Search, Star, X } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, ChevronRight, LocateFixed, Map as MapIcon, MapPin, Search, Star, X } from 'lucide-react';
 import type { RouteInfo } from '@/data/types';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -15,11 +16,14 @@ import { useFavouriteRouteIds } from '@/db/repo';
 import { useNow, useRealtime } from '@/hooks/useRealtime';
 import { alertCountsByRoute, busesByRoute } from '@/lib/realtime';
 import { searchRoutes, searchStops } from '@/lib/search';
+import { usePlaceSearch } from '@/hooks/usePlaceSearch';
+import { PlaceHits } from '@/components/places/PlaceHits';
 
 const ALL_ROUTES: readonly string[] = []; // [] = every route
 
 export function Explore() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const query = params.get('q') ?? '';
   const setQuery = (q: string) => setParams(q ? { q } : {}, { replace: true });
 
@@ -42,6 +46,7 @@ export function Explore() {
   const routeHits = useMemo(() => (routes ? searchRoutes(routes, query) : []), [routes, query]);
   const stopHits = useMemo(() => (stops ? searchStops(stops, query) : []), [stops, query]);
   const routeById = useMemo(() => new Map(routes?.map((r) => [r.id, r])), [routes]);
+  const { hits: placeHits } = usePlaceSearch(query, { limit: 5 });
 
   const row = (r: RouteInfo) => (
     <RouteRow
@@ -57,9 +62,14 @@ export function Explore() {
     <div className="space-y-6">
       <PageHeader title="Explore bus routes" />
 
-      <Link to="/explore/map" className="btn-secondary w-full">
-        <MapIcon size={16} /> See all buses on a map
-      </Link>
+      <div className="grid grid-cols-2 gap-2">
+        <Link to="/explore/map" className="btn-secondary">
+          <MapIcon size={16} /> All buses map
+        </Link>
+        <Link to="/explore/near" className="btn-secondary">
+          <LocateFixed size={16} /> Stops near me
+        </Link>
+      </div>
 
       <div className="relative">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
@@ -67,8 +77,8 @@ export function Explore() {
           className="input pl-9 pr-9 [&::-webkit-search-cancel-button]:appearance-none"
           type="search"
           inputMode="search"
-          placeholder="Route number, name or stop"
-          aria-label="Search routes and stops"
+          placeholder="Route, stop or place"
+          aria-label="Search routes, stops and places"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -132,6 +142,14 @@ export function Explore() {
                   </li>
                 ))}
               </ul>
+            </Section>
+          )}
+          {placeHits.length > 0 && (
+            <Section title="Stops near a place or street">
+              <PlaceHits
+                hits={placeHits}
+                onPick={(h) => navigate(`/explore/near?place=${encodeURIComponent(h.place.id)}`)}
+              />
             </Section>
           )}
         </>
