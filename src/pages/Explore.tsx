@@ -60,7 +60,7 @@ export function Explore() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Explore bus routes" />
+      <PageHeader title="Explore bus routes and stops" />
 
       <div className="grid grid-cols-2 gap-2">
         <Link to="/explore/map" className="btn-secondary">

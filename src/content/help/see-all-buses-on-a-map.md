@@ -11,14 +11,15 @@ the buses and routes nearby.
 
 ## Steps
 
-1. Tap **Explore**.
-2. Tap **All buses map**.
-3. To jump to where you are, tap the location button in the map's corner and
-   allow location access. Your location stays on your device.
-4. Zoom in on the area you care about.
-5. Tap a bus to see where it is and where it's heading. Tap **Route** to open
+1. On **Home**, tap **Live bus map**. (Or tap **Explore**, then **All buses map**.)
+2. To go to a place, street or stop, type it in the search box (**Place or
+   stop**) and tap it: the map zooms there and marks it with a pin. Tap
+   **Clear** to see the whole map again.
+3. Or, to jump to where you are, tap the location button in the map's corner
+   and allow location access. Your location stays on your device.
+4. Tap a bus to see where it is and where it's heading. Tap **Route** to open
    that route's page.
-6. Tap a stop to see the next buses there.
+5. Tap a stop to see the next buses there.
 
 ## Choose what the map shows
 

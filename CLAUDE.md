@@ -105,7 +105,8 @@ src/
     admin/          ✓ charts (Tile, ChartCard, ColumnChart, BarList: hand-rolled, accent colour),
                     OnTimePanel (/admin?tab=ontime: watch list, on-time %, trip outcomes, stops, hours,
                     worst trips, most often missed trips)
-  places/         ✓ StopFinder (wizard step 1: places/stops search + Near me), NearbyStopList (+ OriginBanner,
+  places/         ✓ PlaceStopSearch (shared stops + places box; stopAsPlace), StopFinder (wizard step 1:
+                    search + Near me), NearbyStopList (+ OriginBanner,
                     nearbyNote), NearbyMap, PlaceHits, NearMeButton + GeoMessage
   account/        ✓ AccountSection (Settings → Account: guest card or email, sync status, opt-in,
                     password, log out / delete dialogs)
@@ -184,7 +185,8 @@ src/
                     Admin (/admin: Usage = anonymous counts + account totals; On-time tab; admins only), Explore (favourites + all routes, search, live counts),
                     RouteDetail (/explore/route/:id), StopDetail (/explore/stop/:id), ExploreMap (/explore/map:
                     every route + live bus; Map options in the URL: ?buses=0 ?lines=0 ?hide=ids),
-                    ExploreNear (/explore/near = near me, ?place=<id> = near a place/street);
+                    ExploreNear (/explore/near = near me, ?place=<id> / ?stop=<id>; search box on top),
+                    ExploreMap search (?at=place:<id> | stop:<id> zooms + pins);
                     DevRealtime (/dev/realtime check page, not in nav);
                     DevMap (/dev/map?route=5-NAN check page, not in nav);
                     TripWizard (/trips/new, /trips/:id/edit; draft in the URL),

@@ -21,7 +21,10 @@ on your phone: nothing is sent anywhere.
 2. Tap **Stops near me**, or type a place or street in the search box
    (**Route, stop or place**) and tap it under **Stops near a place or
    street**.
-3. Tap a stop in the list (or on the map) to see its next buses.
+3. To look somewhere else, type a place, street or stop in the search box at
+   the top (**Place or stop**) and tap it. Tap **Near me** to go back to where
+   you are. This works even if location is turned off.
+4. Tap a stop in the list (or on the map) to see its next buses.
 
 ## What you'll see
 

@@ -10,7 +10,7 @@ which routes work. Once it's saved, one tap shows your next bus.
 
 ## Steps
 
-1. Tap **Trips**, then **Create trip** (or **Create trip** on **Home**).
+1. Tap **Trips**, then **Create trip** (or **New trip** on **Home**).
    Not sure of your stop? Tap **Start from a stop near you or a place**.
 2. **Which bus routes?** Tap a route. If more than one route works for you,
    tap them all: the trip then shows whichever bus comes first. Tap **Next**.

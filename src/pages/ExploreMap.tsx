@@ -1,21 +1,24 @@
 // /explore/map: every route and every live bus on one big map. Messy zoomed
 // out, but "show my location" or zooming in shows what's running nearby.
 // Map options (live buses, route lines, which routes) live in the URL so they
-// survive Back: ?buses=0, ?lines=0, ?hide=<route ids>.
+// survive Back: ?buses=0, ?lines=0, ?hide=<route ids>. Phase 14: a search box
+// (stops + places) zooms to what you pick and pins it: ?at=place:<id> or
+// ?at=stop:<id>.
 
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Bus, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { Bus, ChevronRight, MapPin, SlidersHorizontal, X } from 'lucide-react';
 import type { RouteInfo } from '@/data/types';
 import { BackLink } from '@/components/ui/BackLink';
 import { Dialog } from '@/components/ui/Dialog';
 import { RouteChip } from '@/components/ui/RouteChip';
 import { DataAge } from '@/components/realtime/DataAge';
 import { TransitMap } from '@/components/map';
-import { useRoutes, useSchedule, useStops } from '@/data/hooks';
+import { usePlaces, useRoutes, useSchedule, useStops } from '@/data/hooks';
+import { PlaceStopSearch, stopAsPlace } from '@/components/places/PlaceStopSearch';
 import { useRealtime } from '@/hooks/useRealtime';
 import { busesOnRoutes, describeBusPosition, type RtStatus } from '@/lib/realtime';
-import { boundsOf, routeLines, routeStops, vehicleMarkers } from '@/lib/map';
+import { boundsAround, boundsOf, latLonPoints, placePin, routeLines, routeStops, vehicleMarkers } from '@/lib/map';
 
 const ALL_ROUTES: readonly string[] = []; // [] = every route
 
@@ -26,7 +29,8 @@ export function ExploreMap() {
   const showLines = params.get('lines') !== '0';
   const hideParam = params.get('hide') ?? '';
   const hidden = useMemo(() => new Set(hideParam.split(',').filter(Boolean)), [hideParam]);
-  const setOption = (key: 'buses' | 'lines' | 'hide', value: string | null) =>
+  const at = params.get('at') ?? '';
+  const setOption = (key: 'buses' | 'lines' | 'hide' | 'at', value: string | null) =>
     setParams(
       (p) => {
         const next = new URLSearchParams(p);
@@ -46,6 +50,7 @@ export function ExploreMap() {
 
   const { data: routes } = useRoutes();
   const { data: stops } = useStops();
+  const { data: places } = usePlaces(at.startsWith('place:'));
   const allIds = useMemo(() => routes?.map((r) => r.id) ?? null, [routes]);
   const { data: ctx } = useSchedule(allIds);
   // Buses + alerts only: this map shows no arrival times.
@@ -70,8 +75,23 @@ export function ExploreMap() {
     () => (showLines ? routeStops(shownFiles, stopById, routeById) : undefined),
     [showLines, shownFiles, stopById, routeById],
   );
-  // Frame the whole network once; options don't move the map.
-  const bounds = useMemo(() => (allFiles.length ? boundsOf(routeLines(allFiles, routeById)) : null), [allFiles, routeById]);
+  // The searched place or stop (?at=), shown with a pin.
+  const focus = useMemo(() => {
+    if (at.startsWith('place:')) return places?.find((p) => p.id === at.slice(6));
+    const s = at.startsWith('stop:') ? stopById.get(at.slice(5)) : undefined;
+    return s ? stopAsPlace(s) : undefined;
+  }, [at, places, stopById]);
+  const focusPin = useMemo(() => (focus ? placePin(focus.name, [...focus.points]) : undefined), [focus]);
+  // Frame the searched place (a street: all of it; a point: ~500 m around it),
+  // else the whole network once; options don't move the map.
+  const bounds = useMemo(() => {
+    if (focus) {
+      if (focus.points.length > 1) return boundsOf(latLonPoints([...focus.points]));
+      const [lat, lon] = focus.points[0];
+      return boundsAround([lon, lat], 500);
+    }
+    return allFiles.length ? boundsOf(routeLines(allFiles, routeById)) : null;
+  }, [focus, allFiles, routeById]);
   const shownBuses = useMemo(
     () => (showBuses && rt.index ? busesOnRoutes(rt.index.vehicles, shownSet) : []),
     [showBuses, rt.index, shownSet],
@@ -97,18 +117,43 @@ export function ExploreMap() {
         </header>
       </div>
 
+      {stops && (
+        <PlaceStopSearch
+          stops={stops}
+          routeById={routeById}
+          label="Search for a place, street or stop to zoom the map to it"
+          stopsTitle="Go to a stop"
+          placesTitle="Go to a place or street"
+          onStop={(st) => setOption('at', `stop:${st.id}`)}
+          onPlace={(p) => setOption('at', `place:${p.id}`)}
+        />
+      )}
+      {focus && (
+        <div className="flex items-center gap-2 text-sm">
+          <MapPin size={14} className="shrink-0 text-accent" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">
+            Showing <strong>{focus.name}</strong>
+            {focus.detail && <span className="text-ink-500 dark:text-ink-400"> · {focus.detail}</span>}
+          </span>
+          <button type="button" className="btn-ghost shrink-0 px-2 py-1 text-xs" onClick={() => setOption('at', null)}>
+            <X size={14} aria-hidden /> Clear
+          </button>
+        </div>
+      )}
+
       <DataAge status={rt.status} ageSec={rt.ageSec} mock={mock} />
 
       <TransitMap
-        className="h-[calc(100dvh-17rem)] min-h-[18rem] w-full overflow-hidden rounded-2xl md:h-[calc(100dvh-13rem)]"
+        className="h-[calc(100dvh-21rem)] min-h-[18rem] w-full overflow-hidden rounded-2xl md:h-[calc(100dvh-16rem)]"
         label="Map of all routes and live buses"
         lines={lines}
         stops={stopFc}
         vehicles={vehicles}
+        pins={focusPin}
         vehiclesStale={rt.status === 'stale'}
         fitBounds={bounds}
         showLocate
-        onStopClick={(id) => navigate(`/explore/stop/${encodeURIComponent(id)}`)}
+        onStopClick={(id) => id && navigate(`/explore/stop/${encodeURIComponent(id)}`)}
         onVehicleClick={setPickedBus}
       />
 
