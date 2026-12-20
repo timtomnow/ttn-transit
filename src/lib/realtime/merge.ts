@@ -6,8 +6,9 @@ import type { ScheduledStopEvent } from '@/lib/schedule/departures';
 import type { TripOption } from '@/lib/schedule/tripOptions';
 import type { ScheduleContext } from '@/lib/schedule/context';
 import { canceledByAlertAt, type RealtimeIndex } from './match';
-import { predictAt, vehicleStopIndex, type Prediction, type TripTiming } from './predict';
+import { predictAt, scheduledAt, vehicleStopIndex, type Prediction, type TripTiming } from './predict';
 import { vehicleProgress, type VehicleProgress } from './progress';
+import { LIVE_MAX_AGE_SEC } from './status';
 
 const patternCache = new WeakMap<RouteFile, Map<string, Pattern>>();
 
@@ -33,19 +34,48 @@ export type LiveTrip = {
   canceled: boolean;
 };
 
+/** From this long before its start, a trip with no tracked bus is "no bus assigned". */
+export const UNASSIGNED_LEAD_MS = 3 * 60_000;
+
+/** A predicted deviation at least this big (s) is real even without a tracked bus. */
+const REAL_DEVIATION_S = 60;
+
 /**
- * Honest "Live" labels: BC Transit's feed carries predictions for trips that
- * haven't started yet, which mostly just restate the timetable. A trip with no
- * tracked bus that hasn't started stays 'scheduled', unless the feed predicts
- * a real deviation (≥ 1 min, e.g. the bus's previous trip is running late).
+ * Is the vehicle feed fresh enough to say a trip has no bus? A stale copy
+ * might predate the bus signing in to its trip.
  */
-function honest(p: Prediction, tracked: boolean, tripStartMs: number, now: number): Prediction {
-  if (p.kind !== 'live' || tracked || tripStartMs <= now) return p;
-  if (Math.abs(p.delaySec ?? 0) >= 60) return p;
-  return { kind: 'scheduled', scheduledAt: p.scheduledAt, at: p.scheduledAt };
+export function vehiclesFresh(rt: RealtimeIndex | undefined, now: number): boolean {
+  const m = rt?.data.meta.vehicles;
+  if (!m || 'error' in m || m.stale) return false;
+  const ts = m.feedTs ?? m.fetchedAt;
+  return now - ts <= LIVE_MAX_AGE_SEC * 1000;
 }
 
-function tripContext(ctx: ScheduleContext, rt: RealtimeIndex | undefined, t: TripLike, dayStartMs: number) {
+type Assignment = {
+  tracked: boolean;
+  /** The trip runs (or starts within UNASSIGNED_LEAD_MS) now, and the feed is fresh. */
+  due: boolean;
+};
+
+/**
+ * Honest "Live" labels. "Live" means a tracked bus, or a real predicted
+ * deviation (≥ 1 min, e.g. the bus's previous trip is running late).
+ * BC Transit's feed carries zero-delay trip updates for trips with no bus at
+ * all, which only restate the timetable (and drop stops as the clock passes
+ * them), so those are never Live:
+ * - not due yet → 'scheduled';
+ * - due (about to start or running) → 'unassigned' ("No bus assigned"), the
+ *   same with no trip update at all.
+ */
+function honest(p: Prediction, a: Assignment): Prediction {
+  if (a.tracked) return p;
+  if (p.kind !== 'live' && p.kind !== 'scheduled' && p.kind !== 'nodata') return p;
+  if (p.kind === 'live' && Math.abs(p.delaySec ?? 0) >= REAL_DEVIATION_S) return p;
+  const kind = a.due ? 'unassigned' : p.kind === 'live' ? 'scheduled' : p.kind;
+  return { kind, scheduledAt: p.scheduledAt, at: p.scheduledAt };
+}
+
+function tripContext(ctx: ScheduleContext, rt: RealtimeIndex | undefined, t: TripLike, dayStartMs: number, now: number) {
   const pattern = findPattern(ctx, t.routeId, t.patternId);
   if (!pattern) return null;
   const timing: TripTiming = { pattern, timing: t.timing, startSec: t.startSec, dayStartMs };
@@ -66,7 +96,16 @@ function tripContext(ctx: ScheduleContext, rt: RealtimeIndex | undefined, t: Tri
     progress: vehicle ? vehicleProgress(vehicle, pattern, shape) : undefined,
     canceled: !!tu?.canceled,
   };
-  return { timing, tu, vIndex, live, tripStartMs };
+  const assignment: Assignment = {
+    tracked: !!vehicle,
+    due:
+      !!rt &&
+      !live.canceled &&
+      now >= tripStartMs - UNASSIGNED_LEAD_MS &&
+      now <= tripEndMs &&
+      vehiclesFresh(rt, now),
+  };
+  return { timing, tu, vIndex, live, assignment };
 }
 
 export type LiveStopEvent = ScheduledStopEvent & LiveTrip & { prediction: Prediction };
@@ -79,10 +118,10 @@ export function liveStopEvent(
   now: number,
 ): LiveStopEvent {
   const dayStartMs = ev.at - ev.sec * 1000;
-  const c = tripContext(ctx, rt, ev, dayStartMs);
+  const c = tripContext(ctx, rt, ev, dayStartMs, now);
   if (!c) return { ...ev, canceled: false, prediction: { kind: 'scheduled', scheduledAt: ev.at, at: ev.at } };
   const p = predictAt(c.timing, ev.stopIndex, 'dep', c.tu, c.vIndex);
-  return { ...ev, ...c.live, prediction: honest(p, !!c.live.vehicle, c.tripStartMs, now) };
+  return { ...ev, ...c.live, prediction: honest(p, c.assignment) };
 }
 
 export type LiveTripOption = TripOption &
@@ -99,7 +138,7 @@ export function liveTripOption(
   now: number,
 ): LiveTripOption {
   const dayStartMs = o.board.at - o.board.sec * 1000;
-  const c = tripContext(ctx, rt, o, dayStartMs);
+  const c = tripContext(ctx, rt, o, dayStartMs, now);
   const fallback = (s: TripOption['board']): Prediction => ({ kind: 'scheduled', scheduledAt: s.at, at: s.at });
   if (!c) {
     return {
@@ -114,13 +153,36 @@ export function liveTripOption(
     ...c.live,
     board: {
       ...o.board,
-      prediction: honest(predictAt(c.timing, o.board.index, 'dep', c.tu, c.vIndex), !!c.live.vehicle, c.tripStartMs, now),
+      prediction: honest(predictAt(c.timing, o.board.index, 'dep', c.tu, c.vIndex), c.assignment),
     },
     alight: {
       ...o.alight,
-      prediction: honest(predictAt(c.timing, o.alight.index, 'arr', c.tu, c.vIndex), !!c.live.vehicle, c.tripStartMs, now),
+      prediction: honest(predictAt(c.timing, o.alight.index, 'arr', c.tu, c.vIndex), c.assignment),
     },
   };
+}
+
+/**
+ * Is this run of a trip due now with no bus on it ("No bus assigned")? Same
+ * rule as the stop labels, judged at the next stop it hasn't passed.
+ */
+export function isUnassigned(
+  ctx: ScheduleContext,
+  rt: RealtimeIndex | undefined,
+  t: TripLike,
+  dayStartMs: number,
+  now: number,
+): boolean {
+  const c = tripContext(ctx, rt, t, dayStartMs, now);
+  if (!c || c.assignment.tracked || !c.assignment.due) return false;
+  const n = c.timing.pattern.stopIds.length;
+  let index = 0;
+  while (index < n - 1 && scheduledAt(c.timing, index, 'dep') < now) index++;
+  for (; index < n; index++) {
+    const p = predictAt(c.timing, index, 'dep', c.tu, c.vIndex);
+    if (p.kind !== 'passed') return honest(p, c.assignment).kind === 'unassigned';
+  }
+  return false;
 }
 
 /**

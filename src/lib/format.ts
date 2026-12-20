@@ -66,7 +66,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
  * Always says Live or Scheduled.
  */
 export function describeArrival(opts: {
-  kind: 'live' | 'scheduled' | 'nodata' | 'canceled' | 'skipped' | 'passed';
+  kind: 'live' | 'scheduled' | 'unassigned' | 'nodata' | 'canceled' | 'skipped' | 'passed';
   at: number;
   scheduledAt: number;
   delaySec?: number;
@@ -86,7 +86,7 @@ export function describeArrival(opts: {
   const diff = at - now;
   const min = Math.round(diff / 60_000);
   const soon = diff < 45_000 ? 'arriving now, ' : min < 60 ? `arrives in ${plural(min, 'minute')}, ` : '';
-  const status = kind === 'live' ? 'live' : 'scheduled';
+  const status = kind === 'live' ? 'live' : kind === 'unassigned' ? 'no bus assigned, scheduled' : 'scheduled';
   let late = '';
   if (kind === 'live' && delaySec !== undefined) {
     const m = Math.round(Math.abs(delaySec) / 60);

@@ -19,7 +19,8 @@ so you can check a stop without saving a trip.
 
 The stop page shows the routes that serve it, a map around the stop, and the
 coming buses with their times. Today's buses are marked **Live** or
-**Scheduled**; other days show scheduled times only.
+**Scheduled**, or **No bus assigned** when a bus should be on its way but none
+is reporting on that trip; other days show scheduled times only.
 
 To save this stop as a trip, tap **Create trip from this stop** at the bottom.
 

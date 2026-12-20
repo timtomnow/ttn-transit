@@ -5,7 +5,7 @@ import { RouteChip } from '@/components/ui/RouteChip';
 import { BarList, ChartCard, ColumnChart, Tile } from './charts';
 import { useSavedTrips } from '@/db/repo';
 import { fetchOntime, ontimeWatch, type OntimeResult } from '@/lib/supabase/admin';
-import { formatAvgDelay, formatTripStart, groupCounts, pct, sumCounts } from '@/lib/ontime/metrics';
+import { formatAvgDelay, formatTripStart, groupCounts, pct, sumCounts, tripOutcomes, tripOutcomesByRoute } from '@/lib/ontime/metrics';
 import { bucketsBetween } from '@/lib/usage/metrics';
 import { shortStopName } from '@/lib/trip';
 import { addDaysYmd, formatYmd } from '@/lib/time';
@@ -24,7 +24,8 @@ const pctText = (v: number | null) => (v === null ? '–' : `${v}%`);
 /**
  * /admin → On-time (Phase 13): pick the watched routes, then how often their
  * buses leave timed stops on time (3 min early to 5 min late), by route, day,
- * stop and hour, the worst trips, and how many trips were actually seen.
+ * stop and hour, the worst trips, and what happened to every scheduled trip
+ * (ran, cancelled, no bus assigned, unknown).
  */
 export function OnTimePanel({
   client,
@@ -98,10 +99,9 @@ export function OnTimePanel({
   const perRoute = data ? groupCounts(data.byRouteDay, (r) => r.routeId) : new Map();
   const perStop = data ? groupCounts(data.byStop, (r) => `${r.routeId}|${r.stopId}`) : new Map();
   const cov = data?.coverage ?? [];
-  const scheduledKnown = cov.filter((c) => c.scheduled !== null);
-  const seen = scheduledKnown.reduce((a, c) => a + c.observed, 0);
-  const scheduled = scheduledKnown.reduce((a, c) => a + (c.scheduled ?? 0), 0);
-  const canceled = cov.reduce((a, c) => a + c.canceled, 0);
+  const outcomes = tripOutcomes(cov);
+  const outcomesByRoute = [...tripOutcomesByRoute(cov)].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+  const ofScheduled = (n: number) => (outcomes.scheduled ? pctText(pct(n, outcomes.scheduled)) : n.toLocaleString());
 
   return (
     <div className="space-y-5">
@@ -177,15 +177,51 @@ export function OnTimePanel({
             <Tile label="Early" value={pctText(pct(total.early, total.n))} hint="more than 3 min early" />
             <Tile label="Average" value={formatAvgDelay(total.sumDelay, total.n)} hint={`${total.n.toLocaleString()} timed-stop checks`} />
           </div>
-          <Tile
-            label="Coverage"
-            value={scheduled ? pctText(pct(seen, scheduled)) : '–'}
-            hint={
-              scheduled
-                ? `${seen.toLocaleString()} of ${scheduled.toLocaleString()} scheduled trips seen · ${canceled} cancelled. Trips with no GPS aren’t counted either way.`
-                : 'Not enough data yet.'
-            }
-          />
+          <ChartCard
+            title="What happened to scheduled trips"
+            note="Ran: a bus was measured on it. No bus assigned: it was due but no bus ever reported on it, and it wasn’t cancelled (maybe cancelled without notice, or its bus wasn’t signed in). Unknown: none of these (e.g. recording was down)."
+          >
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Tile label="Ran" value={ofScheduled(outcomes.ran)} hint={`${outcomes.ran.toLocaleString()} trips`} />
+              <Tile label="Cancelled" value={ofScheduled(outcomes.canceled)} hint={`${outcomes.canceled.toLocaleString()} trips`} />
+              <Tile label="No bus assigned" value={ofScheduled(outcomes.unassigned)} hint={`${outcomes.unassigned.toLocaleString()} trips`} />
+              <Tile
+                label="Unknown"
+                value={outcomes.scheduled ? ofScheduled(outcomes.unknown) : '–'}
+                hint={outcomes.scheduled ? `of ${outcomes.scheduled.toLocaleString()} scheduled` : 'Not enough data yet.'}
+              />
+            </div>
+            {outcomesByRoute.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm tabular-nums">
+                  <thead className="text-left text-xs text-ink-500 dark:text-ink-400">
+                    <tr>
+                      <th className="py-1 pr-2 font-medium">Route</th>
+                      <th className="px-2 py-1 text-right font-medium">Scheduled</th>
+                      <th className="px-2 py-1 text-right font-medium">Ran</th>
+                      <th className="px-2 py-1 text-right font-medium">Cancelled</th>
+                      <th className="px-2 py-1 text-right font-medium">No bus</th>
+                      <th className="py-1 pl-2 text-right font-medium">Unknown</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-ink-100 dark:divide-ink-800">
+                    {outcomesByRoute.map(([id, o]) => (
+                      <tr key={id}>
+                        <td className="py-1.5 pr-2">
+                          {routeById.get(id) ? <RouteChip route={routeById.get(id)!} size="sm" /> : id}
+                        </td>
+                        <td className="px-2 py-1.5 text-right">{o.scheduled ? o.scheduled.toLocaleString() : '–'}</td>
+                        <td className="px-2 py-1.5 text-right">{o.ran.toLocaleString()}</td>
+                        <td className="px-2 py-1.5 text-right">{o.canceled.toLocaleString()}</td>
+                        <td className="px-2 py-1.5 text-right">{o.unassigned.toLocaleString()}</td>
+                        <td className="py-1.5 pl-2 text-right">{o.scheduled ? o.unknown.toLocaleString() : '–'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </ChartCard>
 
           <ChartCard title="On time, by day" note="Share of timed-stop checks within 3 min early to 5 min late.">
             <ColumnChart
@@ -271,9 +307,32 @@ export function OnTimePanel({
             )}
           </ChartCard>
 
+          <ChartCard title="Most often missed trips" note="Trips cancelled or with no bus assigned most often, across the range.">
+            {!data.missedTrips?.length ? (
+              <p className="text-sm text-ink-500 dark:text-ink-400">None in this range.</p>
+            ) : (
+              <ul className="divide-y divide-ink-100 text-sm dark:divide-ink-800">
+                {data.missedTrips.map((t) => (
+                  <li key={`${t.routeId}|${t.directionId}|${t.tripStart}`} className="flex items-center gap-3 py-2">
+                    {routeById.get(t.routeId) && <RouteChip route={routeById.get(t.routeId)!} size="sm" />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">
+                        {formatTripStart(t.tripStart)} to {t.headsign || '(unknown)'}
+                      </span>
+                      <span className="text-xs text-ink-500 dark:text-ink-400">
+                        {t.canceled} cancelled · {t.unassigned} no bus assigned
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ChartCard>
+
           <p className="text-xs text-ink-500 dark:text-ink-400">
             Measured from live bus positions read once a minute, so each time is accurate to about ±1 minute. Times are
-            when the bus left each timed stop (arrival at the last stop).
+            when the bus left each timed stop (arrival at the last stop). Cancellations and trips with no bus are checked
+            every 5 minutes.
           </p>
         </>
       )}

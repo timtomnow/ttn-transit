@@ -11,6 +11,14 @@
 //   on time 3 min early … 5 min late    (−180 s ≤ delay ≤ 300 s)
 //   late    more than 5 min late       (delay > 300 s)
 // Owner's decision, 2026-12-17 (plan.md §8 #14).
+//
+// Each scheduled trip of a watched route also gets an outcome:
+//   ran         a bus was seen on it (measured trips are in `trips`)
+//   canceled    the feed cancelled it (trip update or per-trip alert)
+//   unassigned  "no bus assigned": seen started with no bus, never had one,
+//               and not cancelled. Ambiguous on purpose: it may have been
+//               cancelled without notice, or its bus wasn't signed in.
+// Scheduled trips with none of these are unknown (e.g. the collector was down).
 
 import type { Pattern } from '@/data/types';
 import { arrOffset, depOffset, runsOn, type ScheduleContext } from '@/lib/schedule/context';
@@ -30,11 +38,15 @@ export function classify(delayS: number): Verdict {
 /** From ontime_export. Times are unix ms. */
 export type ObsRow = { r: string; dir: number; s: number; q: number; st: string; first: number; last: number; x: boolean };
 export type CanceledRow = { r: string; dir: number; s: number };
+/** A trip seen started with no bus (first/last time, unix ms). */
+export type UnassignedRow = { r: string; dir: number; s: number; first: number; last: number };
 export type DayInput = {
   /** Service day, YYYY-MM-DD. */
   day: string;
   obs: readonly ObsRow[];
   canceled: readonly CanceledRow[];
+  /** Absent from databases before migration 0004. */
+  unassigned?: readonly UnassignedRow[];
   watched: readonly string[];
   /** Whether the schedule data's calendar covers this day (else "scheduled" is unknown). */
   scheduleCovers: boolean;
@@ -43,8 +55,10 @@ export type DayInput = {
 type Counts = { n: number; early: number; onTime: number; late: number; sum: number; max: number };
 export type DailyRow = Counts & { r: string; st: string; h: number };
 export type TripRow = Counts & { r: string; dir: number; s: number; hs: string };
-export type CoverageRow = { r: string; scheduled: number | null; observed: number; canceled: number };
-export type DayScore = { daily: DailyRow[]; trips: TripRow[]; coverage: CoverageRow[] };
+export type CoverageRow = { r: string; scheduled: number | null; observed: number; canceled: number; unassigned: number };
+export type Outcome = 'canceled' | 'unassigned';
+export type OutcomeRow = { r: string; dir: number; s: number; hs: string; o: Outcome };
+export type DayScore = { daily: DailyRow[]; trips: TripRow[]; coverage: CoverageRow[]; outcomes: OutcomeRow[] };
 
 const empty = (): Counts => ({ n: 0, early: 0, onTime: 0, late: 0, sum: 0, max: 0 });
 function add(c: Counts, delay: number) {
@@ -134,15 +148,37 @@ export function scoreDay(ctx: ScheduleContext, input: DayInput): DayScore {
     trips.push(t);
   }
 
-  const coverage = [...new Set([...input.watched, ...observed.keys()])].sort().map((r): CoverageRow => {
+  // Outcomes for trips that didn't run: cancelled wins over "no bus".
+  const tripKey = (r: string, dir: number, s: number) => `${r}|${dir}|${s}`;
+  const outcomes = new Map<string, OutcomeRow>();
+  const headsign = (r: string, dir: number, s: number) => findTrip(ctx, r, dir, s, ymd)?.p.headsign ?? '';
+  for (const c of input.canceled) {
+    const k = tripKey(c.r, c.dir, c.s);
+    if (!outcomes.has(k)) outcomes.set(k, { r: c.r, dir: c.dir, s: c.s, hs: headsign(c.r, c.dir, c.s), o: 'canceled' });
+  }
+  for (const u of input.unassigned ?? []) {
+    const k = tripKey(u.r, u.dir, u.s);
+    if (outcomes.has(k) || groups.has(k)) continue; // cancelled, or a bus was seen on it after all
+    outcomes.set(k, { r: u.r, dir: u.dir, s: u.s, hs: headsign(u.r, u.dir, u.s), o: 'unassigned' });
+  }
+  const unassigned = new Map<string, number>();
+  for (const o of outcomes.values()) if (o.o === 'unassigned') unassigned.set(o.r, (unassigned.get(o.r) ?? 0) + 1);
+
+  const coverage = [...new Set([...input.watched, ...observed.keys(), ...unassigned.keys()])].sort().map((r): CoverageRow => {
     let scheduled: number | null = null;
     const file = ctx.routes.get(r);
     if (input.scheduleCovers && file) {
       scheduled = 0;
       for (const p of file.patterns) for (const [, , serviceId] of p.trips) if (runsOn(ctx, serviceId, ymd)) scheduled++;
     }
-    return { r, scheduled, observed: observed.get(r) ?? 0, canceled: input.canceled.filter((c) => c.r === r).length };
+    return {
+      r,
+      scheduled,
+      observed: observed.get(r) ?? 0,
+      canceled: input.canceled.filter((c) => c.r === r).length,
+      unassigned: unassigned.get(r) ?? 0,
+    };
   });
 
-  return { daily: [...daily.values()], trips, coverage };
+  return { daily: [...daily.values()], trips, coverage, outcomes: [...outcomes.values()] };
 }

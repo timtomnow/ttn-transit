@@ -82,9 +82,39 @@ describe('scoring a trip from its sightings', () => {
     const early = scoreDay(ctx, { day: DAY, obs: sightings(-240), canceled: [{ r: '5-NAN', dir: 0, s: 1 }], watched: ['5-NAN', '40-NAN'], scheduleCovers: false });
     expect(early.trips[0].early).toBeGreaterThan(0);
     expect(early.coverage).toEqual([
-      { r: '40-NAN', scheduled: null, observed: 0, canceled: 0 },
-      { r: '5-NAN', scheduled: null, observed: 1, canceled: 1 },
+      { r: '40-NAN', scheduled: null, observed: 0, canceled: 0, unassigned: 0 },
+      { r: '5-NAN', scheduled: null, observed: 1, canceled: 1, unassigned: 0 },
     ]);
+  });
+
+  it('gives "no bus assigned" its own outcome, only when no bus was ever seen and it wasn’t cancelled', () => {
+    const other = p.trips.find(([s]) => s !== trip.startSec)!;
+    const third = p.trips.find(([s]) => s !== trip.startSec && s !== other[0])!;
+    const seenLate = { r: '5-NAN', dir: p.directionId, s: trip.startSec, first: 1, last: 2 }; // later got a bus
+    const never = { r: '5-NAN', dir: p.directionId, s: other[0], first: 1, last: 2 };
+    const alsoCanceled = { r: '5-NAN', dir: p.directionId, s: third[0], first: 1, last: 2 };
+    const day = scoreDay(ctx, {
+      day: DAY,
+      obs: sightings(0),
+      canceled: [{ r: '5-NAN', dir: p.directionId, s: third[0] }],
+      unassigned: [seenLate, never, alsoCanceled],
+      watched: ['5-NAN'],
+      scheduleCovers: true,
+    });
+    expect(day.outcomes).toEqual(
+      expect.arrayContaining([
+        { r: '5-NAN', dir: p.directionId, s: other[0], hs: p.headsign, o: 'unassigned' },
+        { r: '5-NAN', dir: p.directionId, s: third[0], hs: p.headsign, o: 'canceled' },
+      ]),
+    );
+    expect(day.outcomes).toHaveLength(2);
+    expect(day.coverage[0]).toMatchObject({ r: '5-NAN', observed: 1, canceled: 1, unassigned: 1 });
+  });
+
+  it('still scores a day exported before migration 0004 (no unassigned list)', () => {
+    const day = scoreDay(ctx, { day: DAY, obs: sightings(0), canceled: [], watched: ['5-NAN'], scheduleCovers: true });
+    expect(day.outcomes).toEqual([]);
+    expect(day.coverage[0].unassigned).toBe(0);
   });
 
   it('ignores sightings that match no scheduled trip, or are wildly off', () => {

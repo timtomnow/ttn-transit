@@ -70,13 +70,15 @@ scripts/gtfs/       ✓ build.ts (CLI: --from <dir|zip> | --live), ensure.ts (pr
 worker/             ✓ realtime proxy: wrangler.toml (prod + `mock` env), src/handler.ts
                     (routes, CORS, cache, stale fallback, ?routes= filter), src/decode.ts
                     (protobuf → JSON), src/usage.ts (POST /ev: supabaseSink, RateLimiter),
-                    src/ontime.ts (Phase 13 cron collector: vehicleObs, canceledTrips, collectOnce),
+                    src/ontime.ts (Phase 13 cron collector: vehicleObs, canceledTrips (+ alert-only),
+                    unassignedTrips, collectOnce),
                     src/index.ts (CF entry + scheduled), src/mock.ts (fixtures entry),
                     test/ (decode + handler + usage + ontime, run in Node)
 supabase/           ✓ migrations/0001_accounts.sql (Phase 10: profiles, consent log, saved_trips,
                     user_settings, sync_guard, RLS, account RPCs), 0002_usage.sql (10B: usage_daily,
                     log_events, admin_usage, admin_account_stats; drops admin row reads), 0003_ontime.sql
-                    (13: watch list, sightings, results, token-gated collect/export/store, admin_ontime)
+                    (13: watch list, sightings, results, token-gated collect/export/store, admin_ontime),
+                    0004_ontime_unassigned.sql (no-bus trips, per-trip outcomes, coverage.unassigned)
 scripts/ontime/     ✓ score.ts (nightly scorer CLI: ontime_days → export → scoreDay → store; --dry-run)
 src/
   app/              ✓ App (routes), theme provider, RequireMode (→ /welcome until guest/login chosen),
@@ -88,12 +90,13 @@ src/
     layout/         ✓ AppShell (+ scroll restoration for <main>), Sidebar (md+; the logo links Home, nav = the NAV list only), BottomNav (phone), nav (shared list),
                     ✓ Logo: the ONLY place the logo is drawn ("NANsit" wordmark as an outline path)
     PwaUpdater.tsx  ✓ "new version → Refresh" pill
-    realtime/       ✓ LiveBadge, DataAge (offline → banner), AlertBanner, ArrivalRow, LiveBusNote (map
+    realtime/       ✓ LiveBadge (Live / Scheduled / No bus assigned / …), DataAge (offline → banner), AlertBanner, ArrivalRow, LiveBusNote (map
                     caption), FeedNotice (schedule data ending/ended; in AppShell)
     ui/             ✓ PageHeader, EmptyState, RouteChip (auto-contrast text), FavouriteButton (☆ toggle),
                     BackLink (history back, else fallback), UndoToast, Dialog (modal / phone sheet)
     admin/          ✓ charts (Tile, ChartCard, ColumnChart, BarList: hand-rolled, accent colour),
-                    OnTimePanel (/admin?tab=ontime: watch list, on-time %, stops, hours, worst trips)
+                    OnTimePanel (/admin?tab=ontime: watch list, on-time %, trip outcomes, stops, hours,
+                    worst trips, most often missed trips)
   account/        ✓ AccountSection (Settings → Account: guest card or email, sync status, opt-in,
                     password, log out / delete dialogs)
     map/            ✓ index.tsx: the ONLY entry: lazy TransitMap (Suspense + error boundary);
@@ -122,9 +125,9 @@ src/
                     departureAnchor, feedWindowStatus. schedule.test.ts uses the sample feed
     realtime/       ✓ match (tripId → route/date/start fallback), predict (GTFS-RT
                     propagation), progress (shape projection), alerts, status,
-                    merge (liveStopEvent/liveTripOption/locateVehicle), client (fetch; 'all' or
+                    merge (liveStopEvent/liveTripOption/locateVehicle; honest() labels, isUnassigned), client (fetch; 'all' or
                     'positions' = vehicles + alerts only), explore (busesByRoute,
-                    alertCountsByRoute, nextByStop, routeCancellations, stopDay, busesOnRoutes, describeBusPosition,
+                    alertCountsByRoute, nextByStop, routeCancellations, routeUnassigned, stopDay, busesOnRoutes, describeBusPosition,
                     boardableHeadsigns, shortHeadsign), trip (tripBoard, approachingVehicles,
                     tripAlerts, tripStopIds; multi-step journeys/nextJourney/legBoards), linear (linearLine, linearBuses, slotOf,
                     linearBeforeFor)
@@ -138,8 +141,8 @@ src/
     usage/          ✓ events.ts (pure: BC-time periods/ISO week, makeUsageEvent, merge key,
                     periodEvents, detectPlatform, GPC/DNT), metrics.ts (dashboard buckets/series/
                     splits/headline); tests
-    ontime/         ✓ score.ts (pure scorer: classify −180…+300 s, tripDelays, scoreDay), metrics.ts
-                    (dashboard sums/shares); tests
+    ontime/         ✓ score.ts (pure scorer: classify −180…+300 s, tripDelays, scoreDay + trip outcomes),
+                    metrics.ts (dashboard sums/shares, tripOutcomes); tests
     analytics.ts    ✓ track/trackRoutes/noteAppOpen/noteActive/flushUsage (queue in Dexie, POST /ev,
                     off in dev, without a Worker URL, with the switch off, or under GPC/DNT); test
     legal.ts        ✓ TERMS_VERSION, EMAIL_OPT_IN wording+version, contact/repo/portfolio links
@@ -212,7 +215,14 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   show arrival times. Screens that show times need `'all'`.
 - **"Live" means tracked or genuinely predicted.** Always merge through
   `liveStopEvent`/`liveTripOption` (they take `now`). Never label a raw trip
-  update as Live yourself.
+  update as Live yourself. BC Transit sends zero-delay trip updates for
+  trips with no bus (the timetable replayed), so an untracked trip is Live
+  only with a predicted deviation ≥ 1 min.
+- **No bus assigned** (`'unassigned'`): due (from `UNASSIGNED_LEAD_MS` = 3 min
+  before start to its scheduled end), no tracked bus, not cancelled, and
+  fresh vehicle data (`vehiclesFresh`). Only `honest()` in `merge.ts`
+  decides it; stale/offline data gives Scheduled instead. The same rule feeds
+  the route page's box (`routeUnassigned`).
 - **Dev with live data:** run `npm run worker:mock` (or `worker:dev`) and start
   the app with `VITE_RT_BASE_URL=http://localhost:8787` (in `.env.local`).
   `/dev/realtime?stop=<id>` is the check page.
@@ -372,6 +382,10 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   sightings as on time (coverage is shown separately). Writers use the token
   RPCs in 0003; admin reads use `admin_ontime*` (`is_admin`). The scorer runs
   in CI after `gtfs:live` and must never fail the deploy.
+  Each trip's outcome is ran / cancelled / no bus assigned / unknown;
+  "no bus assigned" only if no bus was seen on it all day and it wasn't
+  cancelled (cancelled wins). New RPC arguments get defaults so an older
+  Worker or scorer keeps working until redeployed.
 - **Browser checks with Playwright MCP:** first confirm the tabs it lists are a
   test browser, not the owner's own browser (2026-12-17: it was attached to the
   owner's real session and navigated their Supabase tab). If any unrelated tab

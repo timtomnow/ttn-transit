@@ -80,7 +80,9 @@ export function workerFor(source: FeedSource) {
     async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
       if (!env.ONTIME_TOKEN || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return;
       const sink = supabaseOntimeSink(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, env.ONTIME_TOKEN);
-      ctx.waitUntil(collectOnce(source, sink, new Date(event.scheduledTime).getUTCMinutes()).then(() => undefined));
+      ctx.waitUntil(
+        collectOnce(source, sink, new Date(event.scheduledTime).getUTCMinutes(), event.scheduledTime).then(() => undefined),
+      );
     },
   } satisfies ExportedHandler<Env>;
 }

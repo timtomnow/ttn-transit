@@ -181,12 +181,22 @@ Worker (records bus positions every minute) and the nightly GitHub Action
    shows results. You can also run the scorer by hand: Actions → "Deploy to
    GitHub Pages" → **Run workflow**.
 
+7. **Upgrade: "no bus assigned" (0004).** If you set up on-time tracking
+   with 0003 only: SQL Editor → paste all of
+   [`supabase/migrations/0004_ontime_unassigned.sql`](../supabase/migrations/0004_ontime_unassigned.sql)
+   → **Run**, *then* deploy the Worker (`npm run worker:deploy`) and push
+   (the scorer runs in CI). It adds trips that were due but never had a bus,
+   and each trip's outcome (ran / cancelled / no bus assigned), shown under
+   **What happened to scheduled trips**. The old Worker and scorer keep
+   working against it until they're redeployed.
+
 Good to know:
 - Each route adds roughly 1,500 sightings a day; sightings are deleted after
   60 days, the daily results are kept. Watching a handful of routes fits the
   free plan comfortably.
 - Times come from bus positions read once a minute, so they're accurate to
-  about ±1 minute. Trips with no GPS aren't counted at all (see Coverage).
+  about ±1 minute. Trips with no GPS never count as on time: they show up as
+  **No bus assigned** (due but no bus ever reported on them) or **Unknown**.
 - To change the token: make a new one, run the `insert` again as an
   `update public.ontime_secret set token_sha256 = sha256(convert_to('NEW', 'UTF8')) where id = 1;`,
   then update the Worker secret and the GitHub secret.

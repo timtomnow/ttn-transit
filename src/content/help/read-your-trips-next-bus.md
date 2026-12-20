@@ -18,6 +18,11 @@ means.
      minutes late or early it's running.
    - **Scheduled**: there's no live data for this bus yet, so this is the
      timetable time.
+   - **No bus assigned**: the bus should be on its way (or leaving within a
+     few minutes), but no bus is reporting on this trip. The time is the
+     timetable's. The trip may not be running even though it isn't marked
+     cancelled, or its bus isn't sending its position. The label goes away
+     as soon as a bus reports on the trip.
    - **Canceled** or **Not stopping**: this bus won't pick you up.
 4. Look under **Then** for the buses after it.
 5. Read any alert banners: they're BC Transit's notices for your routes or

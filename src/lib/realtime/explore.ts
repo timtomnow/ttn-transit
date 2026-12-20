@@ -5,10 +5,10 @@ import type { Pattern, TripRow } from '@/data/types';
 import type { RtAlert, RtVehicle } from '@/data/realtimeTypes';
 import { departuresAt, type ScheduleContext } from '@/lib/schedule';
 import { runsOn } from '@/lib/schedule/context';
-import { addDaysYmd, gtfsTimeToMs, localParts, localToMs } from '@/lib/time';
+import { addDaysYmd, gtfsTimeToMs, localParts, localToMs, serviceDayStartMs } from '@/lib/time';
 import { alertsFor, isAlertActive, isTripCancellationAlert } from './alerts';
 import type { RealtimeIndex } from './match';
-import { isUpcoming, liveStopEvent, locateVehicle, type LiveStopEvent } from './merge';
+import { isUnassigned, isUpcoming, liveStopEvent, locateVehicle, type LiveStopEvent } from './merge';
 
 /**
  * Live buses to draw when only some routes are shown (`shown` = null: every
@@ -170,6 +170,42 @@ export function routeCancellations(
     }
   }
   return [...out.values()].sort((a, b) => a.startAt - b.startAt);
+}
+
+/** Same shape as a cancellation: which run of which trip. */
+export type UnassignedTrip = Cancellation;
+
+/**
+ * Trips on a route that should be running now (or start within a few
+ * minutes) but have no bus tracked on them, soonest first. Empty without
+ * fresh live data: then nobody can tell.
+ */
+export function routeUnassigned(
+  ctx: ScheduleContext,
+  rt: RealtimeIndex | undefined,
+  routeId: string,
+  now: number,
+): UnassignedTrip[] {
+  const file = ctx.routes.get(routeId);
+  if (!file || !rt) return [];
+  const today = localParts(now).ymd;
+  const out: UnassignedTrip[] = [];
+  for (const ymd of [addDaysYmd(today, -1), today]) {
+    const dayStartMs = serviceDayStartMs(ymd);
+    for (const p of file.patterns) {
+      for (const [startSec, timing, serviceId, tripId] of p.trips) {
+        const t = p.timings[timing].arr;
+        const startAt = gtfsTimeToMs(ymd, startSec);
+        const endAt = gtfsTimeToMs(ymd, startSec + t[t.length - 1]);
+        // Cheap window check first; isUnassigned applies the exact rule.
+        if (endAt < now || startAt > now + 10 * 60_000 || !runsOn(ctx, serviceId, ymd)) continue;
+        const trip = { tripId, routeId, patternId: p.id, serviceDay: ymd, startSec, timing };
+        if (!isUnassigned(ctx, rt, trip, dayStartMs, now)) continue;
+        out.push({ tripId, routeId, directionId: p.directionId, headsign: p.headsign, serviceDay: ymd, startAt, endAt });
+      }
+    }
+  }
+  return out.sort((a, b) => a.startAt - b.startAt);
 }
 
 /**

@@ -42,3 +42,36 @@ export function groupCounts<T extends Counts>(rows: readonly T[], key: (r: T) =>
   }
   return out;
 }
+
+/** A coverage row from admin_ontime (unassigned is absent before migration 0004). */
+export type CoverageIn = { routeId: string; scheduled: number | null; observed: number; canceled: number; unassigned?: number };
+
+/**
+ * What happened to scheduled trips: ran (a bus was measured on it),
+ * cancelled, no bus assigned, or unknown (none of those: e.g. the collector
+ * was down, or a bus was seen but not at enough timed stops). `scheduled`
+ * and `unknown` only count days the schedule data covered.
+ */
+export type TripOutcomes = { scheduled: number; ran: number; canceled: number; unassigned: number; unknown: number };
+
+export function tripOutcomes(rows: readonly CoverageIn[]): TripOutcomes {
+  const out: TripOutcomes = { scheduled: 0, ran: 0, canceled: 0, unassigned: 0, unknown: 0 };
+  for (const r of rows) {
+    const unassigned = r.unassigned ?? 0;
+    out.ran += r.observed;
+    out.canceled += r.canceled;
+    out.unassigned += unassigned;
+    if (r.scheduled !== null) {
+      out.scheduled += r.scheduled;
+      out.unknown += Math.max(0, r.scheduled - r.observed - r.canceled - unassigned);
+    }
+  }
+  return out;
+}
+
+/** tripOutcomes per route id. */
+export function tripOutcomesByRoute(rows: readonly CoverageIn[]): Map<string, TripOutcomes> {
+  const by = new Map<string, CoverageIn[]>();
+  for (const r of rows) (by.get(r.routeId) ?? by.set(r.routeId, []).get(r.routeId)!).push(r);
+  return new Map([...by].map(([k, v]) => [k, tripOutcomes(v)]));
+}

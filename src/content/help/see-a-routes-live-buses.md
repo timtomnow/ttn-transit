@@ -20,9 +20,14 @@ at each stop.
 ## What you'll see
 
 The map shows the route with its buses on it. Below the map, **Stops** lists
-every stop in order with the next bus's time and a **Live** or **Scheduled**
-label. Bigger dots are timed stops. A **Cancelled trips** box and alert banners
-appear when BC Transit reports them.
+every stop in order with the next bus's time and a **Live**, **Scheduled** or
+**No bus assigned** label. Bigger dots are timed stops. A **Cancelled trips**
+box and alert banners appear when BC Transit reports them.
+
+A **No bus assigned** box lists trips that should be running now (or leave
+within a few minutes) but have no bus reporting on them. It may mean the trip
+isn't running even though it isn't marked cancelled, or that its bus isn't
+sending its position. The box clears as soon as a bus reports on the trip.
 
 If live data can't be reached, a banner says so and every time shown is a
 scheduled time.

@@ -23,6 +23,9 @@ export {
 export {
   liveStopEvent,
   liveTripOption,
+  isUnassigned,
+  vehiclesFresh,
+  UNASSIGNED_LEAD_MS,
   findPattern,
   isUpcoming,
   locateVehicle,
@@ -41,7 +44,9 @@ export {
   shortHeadsign,
   stopDay,
   routeCancellations,
+  routeUnassigned,
   type Cancellation,
+  type UnassignedTrip,
 } from './explore';
 export { approachingVehicles, tripAlerts, tripBoard, tripStopIds, type Journey, type TripBoard, type Transfer } from './trip';
 export {

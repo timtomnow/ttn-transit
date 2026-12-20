@@ -14,6 +14,8 @@ import {
   predictAt,
   realtimeStatus,
   realtimeUrl,
+  routeUnassigned,
+  UNASSIGNED_LEAD_MS,
   vehicleProgress,
   type TripTiming,
 } from './index';
@@ -82,6 +84,58 @@ describe('honest Live labels', () => {
     for (const e of later) {
       if (e.prediction.kind === 'live') expect(Math.abs(e.prediction.delaySec!)).toBeGreaterThanOrEqual(60);
     }
+  });
+});
+
+describe('no bus assigned', () => {
+  // Tonight's case (2026-12-19, route 5): a trip that has started, no bus in
+  // the vehicle feed, and a trip update that only restates the timetable
+  // (delay 0 everywhere, passed stops dropped as the clock moves on).
+  const deps = () => departuresAt(ctx, '109903', { routeIds: ['20-NAN'], from: SNAPSHOT_NOW - 3600_000, limit: 20 });
+  const ev = () => deps().find((d) => d.tripId === ROUTE20_TRIP)!;
+  const phantom = (opts: { vehicle?: boolean; delay?: number; stale?: boolean } = {}): RtAllResponse => ({
+    ...rt,
+    vehicles: opts.vehicle ? rt.vehicles : rt.vehicles.filter((v) => v.tripId !== ROUTE20_TRIP),
+    tripUpdates: rt.tripUpdates.map((t) =>
+      t.tripId === ROUTE20_TRIP ? { ...t, stops: t.stops.map((s) => ({ stopId: s.stopId, seq: s.seq, delay: opts.delay ?? 0 })) } : t,
+    ),
+    meta: opts.stale ? { ...rt.meta, vehicles: { ...rt.meta.vehicles, stale: true } } : rt.meta,
+  });
+
+  it('labels a started trip with no bus and zero delays "unassigned", never Live', () => {
+    expect(rt.vehicles.some((v) => v.tripId === ROUTE20_TRIP)).toBe(true); // the real snapshot tracks it
+    const p = liveStopEvent(ctx, indexRealtime(phantom()), ev(), SNAPSHOT_NOW).prediction;
+    expect(p.kind).toBe('unassigned');
+    expect(p.at).toBe(p.scheduledAt); // timetable time, not a "prediction"
+  });
+
+  it('drops the warning as soon as a bus is on the trip', () => {
+    expect(liveStopEvent(ctx, indexRealtime(phantom({ vehicle: true })), ev(), SNAPSHOT_NOW).prediction.kind).toBe('live');
+  });
+
+  it('keeps a real predicted deviation Live (the bus is late off its previous trip)', () => {
+    const p = liveStopEvent(ctx, indexRealtime(phantom({ delay: 240 })), ev(), SNAPSHOT_NOW).prediction;
+    expect(p).toMatchObject({ kind: 'live', delaySec: 240 });
+  });
+
+  it('says Scheduled, not "no bus", when the vehicle feed is stale', () => {
+    expect(liveStopEvent(ctx, indexRealtime(phantom({ stale: true })), ev(), SNAPSHOT_NOW).prediction.kind).toBe('scheduled');
+  });
+
+  it('starts warning a few minutes before the trip starts', () => {
+    const e = ev();
+    const startMs = e.at - (e.sec - e.startSec) * 1000;
+    const idx = indexRealtime({ ...phantom(), meta: { ...rt.meta, vehicles: { fetchedAt: startMs - UNASSIGNED_LEAD_MS - 60_000 } } });
+    const early = indexRealtime({ ...phantom(), meta: { ...rt.meta, vehicles: { fetchedAt: startMs - UNASSIGNED_LEAD_MS + 60_000 } } });
+    expect(liveStopEvent(ctx, idx, e, startMs - UNASSIGNED_LEAD_MS - 60_000).prediction.kind).toBe('scheduled');
+    expect(liveStopEvent(ctx, early, e, startMs - UNASSIGNED_LEAD_MS + 60_000).prediction.kind).toBe('unassigned');
+  });
+
+  it('lists the trip on the route, and not once its bus is there', () => {
+    const list = routeUnassigned(ctx, indexRealtime(phantom()), '20-NAN', SNAPSHOT_NOW);
+    expect(list.map((u) => u.tripId)).toContain(ROUTE20_TRIP);
+    const tracked = routeUnassigned(ctx, indexRealtime(phantom({ vehicle: true })), '20-NAN', SNAPSHOT_NOW);
+    expect(tracked.map((u) => u.tripId)).not.toContain(ROUTE20_TRIP);
   });
 });
 

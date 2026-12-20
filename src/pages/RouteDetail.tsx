@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Ban, ChevronRight, Plus } from 'lucide-react';
+import { AlertTriangle, Ban, BusFront, ChevronRight, Plus } from 'lucide-react';
 import { BackLink } from '@/components/ui/BackLink';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FavouriteButton } from '@/components/ui/FavouriteButton';
@@ -17,7 +17,7 @@ import { useRoutes, useSchedule, useStops } from '@/data/hooks';
 import { useFavouriteRouteIds } from '@/db/repo';
 import { useNow, useRealtime } from '@/hooks/useRealtime';
 import { routeStopLists } from '@/lib/schedule';
-import { alertsFor, describeBusPosition, nextByStop, routeCancellations } from '@/lib/realtime';
+import { alertsFor, describeBusPosition, nextByStop, routeCancellations, routeUnassigned } from '@/lib/realtime';
 import { boundsOf, routeColors, routeLines, routeStops, vehicleMarkers, type PatternFilter } from '@/lib/map';
 import { formatClock, formatEta } from '@/lib/format';
 import { track } from '@/lib/analytics';
@@ -68,6 +68,7 @@ export function RouteDetail() {
   );
   const alerts = useMemo(() => (rt.index ? alertsFor(rt.index.data.alerts, { routeIds: ids }, now) : []), [rt.index, ids, now]);
   const cancellations = useMemo(() => (ctx ? routeCancellations(ctx, rt.index, routeId, now) : []), [ctx, rt.index, routeId, now]);
+  const unassigned = useMemo(() => (ctx ? routeUnassigned(ctx, rt.index, routeId, now) : []), [ctx, rt.index, routeId, now]);
 
   if (!route) {
     return routesLoading ? (
@@ -137,6 +138,28 @@ export function RouteDetail() {
             ))}
             {cancellations.length > 6 && <li className="text-ink-500">and {cancellations.length - 6} more</li>}
           </ul>
+        </section>
+      )}
+
+      {unassigned.length > 0 && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm dark:border-amber-900 dark:bg-amber-950/40">
+          <h2 className="flex items-center gap-2 font-medium">
+            <BusFront size={16} className="text-amber-700 dark:text-amber-400" />
+            No bus assigned
+          </h2>
+          <ul className="mt-1 space-y-0.5 pl-6 text-ink-700 dark:text-ink-300">
+            {unassigned.map((u) => (
+              <li key={`${u.tripId}|${u.serviceDay}`}>
+                <span className="tabular-nums">{formatClock(u.startAt)}</span> · {u.headsign}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 pl-6 text-xs text-ink-600 dark:text-ink-400">
+            {unassigned.length === 1
+              ? 'Due now, but no bus is reporting on this trip. It may not be running, or its bus isn’t sending its position.'
+              : 'Due now, but no bus is reporting on these trips. They may not be running, or their buses aren’t sending their positions.'}{' '}
+            Times shown are the timetable’s.
+          </p>
         </section>
       )}
 

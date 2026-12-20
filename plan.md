@@ -448,6 +448,8 @@ ontime_daily (                                                    -- aggregates,
 )
 ```
 Stop IDs are fine here. These are public bus stops and buses, not users.
+0004 adds `ontime_unassigned` and `ontime_trip_outcome` ("no bus assigned"
+and per-trip outcomes; Phase 13 addendum), also about buses only.
 
 ## 6. Phases
 
@@ -1423,6 +1425,38 @@ stats in `/admin` that match a manual spot-check against the live map.
   real project. The owner sets the token (docs/supabase-setup.md §8); the
   "Done when" check (a week of sightings vs a manual spot-check) follows.
 
+**Addendum (2026-12-19): "No bus assigned".** Seen live on route 5: a trip
+that had started had a trip update (delay 0 at every stop, passed stops
+dropped as the clock moved) but no bus in the vehicle feed and no
+cancellation. The app called it Live. BC Transit's server replays the
+timetable for trips with no bus, so the feed can't tell "cancelled without
+notice" from "bus not signed in / GPS off". Owner's decisions:
+- **In the app**, "Live" needs a tracked bus or a real predicted deviation
+  (≥ 1 min, any time; before, this rule only applied before the trip
+  started). A trip due now (from **3 min before its start** to its scheduled
+  end) with no tracked bus, not cancelled, and fresh vehicle data (≤ 90 s,
+  not Worker-stale) is **No bus assigned** (`PredictionKind 'unassigned'`,
+  amber badge, timetable time). It clears for every stop as soon as a bus
+  reports on the trip. The route page lists such trips in a **No bus
+  assigned** box (`routeUnassigned`). Stale or offline data → plain
+  Scheduled (we can't say a bus is missing). Rule: `honest()` in
+  `lib/realtime/merge.ts`, `UNASSIGNED_LEAD_MS`.
+- **In on-time tracking** it is its own category. Every 5 minutes the
+  collector also reads alerts and reports trips that have started, aren't
+  over and have no bus (`unassignedTrips`), and now also counts trips
+  cancelled only by a per-trip alert (they used to be missed). The scorer
+  gives each trip of a watched route an outcome: **ran** (measured),
+  **cancelled**, **no bus assigned** (seen with no bus, never had one that
+  day, not cancelled) or **unknown** (none of these, e.g. the collector was
+  down). `supabase/migrations/0004_ontime_unassigned.sql`:
+  `ontime_unassigned` (raw, 60 days), `ontime_trip_outcome` (per day and
+  trip, forever, for reports over a route or routes), `ontime_coverage
+  .unassigned`; `ontime_collect`/`ontime_store` take new defaulted
+  arguments (the old Worker/scorer keep working), `admin_ontime` adds
+  `missedTrips`. PGlite-checked. Admin → On-time shows **What happened to
+  scheduled trips** (tiles + per-route table) and **Most often missed
+  trips**. Deploy order: SQL, then Worker, then push.
+
 ### Parking lot (not scheduled)
 - Push notifications ("bus is 5 min away" / "your trip has an alert") — needs a
   Worker cron + Web Push (VAPID); iOS supports it for installed PWAs.
@@ -1457,7 +1491,8 @@ stats in `/admin` that match a manual spot-check against the live map.
 - Store only `route_id` / `stop_id` in user data; never trip/shape/service ids.
 - All schedule maths in `src/lib/schedule/` (pure, tested). Components never
   parse GTFS or compute times themselves.
-- Always label times as **Live** or **Scheduled**.
+- Always label times as **Live** or **Scheduled** (or **No bus assigned**
+  when a due trip has no tracked bus; Phase 13 addendum).
 - Times are seconds-since-service-day-midnight internally; `Date` only at the
   view layer; timezone is always `America/Vancouver`.
 - **Data minimisation:** never add a field, event or log line that identifies a

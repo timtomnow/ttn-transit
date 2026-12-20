@@ -12,7 +12,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DataMeta, RouteFile, ServiceDates } from '@/data/types';
 import { makeContext } from '@/lib/schedule/context';
-import { scoreDay, type CanceledRow, type ObsRow } from '@/lib/ontime/score';
+import { scoreDay, type CanceledRow, type ObsRow, type UnassignedRow } from '@/lib/ontime/score';
 import { addDaysYmd, localParts } from '@/lib/time';
 
 const DATA = path.resolve('public/data');
@@ -53,7 +53,7 @@ async function main() {
   if (!todo.length) console.log('ontime:score: nothing to score.');
 
   for (const day of todo) {
-    const exp = await rpc<{ obs: ObsRow[]; canceled: CanceledRow[]; watched: string[] }>('ontime_export', {
+    const exp = await rpc<{ obs: ObsRow[]; canceled: CanceledRow[]; unassigned?: UnassignedRow[]; watched: string[] }>('ontime_export', {
       p_token: token,
       p_day: day,
     });
@@ -63,7 +63,9 @@ async function main() {
     const onTime = result.trips.reduce((a, t) => a + t.onTime, 0);
     console.log(
       `${day}: ${exp.obs.length} sightings → ${result.trips.length} trips, ${n} timed-stop checks, ` +
-        `${n ? Math.round((onTime / n) * 100) : 0}% on time`,
+        `${n ? Math.round((onTime / n) * 100) : 0}% on time · ` +
+        `${result.outcomes.filter((o) => o.o === 'canceled').length} cancelled, ` +
+        `${result.outcomes.filter((o) => o.o === 'unassigned').length} no bus assigned`,
     );
     if (dryRun) continue;
     await rpc('ontime_store', {
@@ -72,6 +74,8 @@ async function main() {
       p_daily: result.daily,
       p_trips: result.trips,
       p_coverage: result.coverage,
+      // Only once there's something to send, so this still runs before 0004.
+      ...(result.outcomes.length ? { p_outcomes: result.outcomes } : {}),
     });
   }
 }

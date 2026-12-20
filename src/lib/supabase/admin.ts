@@ -57,7 +57,17 @@ export type OntimeResult = {
     avgDelay: number;
     maxDelay: number;
   }[];
-  coverage: { day: string; routeId: string; scheduled: number | null; observed: number; canceled: number }[];
+  /** Trips most often cancelled or with no bus assigned (absent before migration 0004). */
+  missedTrips?: {
+    routeId: string;
+    directionId: number;
+    tripStart: number;
+    headsign: string;
+    canceled: number;
+    unassigned: number;
+  }[];
+  /** `unassigned` is absent before migration 0004. */
+  coverage: { day: string; routeId: string; scheduled: number | null; observed: number; canceled: number; unassigned?: number }[];
 };
 
 export async function fetchOntime(

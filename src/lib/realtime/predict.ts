@@ -10,6 +10,12 @@ export type PredictionKind =
   | 'live'
   /** No realtime for this trip: timetable only. */
   | 'scheduled'
+  /**
+   * The trip should be running (or about to start) but no bus is tracked on
+   * it and the feed predicts no real deviation: timetable only, with a
+   * warning. It may be cancelled without notice, or its bus isn't signed in.
+   */
+  | 'unassigned'
   | 'canceled'
   /** The bus won't stop here on this trip. */
   | 'skipped'
