@@ -21,6 +21,7 @@ type Leg = Picked['legs'][number];
  */
 export function SuggestionCard({
   s,
+  badge,
   picked,
   files,
   from,
@@ -32,6 +33,8 @@ export function SuggestionCard({
   onChangeStop,
 }: {
   s: Suggestion;
+  /** A label at the top, e.g. "Your trip now" when editing. */
+  badge?: string;
   /** This card's pick (ticked), with any changed stops or routes. */
   picked?: Picked;
   files: readonly RouteFile[];
@@ -66,6 +69,7 @@ export function SuggestionCard({
         onClick={onToggle}
         className="block w-full space-y-2 p-4 text-left hover:bg-ink-50 dark:hover:bg-ink-800/50"
       >
+        {badge && <span className="label block text-accent">{badge}</span>}
         <div className="flex items-start gap-3">
           <span className="min-w-0 flex-1">
             {/* Timed from the first bus: the walk to it is shown on its own line. */}

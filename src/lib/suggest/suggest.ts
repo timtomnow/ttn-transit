@@ -473,3 +473,85 @@ function toSuggestion(net: Network, j: RawJourney, start: number, preferRoute?: 
     cost: 0,
   };
 }
+
+// ───────── an existing trip, timed like a suggestion ─────────
+
+/**
+ * Your trip as it is (its stops and routes), timed like a suggestion: the
+ * first run of each bus you can catch from `start`, with the walks from A,
+ * between buses and to B. For editing a saved trip in "Trip by location".
+ * Null when a bus doesn't run in the next HORIZON_MS.
+ */
+export function timeLegs({
+  ctx,
+  net,
+  legs,
+  from,
+  to,
+  start,
+}: {
+  ctx: ScheduleContext;
+  net: Network;
+  legs: readonly { routeIds: readonly string[]; board: string; alight: string }[];
+  from: readonly LatLon[];
+  to: readonly LatLon[];
+  start: number;
+}): Suggestion | null {
+  const tz = tzOf(ctx);
+  const today = localParts(start, tz).ymd;
+  const ymds = [addDaysYmd(today, -1), today, addDaysYmd(today, 1)];
+  const stopAt = (id: string) => {
+    const i = net.index.get(id);
+    return i === undefined ? undefined : net.stops[i];
+  };
+  const out: SuggestLeg[] = [];
+  let ready = start;
+  for (let k = 0; k < legs.length; k++) {
+    const leg = legs[k];
+    const b = stopAt(leg.board);
+    const a = stopAt(leg.alight);
+    if (!b || !a) return null;
+    const walkM =
+      k === 0
+        ? Math.round(distanceFrom(from, b.lat, b.lon))
+        : Math.round(haversineM([stopAt(out[k - 1].alight)!.lat, stopAt(out[k - 1].alight)!.lon], [b.lat, b.lon]));
+    const t = ready + (walkMinutes(walkM) + (k > 0 ? TRANSFER_BUFFER_MIN : 0)) * MIN;
+    let best: { pr: PatternRef; run: Run; i: number; j: number } | undefined;
+    for (const pr of net.patterns) {
+      if (!leg.routeIds.includes(pr.routeId)) continue;
+      const i = pr.p.stopIds.indexOf(leg.board);
+      const j = i < 0 ? -1 : pr.p.stopIds.indexOf(leg.alight, i + 1);
+      if (i < 0 || j < 0) continue;
+      for (const run of runsOf(ctx, pr.p, ymds)) {
+        const d = depAt(pr.p, run, i);
+        if (d >= t && d <= start + HORIZON_MS && (!best || d < depAt(best.pr.p, best.run, best.i))) {
+          best = { pr, run, i, j };
+          break; // runs are sorted: the first that leaves late enough is this pattern's soonest
+        }
+      }
+    }
+    if (!best) return null;
+    out.push({
+      routeIds: [...leg.routeIds],
+      directionId: best.pr.p.directionId,
+      headsign: best.pr.p.headsign,
+      board: leg.board,
+      alight: leg.alight,
+      depart: depAt(best.pr.p, best.run, best.i),
+      arrive: arrAt(best.pr.p, best.run, best.j),
+      walkBeforeM: walkM,
+    });
+    ready = out[k].arrive;
+  }
+  const last = stopAt(out[out.length - 1].alight)!;
+  const walkAfterM = Math.round(distanceFrom(to, last.lat, last.lon));
+  return {
+    key: out.map((l) => `${l.board}>${l.alight}`).join('|'),
+    legs: out,
+    walkAfterM,
+    leave: out[0].depart - walkMinutes(out[0].walkBeforeM) * MIN,
+    arrive: out[out.length - 1].arrive + walkMinutes(walkAfterM) * MIN,
+    preferred: false,
+    cost: 0,
+  };
+}

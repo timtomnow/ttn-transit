@@ -11,8 +11,8 @@
 // URL: 'me' asks for it again.
 
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowUpDown, ChevronLeft, ChevronRight, Footprints, Info, Save } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, ArrowUpDown, Bus, ChevronLeft, ChevronRight, Footprints, Info, Save } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RouteChip } from '@/components/ui/RouteChip';
 import { StepBar } from '@/components/wizard/parts';
@@ -23,7 +23,8 @@ import { EndsMap } from '@/components/wizard/EndsMap';
 import { SuggestionCard } from '@/components/wizard/SuggestionCard';
 import { usePlaces, useRoutes, useSchedule, useStops } from '@/data/hooks';
 import type { LatLon } from '@/data/placeTypes';
-import { createSavedTrip } from '@/db/repo';
+import { createSavedTrip, updateSavedTrip, useSavedTrip } from '@/db/repo';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useNow } from '@/hooks/useRealtime';
 import { track } from '@/lib/analytics';
@@ -32,6 +33,7 @@ import { departureAnchor } from '@/lib/schedule';
 import {
   alightChoices,
   buildNetwork,
+  keyOfLegs,
   legFiles,
   locToParam,
   pickedFromParam,
@@ -40,6 +42,7 @@ import {
   parseLoc,
   sameLoc,
   suggestTrips,
+  timeLegs,
   type LocSpec,
   type Picked,
   type Suggestion,
@@ -67,7 +70,14 @@ export function LocationTripWizard() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [saving, setSaving] = useState(false);
-  useEffect(() => void track('wizard_started'), []);
+  // Editing a saved trip (/trips/:id/edit): it opens here with its first and
+  // last stops as From / To and the trip as it is ticked ("Your trip now").
+  const { id } = useParams();
+  const editing = id !== undefined;
+  const saved = useSavedTrip(id);
+  useEffect(() => {
+    if (!editing) void track('wizard_started');
+  }, [editing]);
 
   const step: Step = (STEPS as readonly string[]).includes(params.get('step') ?? '') ? (params.get('step') as Step) : 'where';
   const from = parseLoc(params.get('from'));
@@ -110,6 +120,37 @@ export function LocationTripWizard() {
   const routeById = useMemo(() => new Map(routes?.map((r) => [r.id, r])), [routes]);
   const stopById = useMemo(() => new Map(stops?.map((s) => [s.id, s])), [stops]);
   const { data: places } = usePlaces(from?.kind === 'place' || to?.kind === 'place');
+
+  // The saved trip's buses (editing), and the URL filled from them once
+  // (unless a draft is already there, e.g. after a refresh).
+  const savedLegs = useMemo(
+    () =>
+      saved?.legs.map((l) => ({
+        routeIds: [...l.routeIds],
+        board: l.board.kind === 'stop' ? l.board.stopId : l.board.fromStopId,
+        alight: l.alight.kind === 'stop' ? l.alight.stopId : l.alight.fromStopId,
+      })),
+    [saved],
+  );
+  const originalKey = savedLegs?.length ? keyOfLegs(savedLegs) : undefined;
+  useEffect(() => {
+    if (!editing || !saved || !savedLegs?.length || params.has('from') || !routes || !stops) return;
+    const short = (stopId: string) => shortStopName(stopById.get(stopId)?.name ?? stopId);
+    const nums = savedLegs.map((l) => l.routeIds.map((r) => routeById.get(r)?.short ?? r).join('/')).join(' › ');
+    const auto = `${nums} · ${short(savedLegs[0].board)} → ${short(savedLegs[savedLegs.length - 1].alight)}`;
+    const p = new URLSearchParams();
+    p.set('from', `stop:${savedLegs[0].board}`);
+    p.set('to', `stop:${savedLegs[savedLegs.length - 1].alight}`);
+    p.set('step', 'buses');
+    if (saved.departure.kind === 'fixed') {
+      p.set('when', 'fixed');
+      if (saved.departure.time !== EMPTY_DRAFT.time) p.set('time', saved.departure.time);
+      const days = [...saved.departure.days].sort().join('');
+      if (days !== EMPTY_DRAFT.days.join('')) p.set('days', days);
+    }
+    p.set('sel', pickedToParam([{ key: keyOfLegs(savedLegs), legs: savedLegs, ...(saved.name !== auto && { name: saved.name }) }]));
+    setParams(p, { replace: true });
+  }, [editing, saved, savedLegs, params, routes, stops, stopById, routeById, setParams]);
 
   // Your location: asked for when an end is "me" (the URL never holds it).
   const geo = useGeolocation();
@@ -171,15 +212,31 @@ export function LocationTripWizard() {
     [net, ctx, aKey, bKey, start, via, step],
   );
 
+  // Editing: your trip as it is, timed like the suggestions (shown first).
+  const current = useMemo(
+    () =>
+      editing && savedLegs?.length && net && ctx && A.points && B.points && step === 'buses'
+        ? timeLegs({ ctx, net, legs: savedLegs, from: A.points, to: B.points, start })
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [editing, savedLegs, net, ctx, aKey, bKey, start, step],
+  );
+
   const files = useMemo(() => (ctx ? [...ctx.routes.values()] : []), [ctx]);
   const setPicked = (list: readonly Picked[]) => set({ sel: list.length ? pickedToParam(list) : null });
   const update = (key: string, f: (p: Picked) => Picked) => setPicked(picked.map((p) => (p.key === key ? f(p) : p)));
-  const toggleCard = (s: Suggestion) =>
-    setPicked(
-      picked.some((p) => p.key === s.key)
-        ? picked.filter((p) => p.key !== s.key)
-        : [...picked, { key: s.key, legs: s.legs.map((l) => ({ routeIds: l.routeIds, board: l.board, alight: l.alight })) }],
-    );
+  // Editing changes one trip, so ticking a card replaces the pick.
+  const toggleCard = (s: Suggestion) => {
+    const on = picked.some((p) => p.key === s.key);
+    const pick: Picked = { key: s.key, legs: s.legs.map((l) => ({ routeIds: l.routeIds, board: l.board, alight: l.alight })) };
+    if (editing) {
+      // Re-ticking your trip as it is keeps its name.
+      const keep = s.key === originalKey ? picked.find((p) => p.key === s.key)?.name ?? saved?.name : undefined;
+      setPicked(on ? [] : [{ ...pick, ...(s.key === originalKey && savedLegs && { legs: savedLegs }), ...(keep !== undefined && { name: keep }) }]);
+    } else {
+      setPicked(on ? picked.filter((p) => p.key !== s.key) : [...picked, pick]);
+    }
+  };
   const toggleRoute = (key: string, leg: number, routeId: string) =>
     update(key, (p) => ({
       ...p,
@@ -221,10 +278,11 @@ export function LocationTripWizard() {
     };
   };
   const checkOf = (d: TripDraft) => checkDraft(d, files.filter((f) => d.routeIds.includes(f.routeId)), stopById);
-  // Names for the trip title: a place's own name, a stop's short name; for
-  // "my location", the stop you get on or off at.
+  // Names for the trip title: a place's own name; otherwise (a stop, or "my
+  // location") the stop you actually get on or off at, which may differ from
+  // the From / To stop after "Change stops" or when editing.
   const endLabel = (l: LocSpec | undefined, shown: ResolvedLoc | undefined, stopId: string) =>
-    l?.kind === 'place' && shown ? shown.name : shortStopName(stopById.get(l?.kind === 'stop' ? l.id : stopId)?.name ?? stopId);
+    l?.kind === 'place' && shown ? shown.name : shortStopName(stopById.get(stopId)?.name ?? stopId);
   const autoNameOf = (p: Picked) => {
     const nums = p.legs.map((l) => l.routeIds.map((id) => routeById.get(id)?.short ?? id).join('/')).join(' › ');
     return `${nums} · ${endLabel(from, A.shown, p.legs[0].board)} → ${endLabel(to, B.shown, p.legs[p.legs.length - 1].alight)}`;
@@ -266,12 +324,20 @@ export function LocationTripWizard() {
             : 'Tick one or more suggestions.'
           : '';
 
-  const canSave = trips.length > 0 && trips.every((t) => t.check.canSave);
+  const canSave = trips.length > 0 && trips.every((t) => t.check.canSave) && (!editing || trips.length === 1);
   // Each pick is saved as its own trip; one trip opens it, several open My trips.
+  // Editing: the one pick replaces the trip's buses, stops and When.
   const save = async () => {
     if (!canSave || saving) return;
     setSaving(true);
     try {
+      if (editing && id) {
+        const t = trips[0];
+        await updateSavedTrip(id, draftToTrip(t.draft, t.check, t.autoName));
+        void track('trip_edited');
+        navigate(`/trips/${id}`, { replace: true });
+        return;
+      }
       let lastId = '';
       for (const t of trips) {
         const saved = await createSavedTrip({ ...draftToTrip(t.draft, t.check, t.autoName), defaultView: 'map' });
@@ -285,11 +351,24 @@ export function LocationTripWizard() {
     }
   };
 
-  if (!routes || !stops) return <p className="text-sm text-ink-500">Loading…</p>;
+  if (editing && saved === null) {
+    return <EmptyState icon={AlertTriangle} title="Trip not found" description="It may have been deleted." />;
+  }
+  if (!routes || !stops || (editing && !params.has('from'))) return <p className="text-sm text-ink-500">Loading…</p>;
 
   return (
     <div>
-      <PageHeader title="Trip by location" />
+      <PageHeader
+        title={editing ? 'Edit trip' : 'Trip by location'}
+        subtitle={editing ? saved?.name : undefined}
+        actions={
+          editing && id ? (
+            <Link to={`/trips/${id}/edit/route`} className="btn-ghost px-2 py-1 text-xs">
+              <Bus size={14} aria-hidden /> Edit by bus route
+            </Link>
+          ) : undefined
+        }
+      />
       <StepBar<Step>
         steps={STEPS}
         labels={LABELS}
@@ -400,12 +479,24 @@ export function LocationTripWizard() {
               ) : (
                 <>
                   <p className="text-xs text-ink-500 dark:text-ink-400">
-                    Tick one, or several to save each as its own trip (e.g. the 5 and the 15A from different stops) and
-                    switch between them later.
+                    {editing
+                      ? 'Your trip as it is is ticked. Change its stops or routes, or tick another suggestion to switch to it.'
+                      : 'Tick one, or several to save each as its own trip (e.g. the 5 and the 15A from different stops) and switch between them later.'}
                   </p>
-                  {result.suggestions.map((s) => (
+                  {editing && !current && originalKey && !result.suggestions.some((s) => s.key === originalKey) && (
+                    <p className="card px-4 py-3 text-sm text-ink-500">
+                      Your trip now: none of its buses run in the 4 hours after this time.
+                    </p>
+                  )}
+                  {[
+                    ...(current && !result.suggestions.some((s) => s.key === current.key) ? [current] : []),
+                    ...[...result.suggestions].sort(
+                      (a, b) => Number(b.key === originalKey) - Number(a.key === originalKey),
+                    ),
+                  ].map((s) => (
                     <SuggestionCard
                       key={s.key}
+                      badge={editing && s.key === originalKey ? 'Your trip now' : undefined}
                       s={s}
                       picked={picked.find((p) => p.key === s.key)}
                       files={files}
@@ -454,14 +545,14 @@ export function LocationTripWizard() {
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => (index > 0 ? set({}, STEPS[index - 1]) : navigate('/trips/new'))}
+            onClick={() => (index > 0 ? set({}, STEPS[index - 1]) : navigate(editing ? `/trips/${id}` : '/trips/new'))}
           >
             <ChevronLeft size={16} /> Back
           </button>
           <span className="min-w-0 flex-1 truncate text-center text-xs text-ink-500">{blocker}</span>
           {step === 'preview' ? (
             <button type="button" className="btn-primary" disabled={!canSave || saving} onClick={() => void save()}>
-              <Save size={16} /> {trips.length > 1 ? `Save ${trips.length} trips` : 'Save trip'}
+              <Save size={16} /> {editing ? 'Save changes' : trips.length > 1 ? `Save ${trips.length} trips` : 'Save trip'}
             </button>
           ) : (
             <button type="button" className="btn-primary" disabled={!done[step]} onClick={() => set({}, STEPS[index + 1])}>

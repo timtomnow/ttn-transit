@@ -3,7 +3,7 @@ import { haversineM } from '@/lib/geo/polyline';
 import { local, sampleData } from '@/test/sampleData';
 import { MAX_LEGS, MAX_WALK_M, TRANSFER_BUFFER_MIN, walkMinutes } from '@/lib/trip/transfer';
 import { connectingRoutes } from '@/lib/trip/draft';
-import { ACCESS_RADIUS_M, buildNetwork, MAX_SUGGESTIONS, suggestTrips, walkOf } from './suggest';
+import { ACCESS_RADIUS_M, buildNetwork, MAX_SUGGESTIONS, suggestTrips, timeLegs, walkOf } from './suggest';
 import { locToParam, parseLoc, sameLoc } from './location';
 import { alightChoices, boardChoices, legFiles, pickedFromParam, pickedToParam, refitLeg } from './edit';
 
@@ -195,5 +195,32 @@ describe('changing a suggestion’s stops', () => {
     const leg = { routeIds: ['5-NAN', '40-NAN'], board: '109756', alight: '109877' };
     const fitted = refitLeg(files, leg);
     expect(fitted.routeIds.every((r) => connectingRoutes(files, leg.board, leg.alight).includes(r))).toBe(true);
+  });
+});
+
+describe('editing a saved trip (timeLegs)', () => {
+  it('times the trip as it is exactly like the matching suggestion', async () => {
+    const { ctx, ds } = await sampleData();
+    const net = buildNetwork(ctx, ds.stops);
+    const from: [number, number][] = [[49.16716, -123.9965]];
+    const to: [number, number][] = [[49.16124, -123.96258]];
+    const start = local('2026-12-21T08:00');
+    const r = suggestTrips({ ctx, net, from, to, start });
+    const s = r.suggestions[0];
+    const legs = s.legs.map((l) => ({ routeIds: l.routeIds, board: l.board, alight: l.alight }));
+    const t = timeLegs({ ctx, net, legs, from, to, start })!;
+    expect(t.key).toBe(s.key);
+    expect(t.legs.map((l) => [l.depart, l.arrive])).toEqual(s.legs.map((l) => [l.depart, l.arrive]));
+    expect([t.leave, t.arrive, t.walkAfterM]).toEqual([s.leave, s.arrive, s.walkAfterM]);
+  });
+
+  it('says null when a bus of the trip has no run soon', async () => {
+    const { ctx, ds } = await sampleData();
+    const net = buildNetwork(ctx, ds.stops);
+    const legs = [{ routeIds: ['5-NAN'], board: '109769', alight: '109756' }]; // wrong way round for route 5's direction here
+    const t = timeLegs({ ctx, net, legs, from: [[49.16, -123.96]], to: [[49.167, -123.996]], start: local('2026-12-21T08:00') });
+    // Either a real run (if a pattern goes that way) or null: never a run that departs before alight order allows.
+    if (t) expect(t.legs[0].arrive).toBeGreaterThan(t.legs[0].depart);
+    expect(timeLegs({ ctx, net, legs: [{ routeIds: ['nope'], board: '1', alight: '2' }], from: [[49.16, -123.96]], to: [[49.16, -123.96]], start: local('2026-12-21T08:00') })).toBeNull();
   });
 });

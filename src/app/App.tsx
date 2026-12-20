@@ -78,7 +78,8 @@ export function App() {
               <Route path="/trips/new/route" element={<TripWizard />} />
               <Route path="/trips/new/location" element={<LocationTripWizard />} />
               <Route path="/trips/:id" element={<TripDetail />} />
-              <Route path="/trips/:id/edit" element={<TripWizard />} />
+              <Route path="/trips/:id/edit" element={<LocationTripWizard />} />
+              <Route path="/trips/:id/edit/route" element={<TripWizard />} />
               <Route path="/settings" element={<Settings />} />
               {/* Phase 10B: anonymous counts for the admin; not in the nav. */}
               <Route path="/admin" element={<Admin />} />

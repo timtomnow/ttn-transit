@@ -117,7 +117,7 @@ src/
     linear/         ✓ LinearTripView (draws only; placement from lib/realtime/linear)
     wizard/         ✓ StepRoutes, StepStops, StepWhen, StepPreview, parts (StepBar (any steps), stop rows, folded
                     list), LocationField (From/To), SuggestionCard (a suggestion + either/or ticks)
-    trip/           ✓ TripSummary (routes per bus · when · from → to), NextBusCard (hero), DepartureSheet
+    trip/           ✓ RideMap (a ride's path + A/B pins, no buses), TripSummary (routes per bus · when · from → to), NextBusCard (hero), DepartureSheet
                     (quick When edit), HomeNextBus (Home card), JourneySteps/JourneyLine (multi-bus:
                     each bus, walk, wait, arrival)
   data/             ✓ placeTypes.ts (place list format, encode/decodePoints, unpackPlaces), realtimeTypes.ts (Worker JSON, shared with worker/), usageEvents.ts (counter
@@ -193,8 +193,8 @@ src/
                     DevRealtime (/dev/realtime check page, not in nav);
                     DevMap (/dev/map?route=5-NAN check page, not in nav);
                     NewTrip (/trips/new chooser; old ?params → /trips/new/route), TripWizard (Trip by bus
-                    route: /trips/new/route, /trips/:id/edit; draft in the URL), LocationTripWizard
-                    (/trips/new/location: Where → When → Buses → Preview),
+                    route: /trips/new/route, /trips/:id/edit/route; draft in the URL), LocationTripWizard
+                    (/trips/new/location and /trips/:id/edit: Where → When → Buses → Preview),
                     Trips (live cards, ⋯ reorder/edit/delete + undo), TripDetail (hero, then, alerts,
                     ride map ↔ linear view (defaultView), switcher, quick When edit)
   test/             ✓ sampleData.ts (sample feed in memory, local() helper),

@@ -101,3 +101,7 @@ export function pickedFromParam(v: string | null | undefined): Picked[] {
   }
   return out;
 }
+
+/** The key a Suggestion on these stops has ('board>alight|…'). */
+export const keyOfLegs = (legs: readonly Pick<DraftLeg, 'board' | 'alight'>[]) =>
+  legs.map((l) => `${l.board}>${l.alight}`).join('|');

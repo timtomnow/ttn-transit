@@ -1,11 +1,12 @@
 // Trip by bus route: create / edit wizard (Phase 7): /trips/new/route and
-// /trips/:id/edit (/trips/new with these params redirects here).
+// /trips/:id/edit/route (/trips/new with these params redirects here;
+// /trips/:id/edit opens Trip by location).
 // Routes → Stops → When → Preview. The draft lives in the URL, so a refresh or
 // the phone's Back button never loses progress (each step is a history entry).
 
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ChevronLeft, ChevronRight, Footprints, LocateFixed, Plus, Save, X } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, ChevronLeft, ChevronRight, Footprints, LocateFixed, Navigation, Plus, Save, X } from 'lucide-react';
 import { RouteChip } from '@/components/ui/RouteChip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -192,7 +193,16 @@ export function TripWizard() {
 
   return (
     <div>
-      <PageHeader title={editing ? 'Edit trip' : 'Trip by bus route'} />
+      <PageHeader
+        title={editing ? 'Edit trip' : 'Trip by bus route'}
+        actions={
+          editing ? (
+            <Link to={`/trips/${id}/edit`} className="btn-ghost px-2 py-1 text-xs">
+              <Navigation size={14} aria-hidden /> Edit by location
+            </Link>
+          ) : undefined
+        }
+      />
       <StepBar step={step} done={done} onGo={(s) => go(s === 'routes' ? draft : pruneStops(draft, files), s)} />
 
       {draft.prev.length > 0 && (step === 'routes' || step === 'stops') && (

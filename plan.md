@@ -1592,6 +1592,18 @@ bus route** (the Phase 7/12 wizard, unchanged).
   (`lib/suggest/edit.ts`: `boardChoices`, `alightChoices`, `refitLeg`). URL:
   `sel=<key~routes:board:alight|…~name;…>` (`pickedTo/FromParam`). The
   preview shows each trip with its own name.
+- **Editing** (added 2026-12-20): `/trips/:id/edit` opens Trip by location
+  (`/trips/:id/edit/route` = the route wizard; each links to the other).
+  Nothing new is stored: From / To become the trip's first and last stops,
+  When comes from the trip, and the trip as it is is ticked ("Your trip
+  now", timed by `timeLegs` like a suggestion). One tick at a time; **Save
+  changes** updates the trip. A name that isn't the automatic one is kept.
+  (Considered and rejected: storing each trip's start/end place: a saved
+  street says where someone lives more precisely than a stop, and it would
+  sync; it would also need a schema bump.) Trip names use the stops you
+  actually board/leave from unless the end is a place.
+- **Saved trips list** (added 2026-12-20): each card has a folded **Show
+  route map** (`RideMap`: the path, A/B pins, no live buses).
 - **Where step map** (added 2026-12-20): under From / To, a map with an
   **A** pin (start) and **B** pin (end) at each choice (a street: its middle
   point), nothing joining them (`EndsMap`, `endPins`).
