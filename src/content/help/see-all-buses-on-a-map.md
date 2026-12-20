@@ -21,6 +21,11 @@ the buses and routes nearby.
    that route's page.
 5. Tap a stop to see the next buses there.
 
+A bus marked **\*** is reporting its position but no trip, so Nansit can't
+tell which route it's on. It may be in service, between trips or going to the
+garage. These show on every map with live buses, so you can see a bus going by
+even when its trip isn't known.
+
 ## Choose what the map shows
 
 1. Tap **Map options**.

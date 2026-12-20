@@ -29,14 +29,22 @@ const OFFSETS_MIN = [0, 15, 30, 45, 60];
 /** At most this many suggestions. */
 export const MAX_SUGGESTIONS = 6;
 /**
- * Ranking cost, in minutes: door-to-door time from the chosen time, plus
- * walking counted again (people would rather ride than walk) and a penalty
- * per change.
+ * Ranking cost, in minutes: the trip itself, from setting off to arriving
+ * (waiting at home for a later bus is free: it's a trip you'll save and
+ * reuse), plus walking counted again (people would rather ride than walk),
+ * a penalty per change, and a little for leaving later than the chosen time
+ * (so the sooner of two equal trips comes first).
  */
 const WALK_EXTRA = 1;
 const CHANGE_PENALTY_MIN = 5;
+const WAIT_WEIGHT = 0.1;
 /** Options costing more than the best by this much aren't shown. */
-const COST_SLACK_MIN = 45;
+const COST_SLACK_MIN = 15;
+
+/** The ranking cost of a trip (see WALK_EXTRA). */
+function tripCost(leave: number, arrive: number, start: number, walkMin: number, buses: number): number {
+  return (arrive - leave) / MIN + WALK_EXTRA * walkMin + CHANGE_PENALTY_MIN * (buses - 1) + (WAIT_WEIGHT * Math.max(0, leave - start)) / MIN;
+}
 
 const MIN = 60_000;
 
@@ -274,7 +282,7 @@ function directOptions(
   start: number,
   ymds: readonly string[],
 ): RawJourney[] {
-  const bestBy = new Map<string, RawJourney>();
+  const bestBy = new Map<string, { j: RawJourney; cost: number }>();
   for (const pr of net.patterns) {
     const p = pr.p;
     const runs = runsOf(ctx, p, ymds);
@@ -297,15 +305,19 @@ function directOptions(
         if (eM === undefined) continue;
         const arrive = arrAt(p, run, j) + walkMinutes(eM) * MIN;
         if (arrive > start + HORIZON_MS) continue;
+        // Per route + direction, the best stops by cost, not the earliest
+        // arrival: the nearest stops win unless another saves real time.
+        const leave = depAt(p, run, i) - walkMinutes(aM) * MIN;
+        const cost = tripCost(leave, arrive, start, walkMinutes(aM) + walkMinutes(eM), 1);
         const key = `${pr.routeId}:${p.directionId}`;
         const cur = bestBy.get(key);
-        if (!cur || arrive < cur.arrive) {
-          bestBy.set(key, { legs: [{ pattern: pr, run, boardI: i, alightI: j, walkBeforeM: aM }], walkAfterM: eM, arrive });
+        if (!cur || cost < cur.cost) {
+          bestBy.set(key, { j: { legs: [{ pattern: pr, run, boardI: i, alightI: j, walkBeforeM: aM }], walkAfterM: eM, arrive }, cost });
         }
       }
     }
   }
-  return [...bestBy.values()];
+  return [...bestBy.values()].map((b) => b.j);
 }
 
 // ───────── the answer ─────────
@@ -414,9 +426,10 @@ export function suggestTrips({ ctx, net, from, to, start, preferRoute }: Suggest
   }
   list = [...bySig.values()];
   // A trip with more buses must be cheaper than every trip with fewer.
-  list = list.filter((g) => !list.some((h) => h !== g && h.legs.length < g.legs.length && h.cost <= g.cost));
+  // (Trips on the route you came from are always kept.)
+  list = list.filter((g) => g.preferred || !list.some((h) => h !== g && h.legs.length < g.legs.length && h.cost <= g.cost));
   const bestCost = Math.min(...list.map((g) => g.cost));
-  list = list.filter((g) => g.cost <= bestCost + COST_SLACK_MIN);
+  list = list.filter((g) => g.preferred || g.cost <= bestCost + COST_SLACK_MIN);
   list.sort(
     (a, b) =>
       Number(b.preferred) - Number(a.preferred) ||
@@ -435,7 +448,7 @@ export const walkOf = (s: Pick<Suggestion, 'legs' | 'walkAfterM'>) =>
 
 function costOf(s: Suggestion, start: number): number {
   const walkMin = walkMinutes(s.walkAfterM) + s.legs.reduce((t, l) => t + walkMinutes(l.walkBeforeM), 0);
-  return (s.arrive - start) / MIN + WALK_EXTRA * walkMin + CHANGE_PENALTY_MIN * (s.legs.length - 1);
+  return tripCost(s.leave, s.arrive, start, walkMin, s.legs.length);
 }
 
 function toSuggestion(net: Network, j: RawJourney, start: number, preferRoute?: string): Suggestion {

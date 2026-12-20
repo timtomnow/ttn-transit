@@ -24,16 +24,25 @@ you search for or your location is sent anywhere.
    turn the trip around. Tap **Next**.
 3. **When do you take it?** Choose **Now** or **At a set time** (a time and
    days). Suggestions use the real timetable for that time. Tap **Next**.
-4. **Which buses?** Tap the suggestion you want. If more than one route makes
-   the same ride (for example 20 and 20A), tick every one you'd take: your trip
-   then shows whichever comes first. Tap **Next**.
-5. **Check and save**: change the **Trip name** if you like, then tap
-   **Save trip**.
+4. **Which buses?** Tick the suggestion you want. A ticked suggestion shows
+   its ride on a map. Then, if you like:
+   - If more than one route makes the same ride (for example 20 and 20A), tick
+     every one you'd take: your trip then shows whichever comes first.
+   - Tap **Change stops** to get on or off at another stop along the same bus
+     (the nearest to your start and end are listed first), then **Done**.
+   - Tick more than one suggestion to save each as its own trip, for example
+     the 5 from one stop and the 15A from another, and switch between them
+     later.
+
+   Tap **Next**.
+5. **Check and save**: change each **Trip name** if you like, then tap
+   **Save trip** (or **Save 2 trips**).
 
 ## What you'll see
 
-Each suggestion shows when to leave and when you arrive, every walk and bus,
-and where to change. The best ones come first: the quickest, with the least
+Each suggestion shows the first bus's time and when you arrive (timed from
+the bus; the walk to the stop is shown separately with "leave by"), every walk
+and bus, and where to change. The best ones come first: the quickest, with the least
 walking and fewest changes. Stops up to 2 km from each end can be used, and a
 change can include a walk of up to 1 km. If the two places are close, Nansit
 tells you how long the walk is.

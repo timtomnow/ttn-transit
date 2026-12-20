@@ -17,7 +17,7 @@ import { useRoutes, useSchedule, useStops } from '@/data/hooks';
 import { useFavouriteRouteIds } from '@/db/repo';
 import { useNow, useRealtime } from '@/hooks/useRealtime';
 import { routeStopLists } from '@/lib/schedule';
-import { alertsFor, describeBusPosition, nextByStop, routeCancellations, routeUnassigned } from '@/lib/realtime';
+import { alertsFor, describeBusPosition, nextByStop, routeCancellations, routeUnassigned, splitTripless, triplessNear } from '@/lib/realtime';
 import { boundsOf, routeColors, routeLines, routeStops, vehicleMarkers, type PatternFilter } from '@/lib/map';
 import { formatClock, formatEta } from '@/lib/format';
 import { track } from '@/lib/analytics';
@@ -57,7 +57,13 @@ export function RouteDetail() {
   const lines = useMemo(() => (file ? routeLines([file], routeById, inDir) : undefined), [file, routeById, inDir]);
   const stopFc = useMemo(() => (file ? routeStops([file], stopById, routeById, inDir) : undefined), [file, stopById, routeById, inDir]);
   const bounds = useMemo(() => (lines ? boundsOf(lines) : null), [lines]);
-  const vehicles = useMemo(() => vehicleMarkers(ctx, rt.index?.vehicles ?? [], routeById), [ctx, rt.index, routeById]);
+  // The route's buses (counted), plus trip-less buses near it, drawn as "*".
+  const vehicles = useMemo(
+    () => vehicleMarkers(ctx, splitTripless(rt.index?.vehicles ?? []).onRoutes, routeById),
+    [ctx, rt.index, routeById],
+  );
+  const tripless = useMemo(() => triplessNear(rt.index?.vehicles ?? [], bounds, 500), [rt.index, bounds]);
+  const mapBuses = useMemo(() => [...vehicles, ...vehicleMarkers(ctx, tripless, routeById)], [vehicles, ctx, tripless, routeById]);
 
   const next = useMemo(
     () =>
@@ -158,6 +164,7 @@ export function RouteDetail() {
             {unassigned.length === 1
               ? 'Due now, but no bus is reporting on this trip. It may not be running, or its bus isn’t sending its position.'
               : 'Due now, but no bus is reporting on these trips. They may not be running, or their buses aren’t sending their positions.'}{' '}
+            {tripless.length > 0 && 'A bus marked * on the map may be one of these, running without being signed in. '}
             Times shown are the timetable’s.
           </p>
         </section>
@@ -169,7 +176,7 @@ export function RouteDetail() {
           label={`Map of route ${route.short}`}
           lines={lines}
           stops={stopFc}
-          vehicles={vehicles}
+          vehicles={mapBuses}
           vehiclesStale={rt.status === 'stale'}
           fitBounds={bounds}
           showLocate
@@ -177,7 +184,7 @@ export function RouteDetail() {
           onStopClick={(id) => navigate(`/explore/stop/${encodeURIComponent(id)}`)}
           onVehicleClick={setPickedBus}
         />
-        <LiveBusNote status={rt.status} count={vehicles.length} routesLabel={`route ${route.short}`} />
+        <LiveBusNote status={rt.status} count={vehicles.length} routesLabel={`route ${route.short}`} tripless={tripless.length} />
         {busText ? (
           <p className="mt-1 text-sm text-ink-600 dark:text-ink-400">{busText}</p>
         ) : (

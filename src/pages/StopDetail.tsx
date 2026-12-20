@@ -23,7 +23,9 @@ import {
   isTripCancellationAlert,
   usable,
   shortHeadsign,
+  splitTripless,
   stopDay,
+  triplessNear,
   type LiveStopEvent,
 } from '@/lib/realtime';
 import { boundsAround, extendBounds, routeLines, stopPins, vehicleMarkers, type Bounds, type LngLat } from '@/lib/map';
@@ -94,7 +96,9 @@ export function StopDetail() {
   const files = useMemo(() => (ctx ? routeIds.map((id) => ctx.routes.get(id)).filter((f) => !!f) : []), [ctx, routeIds]);
   const lines = useMemo(() => routeLines(files, routeById), [files, routeById]);
   const pins = useMemo(() => stopPins({ stop: stopId }, stopById), [stopId, stopById]);
-  const vehicles = useMemo(() => vehicleMarkers(ctx, rt.index?.vehicles ?? [], routeById), [ctx, rt.index, routeById]);
+  // The stop's routes' buses (counted); trip-less buses near the stop are added as "*" below.
+  const routeBuses = useMemo(() => splitTripless(rt.index?.vehicles ?? []).onRoutes, [rt.index]);
+  const vehicles = useMemo(() => vehicleMarkers(ctx, routeBuses, routeById), [ctx, routeBuses, routeById]);
   // Tracked buses on their way to this stop (the next few departures).
   const comingIds = useMemo(() => {
     const ids: string[] = [];
@@ -113,20 +117,22 @@ export function StopDetail() {
     if (!stop) return;
     // Decided already, unless that was before any bus was known: then re-frame
     // once when buses first appear.
-    if (fit?.stopId === stop.id && (fit.withBuses || !rt.index?.vehicles.length)) return;
+    if (fit?.stopId === stop.id && (fit.withBuses || !routeBuses.length)) return;
     if (rt.status === 'loading') return; // wait for data
     // …and for data about THIS stop's routes (the previous stop's can linger while loading).
     if (live && (!ctx || !routeIds.every((r) => ctx.routes.has(r)))) return;
-    if ((rt.index?.vehicles ?? []).some((v) => v.routeId && !routeIds.includes(v.routeId))) return;
+    if (routeBuses.some((v) => v.routeId && !routeIds.includes(v.routeId))) return;
     const here: LngLat = [stop.lon, stop.lat];
     const base = boundsAround(here, 600);
-    const pts: LngLat[] = (rt.index?.vehicles ?? []).map((v) => [v.lon, v.lat]);
+    const pts: LngLat[] = routeBuses.map((v) => [v.lon, v.lat]);
     setFit({ stopId: stop.id, bounds: extendBounds(base, pts), withBuses: pts.length > 0 });
-  }, [stop, fit, rt.status, rt.index, live, ctx, routeIds]);
+  }, [stop, fit, rt.status, routeBuses, live, ctx, routeIds]);
   const bounds = useMemo(
     () => (fit?.stopId === stopId ? fit.bounds : stop ? boundsAround([stop.lon, stop.lat], 600) : null),
     [fit, stopId, stop],
   );
+  const tripless = useMemo(() => triplessNear(rt.index?.vehicles ?? [], bounds, 1000), [rt.index, bounds]);
+  const mapBuses = useMemo(() => [...vehicles, ...vehicleMarkers(ctx, tripless, routeById)], [vehicles, ctx, tripless, routeById]);
   const routesLabel = (() => {
     const shorts = routeIds.map((id) => routeById.get(id)?.short ?? id);
     return shorts.length === 1 ? `route ${shorts[0]}` : `routes ${shorts.join(' · ')}`;
@@ -256,14 +262,20 @@ export function StopDetail() {
         label={`Map around ${stop.name}`}
         lines={lines}
         pins={pins}
-        vehicles={vehicles}
+        vehicles={mapBuses}
         vehiclesStale={rt.status === 'stale'}
         fitBounds={bounds}
         showLocate
         cooperativeGestures
       />
       <div className="-mt-3">
-        <LiveBusNote status={rt.status} count={vehicles.length} routesLabel={routesLabel} headingHere={comingIds.length} />
+        <LiveBusNote
+          status={rt.status}
+          count={vehicles.length}
+          routesLabel={routesLabel}
+          headingHere={comingIds.length}
+          tripless={tripless.length}
+        />
       </div>
 
       <TripHereButtons at={{ kind: 'stop', id: stop.id }} />

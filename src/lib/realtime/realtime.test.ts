@@ -113,6 +113,16 @@ describe('no bus assigned', () => {
     expect(liveStopEvent(ctx, indexRealtime(phantom({ vehicle: true })), ev(), SNAPSHOT_NOW).prediction.kind).toBe('live');
   });
 
+  it('drops the warning when a bus signs on late under a newer trip id (feed regenerated)', () => {
+    const late = phantom();
+    const bus = rt.vehicles.find((v) => v.tripId === ROUTE20_TRIP)!;
+    const renamed = { ...late, vehicles: [...late.vehicles, { ...bus, tripId: 'regenerated:999:999' }] };
+    const before = liveStopEvent(ctx, indexRealtime(late), ev(), SNAPSHOT_NOW).prediction.kind;
+    const after = liveStopEvent(ctx, indexRealtime(renamed), ev(), SNAPSHOT_NOW).prediction.kind;
+    expect([before, after]).toEqual(['unassigned', 'live']);
+    expect(routeUnassigned(ctx, indexRealtime(renamed), '20-NAN', SNAPSHOT_NOW).map((u) => u.tripId)).not.toContain(ROUTE20_TRIP);
+  });
+
   it('keeps a real predicted deviation Live (the bus is late off its previous trip)', () => {
     const p = liveStopEvent(ctx, indexRealtime(phantom({ delay: 240 })), ev(), SNAPSHOT_NOW).prediction;
     expect(p).toMatchObject({ kind: 'live', delaySec: 240 });

@@ -110,7 +110,9 @@ describe('realtime handler', () => {
     const all = (await (await handle(req('/rt/all'))).json()) as RtAllResponse;
     const some = (await (await handle(req('/rt/all?routes=30-NAN,70-NAN'))).json()) as RtAllResponse;
     expect(some.vehicles.length).toBeLessThan(all.vehicles.length);
-    expect(some.vehicles.every((v) => v.routeId === '30-NAN' || v.routeId === '70-NAN')).toBe(true);
+    // Buses on those routes, plus any reporting no trip at all (drawn as "*").
+    expect(some.vehicles.every((v) => v.routeId === '30-NAN' || v.routeId === '70-NAN' || (!v.routeId && !v.tripId))).toBe(true);
+    expect(some.vehicles.filter((v) => !v.routeId && !v.tripId).length).toBe(all.vehicles.filter((v) => !v.routeId && !v.tripId).length);
     expect(some.tripUpdates.every((t) => t.routeId === '30-NAN' || t.routeId === '70-NAN')).toBe(true);
     // keeps the route 30 stop closure and the 70 detour, drops e.g. route 9-only alerts
     expect(some.alerts.some((a) => a.header === 'STOP CLOSURE')).toBe(true);

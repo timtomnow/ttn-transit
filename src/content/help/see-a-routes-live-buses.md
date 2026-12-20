@@ -27,7 +27,10 @@ box and alert banners appear when BC Transit reports them.
 A **No bus assigned** box lists trips that should be running now (or leave
 within a few minutes) but have no bus reporting on them. It may mean the trip
 isn't running even though it isn't marked cancelled, or that its bus isn't
-sending its position. The box clears as soon as a bus reports on the trip.
+sending its position. The box clears as soon as a bus reports on the trip
+(within about half a minute). A bus marked **\*** on the map is reporting its
+position but no trip: it might be one of these trips' buses running without
+being signed in, or just a bus between trips.
 
 If live data can't be reached, a banner says so and every time shown is a
 scheduled time.

@@ -224,7 +224,9 @@ async function handleEvents(req: Request, cfg: HandlerConfig): Promise<Response>
 /**
  * `?routes=5-NAN,15-NAN` trims the response to what a trip/route view needs
  * (a full /rt/all is ~36 KB gzipped, mostly trip updates). Vehicles and trip
- * updates are kept if on a listed route. Alerts are kept if they name a listed
+ * updates are kept if on a listed route. Vehicles reporting no trip and no
+ * route (a handful: between trips, going to or from the garage, or running
+ * without signing in) are always kept, so maps can show them as "*". Alerts are kept if they name a listed
  * route, or name no route at all (stop-, trip- or system-wide alerts, which the
  * app filters precisely).
  */
@@ -234,7 +236,7 @@ export function filterByRoutes(body: RtAllResponse, routesParam: string | null):
   const onRoute = (r?: string) => !!r && routes.has(r);
   return {
     ...body,
-    vehicles: body.vehicles.filter((v) => onRoute(v.routeId)),
+    vehicles: body.vehicles.filter((v) => onRoute(v.routeId) || (!v.routeId && !v.tripId)),
     tripUpdates: body.tripUpdates.filter((t) => onRoute(t.routeId)),
     alerts: body.alerts.filter(
       (a) => a.entities.length === 0 || a.entities.some((e) => onRoute(e.routeId) || !e.routeId),

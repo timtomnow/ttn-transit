@@ -4,7 +4,8 @@ import { local, sampleData } from '@/test/sampleData';
 import { MAX_LEGS, MAX_WALK_M, TRANSFER_BUFFER_MIN, walkMinutes } from '@/lib/trip/transfer';
 import { connectingRoutes } from '@/lib/trip/draft';
 import { ACCESS_RADIUS_M, buildNetwork, MAX_SUGGESTIONS, suggestTrips, walkOf } from './suggest';
-import { legsFromParam, legsKey, legsToParam, locToParam, parseLoc, sameLoc } from './location';
+import { locToParam, parseLoc, sameLoc } from './location';
+import { alightChoices, boardChoices, legFiles, pickedFromParam, pickedToParam, refitLeg } from './edit';
 
 const MIN = 60_000;
 const VIU: [number, number] = [49.15792, -123.96629];
@@ -29,10 +30,33 @@ describe('trip suggestions (sample feed)', () => {
     expect(r.suggestions.length).toBeGreaterThan(0);
     const first = r.suggestions[0];
     expect(first.legs).toHaveLength(1);
-    expect(first.legs[0].routeIds).toContain('40-NAN');
+    const direct = r.suggestions.filter((x) => x.legs.length === 1).flatMap((x) => x.legs[0].routeIds);
+    expect(direct).toEqual(expect.arrayContaining(['40-NAN', '15-NAN']));
     expect(first.leave).toBeGreaterThanOrEqual(start);
     expect(first.legs[0].depart).toBeGreaterThanOrEqual(start + walkMinutes(first.legs[0].walkBeforeM) * MIN);
     expect(r.directM).toBeGreaterThan(5000);
+  });
+
+  it('prefers the nearby stops over an earlier bus further away (Carnduff Pl → NDSS, Monday 8:00)', async () => {
+    const { ctx, net } = await setup();
+    // Carnduff Place (both ends of the street) to Nanaimo District Secondary School.
+    const carnduff: [number, number][] = [
+      [49.16716, -123.9965],
+      [49.16715, -123.99472],
+    ];
+    const ndss: [number, number] = [49.16124, -123.96258];
+    const start = local('2026-12-21T08:00');
+    const r = suggestTrips({ ctx, net, from: carnduff, to: [ndss], start });
+    const routes = r.suggestions.map((s) => s.legs.map((l) => l.routeIds.join('/')).join('>'));
+    expect(routes).toEqual(expect.arrayContaining(['5-NAN', '15A-NAN']));
+    expect(routes).not.toContain('40-NAN');
+    for (const s of r.suggestions) {
+      expect(s.legs[0].walkBeforeM).toBeLessThan(500); // not the stops 600 m+ away
+      expect(s.walkAfterM).toBeLessThan(200); // Wakesiah at Foster, by the school
+    }
+    // Waiting at home doesn't count: route 5 from 50 m away ranks first even though it leaves later.
+    expect(r.suggestions[0].legs[0].routeIds).toEqual(['5-NAN']);
+    expect(r.suggestions[0].leave).toBeGreaterThan(r.suggestions[1].leave);
   });
 
   it('merges routes that make the same ride ("20 or 20A")', async () => {
@@ -127,13 +151,49 @@ describe('URL form', () => {
     expect(sameLoc({ kind: 'me' }, parseLoc('me'))).toBe(true);
   });
 
-  it('reads and writes the chosen buses', () => {
-    const legs = [
-      { routeIds: ['15-NAN', '15A-NAN'], board: '1', alight: '2' },
-      { routeIds: ['40-NAN'], board: '3', alight: '4' },
+  it('reads and writes the ticked suggestions (several trips, names with any characters)', () => {
+    const list = [
+      {
+        key: '1>2|3>4',
+        legs: [
+          { routeIds: ['15-NAN', '15A-NAN'], board: '1', alight: '2' },
+          { routeIds: ['40-NAN'], board: '3', alight: '4' },
+        ],
+      },
+      { key: '5>6', legs: [{ routeIds: ['5-NAN'], board: '5', alight: '6' }], name: 'Home ~ school; 5 & 15A' },
     ];
-    expect(legsFromParam(legsToParam(legs))).toEqual(legs);
-    expect(legsKey(legs)).toBe('1>2|3>4');
-    expect(legsFromParam('x:1|:2:3|5-NAN:1:2')).toEqual([{ routeIds: ['5-NAN'], board: '1', alight: '2' }]);
+    expect(pickedFromParam(pickedToParam(list))).toEqual(list);
+    expect(pickedFromParam('k~x:1~;bad;k2~5-NAN:1:2~')).toEqual([{ key: 'k2', legs: [{ routeIds: ['5-NAN'], board: '1', alight: '2' }] }]);
+    expect(pickedFromParam(null)).toEqual([]);
+  });
+});
+
+describe('changing a suggestion’s stops', () => {
+  it('offers only stops the same bus serves in that direction, nearest first', async () => {
+    const { ctx, ds } = await sampleData();
+    const files = [...ctx.routes.values()];
+    const stopById = new Map(ds.stops.map((s) => [s.id, s]));
+    const carnduff: [number, number] = [49.16716, -123.9965];
+    const ndss: [number, number] = [49.16124, -123.96258];
+    const net = buildNetwork(ctx, ds.stops);
+    const r = suggestTrips({ ctx, net, from: [carnduff], to: [ndss], start: local('2026-12-21T08:00') });
+    const five = r.suggestions.find((s) => s.legs[0].routeIds.includes('5-NAN'))!;
+    const leg = five.legs[0];
+    const dirFiles = legFiles(files, leg.routeIds, leg.directionId);
+    const boards = boardChoices(dirFiles, leg.alight, stopById, [carnduff]);
+    const alights = alightChoices(dirFiles, leg.board, stopById, [ndss]);
+    expect(boards[0].stopId).toBe(leg.board); // the suggested stop is the nearest
+    for (let k = 1; k < boards.length; k++) expect(boards[k].meters).toBeGreaterThanOrEqual(boards[k - 1].meters);
+    for (const b of boards) expect(connectingRoutes(dirFiles, b.stopId, leg.alight).length).toBeGreaterThan(0);
+    for (const a of alights) expect(connectingRoutes(dirFiles, leg.board, a.stopId).length).toBeGreaterThan(0);
+    expect(alights.map((a) => a.stopId)).toContain(leg.alight);
+  });
+
+  it('keeps only the routes that still make the ride', async () => {
+    const { ctx } = await sampleData();
+    const files = [...ctx.routes.values()];
+    const leg = { routeIds: ['5-NAN', '40-NAN'], board: '109756', alight: '109877' };
+    const fitted = refitLeg(files, leg);
+    expect(fitted.routeIds.every((r) => connectingRoutes(files, leg.board, leg.alight).includes(r))).toBe(true);
   });
 });

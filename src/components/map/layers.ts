@@ -148,7 +148,9 @@ function layers(theme: ResolvedTheme): LayerSpecification[] {
         'icon-ignore-placement': true,
         'text-field': ['get', 'label'],
         'text-font': FONT_BOLD,
-        'text-size': 11,
+        // A trip-less bus's "*" needs to be bigger than a route number to read.
+        'text-size': ['case', ['==', ['get', 'label'], '*'], 18, 11],
+        'text-offset': ['case', ['==', ['get', 'label'], '*'], ['literal', [0, 0.25]], ['literal', [0, 0]]],
         'text-allow-overlap': true,
         'text-ignore-placement': true,
       },

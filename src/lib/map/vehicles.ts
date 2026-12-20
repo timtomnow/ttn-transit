@@ -28,7 +28,7 @@ export type MarkerPose = {
 export type VehicleMarker = MarkerPose & {
   id: string;
   routeId?: string;
-  /** Route number to print on the marker ('' if the route is unknown). */
+  /** Route number to print on the marker; '*' for a bus reporting no trip and no route. */
   label: string;
   color: string;
   textColor: string;
@@ -53,7 +53,7 @@ export function vehicleMarkers(
     const base = {
       id: v.id,
       routeId: v.routeId,
-      label: route?.short ?? '',
+      label: route?.short ?? (!v.routeId && !v.tripId ? '*' : ''),
       ...routeColors(route),
       lat: v.lat,
       lon: v.lon,

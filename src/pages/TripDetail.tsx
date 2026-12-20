@@ -18,6 +18,7 @@ import { LinearTripView } from '@/components/linear/LinearTripView';
 import { useRoutes, useSchedule, useStops } from '@/data/hooks';
 import { deleteSavedTrip, updateSavedTrip, updateSettings, useSavedTrip, useSavedTrips } from '@/db/repo';
 import { useNow, useRealtime } from '@/hooks/useRealtime';
+import { TriplessNote } from '@/components/realtime/LiveBusNote';
 import { track, trackRoutes } from '@/lib/analytics';
 import {
   approachingVehicles,
@@ -30,6 +31,7 @@ import {
   tripAlerts,
   tripBoard,
   tripStopIds,
+  triplessNear,
   usable,
   type LiveTripOption,
 } from '@/lib/realtime';
@@ -139,6 +141,10 @@ export function TripDetail() {
     setFit({ id, bounds: extendBounds(boundsOf(segments), pts), withBuses: pts.length > 0 });
   }, [segments, fit, id, rt.status, board, vehicles]);
   const bounds = fit?.id === id ? fit.bounds : segments ? boundsOf(segments) : null;
+  // Trip-less buses near the ride, drawn as "*" (not counted as yours).
+  const rideBox = useMemo(() => (segments ? boundsOf(segments) : null), [segments]);
+  const tripless = useMemo(() => triplessNear(rt.index?.vehicles ?? [], rideBox, 1000), [rt.index, rideBox]);
+  const mapBuses = useMemo(() => [...vehicles, ...vehicleMarkers(ctx, tripless, routeById)], [vehicles, ctx, tripless, routeById]);
 
   // Linear view: the same approaching buses, on a straight line of stops. It
   // reaches back far enough for the nearest bus, chosen once per visit (re-chosen
@@ -435,7 +441,7 @@ export function TripDetail() {
             label={`Map of ${trip.name}`}
             lines={lines}
             pins={pins}
-            vehicles={vehicles}
+            vehicles={mapBuses}
             vehiclesStale={rt.status === 'stale'}
             fitBounds={bounds}
             showLocate
@@ -454,6 +460,7 @@ export function TripDetail() {
                 ? `${coming.length} tracked bus${coming.length === 1 ? '' : 'es'} on the way to ${shortStopName(stopName(boardStop))}`
                 : `No tracked buses on the way to ${shortStopName(stopName(boardStop))} yet`}
         </p>
+        {tripless.length > 0 && <TriplessNote count={tripless.length} />}
       </div>
 
       <div className="grid grid-cols-2 gap-2">

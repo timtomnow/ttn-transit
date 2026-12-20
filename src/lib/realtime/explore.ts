@@ -11,11 +11,43 @@ import type { RealtimeIndex } from './match';
 import { isUnassigned, isUpcoming, liveStopEvent, locateVehicle, type LiveStopEvent } from './merge';
 
 /**
+ * A bus reporting a position but no trip and no route. Often between trips
+ * or going to/from the garage, but sometimes in service without being signed
+ * in to its trip (seen 2026-12-20). Maps draw these as "*" and never count
+ * them as a route's buses.
+ */
+export const isTripless = (v: Pick<RtVehicle, 'tripId' | 'routeId'>) => !v.tripId && !v.routeId;
+
+/** Split buses into those on a route and the trip-less ones ("*"). */
+export function splitTripless(vehicles: readonly RtVehicle[]): { onRoutes: RtVehicle[]; tripless: RtVehicle[] } {
+  return { onRoutes: vehicles.filter((v) => !isTripless(v)), tripless: vehicles.filter(isTripless) };
+}
+
+/**
+ * Trip-less buses near a map's area: inside `bounds` grown by `marginM`
+ * (so a route map doesn't list a "*" bus in another town).
+ */
+export function triplessNear(
+  vehicles: readonly RtVehicle[],
+  bounds: [[number, number], [number, number]] | null | undefined,
+  marginM = 1000,
+): RtVehicle[] {
+  if (!bounds) return [];
+  const [[w, s], [e, n]] = bounds;
+  const dLat = marginM / 111_320;
+  const dLon = marginM / (111_320 * Math.cos((((s + n) / 2) * Math.PI) / 180));
+  return vehicles.filter(
+    (v) => isTripless(v) && v.lat >= s - dLat && v.lat <= n + dLat && v.lon >= w - dLon && v.lon <= e + dLon,
+  );
+}
+
+/**
  * Live buses to draw when only some routes are shown (`shown` = null: every
- * route). A bus whose route is unknown shows only when every route does.
+ * route). Trip-less buses ("*") always show; a bus on an unknown route only
+ * when every route does.
  */
 export function busesOnRoutes(vehicles: readonly RtVehicle[], shown: ReadonlySet<string> | null): RtVehicle[] {
-  return shown ? vehicles.filter((v) => !!v.routeId && shown.has(v.routeId)) : [...vehicles];
+  return shown ? vehicles.filter((v) => isTripless(v) || (!!v.routeId && shown.has(v.routeId))) : [...vehicles];
 }
 
 /**
@@ -27,6 +59,9 @@ export function describeBusPosition(
   bus: RtVehicle,
   stopName: (stopId: string) => string | undefined,
 ): string {
+  if (isTripless(bus)) {
+    return 'A bus with no trip in the live feed (*): it may be between trips, going to or from the garage, or running without being signed in.';
+  }
   const loc = ctx ? locateVehicle(ctx, bus) : null;
   if (!loc?.progress) return 'Live bus, trip unknown';
   const p = loc.progress;

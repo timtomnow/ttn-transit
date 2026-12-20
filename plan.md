@@ -1436,6 +1436,24 @@ stats in `/admin` that match a manual spot-check against the live map.
   real project. The owner sets the token (docs/supabase-setup.md §8); the
   "Done when" check (a week of sightings vs a manual spot-check) follows.
 
+**Addendum (2026-12-20): trip-less buses ("\*").** The vehicle feed carries
+3–7 of ~23 buses with a position but **no trip and no route** (10-minute
+watch, 12:41–12:51 on a Sunday). Seen: buses waiting at a terminal and
+signing on to their trip only at departure (e.g. a bus sat at VIU 40 m from a
+12:51 route 6 start, which the app showed as "No bus assigned" until the bus
+signed on); buses moving at highway speed between trips; and the owner saw an
+"unassigned" route's bus physically go by. Trip updates never name a bus and
+have zero uncertainty, so nothing in the feed ties a trip-less bus to a trip.
+No public BC Transit documentation says what a trip-less bus means. Decision:
+show them on every map with live buses as a grey **\*** marker (route,
+stop, trip, all-buses and Stops near maps; only those near the map's area),
+never counted as a route's buses, with a one-line note; the rider can make
+their own guess. The Worker's `?routes=` filter keeps them
+(`filterByRoutes`). Rules: `isTripless`, `splitTripless`, `triplessNear`
+in `lib/realtime/explore.ts`. "No bus assigned" already clears on the next
+update once a bus reports on the trip (tested, including a bus signing on
+under a newer trip id); it can't clear for a bus that never signs on.
+
 **Addendum (2026-12-19): "No bus assigned".** Seen live on route 5: a trip
 that had started had a trip update (delay 0 at every stop, passed stops
 dropped as the clock moved) but no bus in the vehicle feed and no
@@ -1552,12 +1570,28 @@ bus route** (the Phase 7/12 wizard, unchanged).
   - Journeys on the same stops merge their routes ("20 or 20A"); the chosen
     suggestion lists every route that makes each ride (`connectingRoutes`)
     to tick together.
-  - Ranking cost = door-to-door minutes + walking minutes again + 5 min per
-    change. Dropped: more buses without a lower cost; the same route set
-    from other stops; anything costing > best + 45 min; anything walking
-    further than the straight line from A to B. At most 6. A "only N min
-    walk" note shows when A–B ≤ 2 km.
+  - Ranking cost = the trip from setting off to arriving (waiting at home
+    for a later bus is free: it's a saved, reused trip) + walking minutes
+    again + 5 min per change + 0.1 × minutes leaving after the chosen time.
+    Each route + direction keeps its cheapest stops (not its earliest
+    arrival), so nearby stops win. Dropped: more buses without a lower cost;
+    the same route set from other stops; anything costing > best + 15 min;
+    anything walking further than the straight line from A to B (trips on
+    the `via` route are always kept). At most 6. A "only N min walk" note
+    shows when A–B ≤ 2 km. Cards are timed from the first bus ("8:35 → 8:49
+    · 14 min from the bus"); the walk to it shows separately with "leave
+    by". (Revised 2026-12-20 after Carnduff Pl → NDSS suggested a far 15A
+    stop and route 40 instead of route 5 / 15A from nearby stops.)
   - ~15–60 ms per search on the sample feed (all route files loaded).
+- **Which buses? (revised 2026-12-20):** tick one or **several**
+  suggestions; each is saved as its own trip ("Save 2 trips"), e.g. the 5
+  and the 15A from different stops. A ticked card shows its ride on a map
+  (`legSegments` + `tripPins`), the either/or route ticks, and **Change
+  stops**: get on (first bus) / off (last bus) at another stop along the same
+  routes and direction, nearest to your start/end first
+  (`lib/suggest/edit.ts`: `boardChoices`, `alightChoices`, `refitLeg`). URL:
+  `sel=<key~routes:board:alight|…~name;…>` (`pickedTo/FromParam`). The
+  preview shows each trip with its own name.
 - **Saving:** stops and routes only (no schema change); the automatic name
   uses the places ("40 · VIU → Woodgrove Centre"; "me" → the stop's short
   name).

@@ -82,6 +82,15 @@ Gotchas:
 - **tripupdates.pb** — per trip: `trip_id`, `route_id`, `stop_time_update[]`
   with per-stop arrival/departure delay or absolute time;
   `schedule_relationship = CANCELED` for cancellations.
+- **Trip-less vehicles (checked 2026-12-20):** a few vehicles at any time
+  (3–7 of ~23) have a position, speed, odometer and vehicle id but **no trip
+  descriptor at all** (no trip_id, no route_id). Some are between trips or
+  driving to the start of one at highway speed; some sit at a terminal and
+  sign on to their trip only at departure; some apparently run in service
+  without signing on. The app draws them as "*" (see plan.md Phase 13
+  addendum). Trip updates carry no `vehicle` field and no timestamp, and
+  every predicted time has `uncertainty: 0`, so nothing links a trip-less
+  bus to a trip.
 - **alerts.pb** — e.g. "STOP CLOSURE" (Hospital Commons, route 30),
   "DETOUR" (route 70), "Bus Stop Closed" (stop 110300 on routes 9/20A/31/40),
   and per-trip "Canceled" alerts. `informed_entity` targets a route, a stop,

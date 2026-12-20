@@ -239,6 +239,11 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   update as Live yourself. BC Transit sends zero-delay trip updates for
   trips with no bus (the timetable replayed), so an untracked trip is Live
   only with a predicted deviation ≥ 1 min.
+- **Trip-less buses** (no trip and no route in the vehicle feed) show on
+  every map with live buses as a grey **"*"** marker (`vehicleMarkers` label),
+  only near the map's area (`triplessNear`), never counted as a route's
+  buses, with `TriplessNote` under the map. The Worker's `?routes=` filter
+  keeps them. Never guess their route.
 - **No bus assigned** (`'unassigned'`): due (from `UNASSIGNED_LEAD_MS` = 3 min
   before start to its scheduled end), no tracked bus, not cancelled, and
   fresh vehicle data (`vehiclesFresh`). Only `honest()` in `merge.ts`

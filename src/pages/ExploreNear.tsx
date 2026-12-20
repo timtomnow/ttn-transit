@@ -20,7 +20,13 @@ import { TripHereButtons } from '@/components/places/TripHereButtons';
 import { usePlaces, useRoutes, useStops } from '@/data/hooks';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useNearbyStops } from '@/hooks/useNearbyStops';
+import { useRealtime } from '@/hooks/useRealtime';
+import { TriplessNote } from '@/components/realtime/LiveBusNote';
+import { isTripless } from '@/lib/realtime';
+import { vehicleMarkers } from '@/lib/map';
 import type { Origin } from '@/lib/places';
+
+const ALL_ROUTES: readonly string[] = []; // [] = every route
 
 export function ExploreNear() {
   const [params, setParams] = useSearchParams();
@@ -56,6 +62,30 @@ export function ExploreNear() {
     [place, nearMe, geo.status, geo.point, geo.accuracyM],
   );
   const nearby = useNearbyStops(origin, stops);
+
+  // Live buses around these stops (buses + alerts only), including trip-less
+  // ones drawn as "*" so you can see a bus going by even when its trip isn't known.
+  const rt = useRealtime(stops ? ALL_ROUTES : null, { feeds: 'positions' });
+  const area = useMemo(() => {
+    const pts = (nearby.list ?? []).map((n) => stopById.get(n.stopId)).filter((s) => !!s);
+    if (!pts.length) return null;
+    const pad = 0.01; // ~1 km
+    return {
+      s: Math.min(...pts.map((p) => p.lat)) - pad,
+      n: Math.max(...pts.map((p) => p.lat)) + pad,
+      w: Math.min(...pts.map((p) => p.lon)) - pad * 1.5,
+      e: Math.max(...pts.map((p) => p.lon)) + pad * 1.5,
+    };
+  }, [nearby.list, stopById]);
+  const busesHere = useMemo(
+    () =>
+      area
+        ? (rt.index?.vehicles ?? []).filter((v) => v.lat >= area.s && v.lat <= area.n && v.lon >= area.w && v.lon <= area.e)
+        : [],
+    [rt.index, area],
+  );
+  const busMarkers = useMemo(() => vehicleMarkers(undefined, busesHere, routeById), [busesHere, routeById]);
+  const triplessHere = busesHere.filter(isTripless).length;
   const toStop = (id: string) => `/explore/stop/${encodeURIComponent(id)}`;
   const notFound = (placeId && places && !place) || (stopId && stops && !place);
 
@@ -116,7 +146,10 @@ export function ExploreNear() {
             stopById={stopById}
             routeById={routeById}
             onStopClick={(id) => navigate(toStop(id))}
+            vehicles={busMarkers}
+            vehiclesStale={rt.status === 'stale'}
           />
+          {triplessHere > 0 && <TriplessNote count={triplessHere} />}
           <p className="text-xs text-ink-500 dark:text-ink-400">{nearbyNote(nearby.within, true)}</p>
           <NearbyStopList items={nearby.list} stopById={stopById} routeById={routeById} linkTo={toStop} />
         </>

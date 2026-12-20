@@ -60,11 +60,13 @@ describe('route summaries', () => {
     expect(counts.get('5-NAN')).toBe(1);
   });
 
-  it('keeps only the shown routes’ buses (unknown-route buses only when all are shown)', () => {
+  it('keeps only the shown routes’ buses, plus trip-less ones ("*")', () => {
     expect(busesOnRoutes(rt.vehicles, null)).toEqual(rt.vehicles);
+    const tripless = rt.vehicles.filter((v) => !v.routeId && !v.tripId);
     const only5 = busesOnRoutes(rt.vehicles, new Set(['5-NAN']));
-    expect(only5.map((v) => v.routeId)).toEqual(['5-NAN']);
-    expect(busesOnRoutes(rt.vehicles, new Set())).toEqual([]);
+    expect(only5.filter((v) => v.routeId).map((v) => v.routeId)).toEqual(['5-NAN']);
+    expect(only5.filter((v) => !v.routeId)).toEqual(tripless);
+    expect(busesOnRoutes(rt.vehicles, new Set())).toEqual(tripless);
   });
 
   it('describes where a bus is in words', () => {
@@ -72,7 +74,7 @@ describe('route summaries', () => {
     const bus = rt.vehicles.find((v) => v.routeId === '5-NAN')!;
     expect(describeBusPosition(ctx, bus, name)).toMatch(/^(At .+|Between .+ and .+) · to .+$/);
     expect(describeBusPosition(undefined, bus, name)).toBe('Live bus, trip unknown');
-    expect(describeBusPosition(ctx, { ...bus, routeId: undefined, tripId: undefined }, name)).toBe('Live bus, trip unknown');
+    expect(describeBusPosition(ctx, { ...bus, routeId: undefined, tripId: undefined }, name)).toMatch(/no trip/);
   });
 
   it('counts route alerts: 30-NAN has the Hospital Commons stop closure', () => {

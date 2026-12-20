@@ -17,7 +17,8 @@ import { TransitMap } from '@/components/map';
 import { usePlaces, useRoutes, useSchedule, useStops } from '@/data/hooks';
 import { PlaceStopSearch, stopAsPlace } from '@/components/places/PlaceStopSearch';
 import { useRealtime } from '@/hooks/useRealtime';
-import { busesOnRoutes, describeBusPosition, type RtStatus } from '@/lib/realtime';
+import { busesOnRoutes, describeBusPosition, isTripless, type RtStatus } from '@/lib/realtime';
+import { TriplessNote } from '@/components/realtime/LiveBusNote';
 import { boundsAround, boundsOf, latLonPoints, placePin, routeLines, routeStops, vehicleMarkers } from '@/lib/map';
 
 const ALL_ROUTES: readonly string[] = []; // [] = every route
@@ -173,7 +174,10 @@ export function ExploreMap() {
           )}
         </div>
       ) : (
-        <BusCount status={rt.status} count={vehicles.length} showBuses={showBuses} />
+        <>
+          <BusCount status={rt.status} count={shownBuses.filter((v) => !isTripless(v)).length} showBuses={showBuses} />
+          {showBuses && shownBuses.some(isTripless) && <TriplessNote count={shownBuses.filter(isTripless).length} />}
+        </>
       )}
 
       {optionsOpen && routes && (
