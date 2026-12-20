@@ -22,4 +22,4 @@ logged in, your favourites sync to your other devices.
 ## Related guides
 
 - [See a route's live buses](/help/see-a-routes-live-buses)
-- [Create a trip](/help/create-a-trip)
+- [Create a trip by bus route](/help/create-a-trip)

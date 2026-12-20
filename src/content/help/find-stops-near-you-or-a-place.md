@@ -24,7 +24,8 @@ on your phone: nothing is sent anywhere.
 3. To look somewhere else, type a place, street or stop in the search box at
    the top (**Place or stop**) and tap it. Tap **Near me** to go back to where
    you are. This works even if location is turned off.
-4. Tap a stop in the list (or on the map) to see its next buses.
+4. Tap a stop in the list (or on the map) to see its next buses, or tap
+   **Trip from here** / **Trip to here** to make a trip.
 
 ## What you'll see
 
@@ -36,7 +37,9 @@ longer. If no stop is within 1 km, you'll see the closest few instead.
 
 ## When you create a trip
 
-- On **Which bus routes?**, tap **Start from a stop near you or a place**, then
+- **Trip by location** lets you pick a place, a stop or your location as the
+  start or end: see [Create a trip by location](/help/create-a-trip-by-location).
+- In **Trip by bus route**, on **Which bus routes?**, tap **Start from a stop near you or a place**, then
   tap **Near me** or search for a place. Tap a stop to start there: its routes
   are listed first.
 - On **Where do you get on?**, tap **Near me** to see the 3 closest stops for
@@ -48,4 +51,4 @@ longer. If no stop is within 1 km, you'll see the closest few instead.
 ## Related guides
 
 - [Check the next buses at a stop](/help/check-the-next-buses-at-a-stop)
-- [Create a trip](/help/create-a-trip)
+- [Create a trip by bus route](/help/create-a-trip)

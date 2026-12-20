@@ -14,6 +14,8 @@ import { Home } from '@/pages/Home';
 import { Explore } from '@/pages/Explore';
 import { ExploreMap } from '@/pages/ExploreMap';
 import { ExploreNear } from '@/pages/ExploreNear';
+import { NewTrip } from '@/pages/NewTrip';
+import { LocationTripWizard } from '@/pages/LocationTripWizard';
 import { RouteDetail } from '@/pages/RouteDetail';
 import { StopDetail } from '@/pages/StopDetail';
 import { Trips } from '@/pages/Trips';
@@ -72,7 +74,9 @@ export function App() {
               <Route path="/explore/route/:routeId" element={<RouteDetail />} />
               <Route path="/explore/stop/:stopId" element={<StopDetail />} />
               <Route path="/trips" element={<Trips />} />
-              <Route path="/trips/new" element={<TripWizard />} />
+              <Route path="/trips/new" element={<NewTrip />} />
+              <Route path="/trips/new/route" element={<TripWizard />} />
+              <Route path="/trips/new/location" element={<LocationTripWizard />} />
               <Route path="/trips/:id" element={<TripDetail />} />
               <Route path="/trips/:id/edit" element={<TripWizard />} />
               <Route path="/settings" element={<Settings />} />

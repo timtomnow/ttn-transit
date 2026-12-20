@@ -16,6 +16,7 @@ import { GeoMessage, NearMeButton } from '@/components/places/NearMeButton';
 import { NearbyMap } from '@/components/places/NearbyMap';
 import { NearbyStopList, nearbyNote, OriginBanner } from '@/components/places/NearbyStopList';
 import { PlaceStopSearch, stopAsPlace } from '@/components/places/PlaceStopSearch';
+import { TripHereButtons } from '@/components/places/TripHereButtons';
 import { usePlaces, useRoutes, useStops } from '@/data/hooks';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useNearbyStops } from '@/hooks/useNearbyStops';
@@ -108,6 +109,7 @@ export function ExploreNear() {
       ) : (
         <>
           <OriginBanner origin={origin} showTitle={false} />
+          <TripHereButtons at={stopId ? { kind: 'stop', id: stopId } : placeId ? { kind: 'place', id: placeId } : { kind: 'me' }} />
           <NearbyMap
             origin={origin}
             items={nearby.list}

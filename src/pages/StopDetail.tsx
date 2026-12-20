@@ -3,7 +3,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Accessibility, AlertTriangle, Plus } from 'lucide-react';
+import { Accessibility, AlertTriangle } from 'lucide-react';
+import { TripHereButtons } from '@/components/places/TripHereButtons';
 import type { RouteInfo } from '@/data/types';
 import { BackLink } from '@/components/ui/BackLink';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -265,9 +266,7 @@ export function StopDetail() {
         <LiveBusNote status={rt.status} count={vehicles.length} routesLabel={routesLabel} headingHere={comingIds.length} />
       </div>
 
-      <Link to={`/trips/new?board=${encodeURIComponent(stop.id)}`} className="btn-secondary w-full">
-        <Plus size={16} /> Create trip from this stop
-      </Link>
+      <TripHereButtons at={{ kind: 'stop', id: stop.id }} />
     </div>
   );
 }

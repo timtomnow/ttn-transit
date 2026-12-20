@@ -23,5 +23,5 @@ appear on the day.
 
 ## Related guides
 
-- [Create a trip](/help/create-a-trip)
+- [Create a trip by bus route](/help/create-a-trip)
 - [Edit, reorder or delete trips](/help/edit-reorder-or-delete-trips)

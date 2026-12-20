@@ -9,22 +9,29 @@ import { WIZARD_STEPS, foldBetweenTimepoints, type BoardSection, type StopItem, 
 
 const STEP_LABEL: Record<WizardStep, string> = { routes: 'Routes', stops: 'Stops', when: 'When', preview: 'Preview' };
 
-/** 1 Routes · 2 Stops · 3 When · 4 Preview. Finished steps can be revisited. */
-export function StepBar({
+/**
+ * 1 Routes · 2 Stops · 3 When · 4 Preview (or another wizard's `steps` and
+ * `labels`). Finished steps can be revisited.
+ */
+export function StepBar<S extends string = WizardStep>({
   step,
   done,
   onGo,
+  steps = WIZARD_STEPS as unknown as readonly S[],
+  labels = STEP_LABEL as unknown as Record<S, string>,
 }: {
-  step: WizardStep;
-  done: Record<WizardStep, boolean>;
-  onGo: (s: WizardStep) => void;
+  step: S;
+  done: Record<S, boolean>;
+  onGo: (s: S) => void;
+  steps?: readonly S[];
+  labels?: Record<S, string>;
 }) {
-  const current = WIZARD_STEPS.indexOf(step);
+  const current = steps.indexOf(step);
   return (
     <ol className="mb-5 grid grid-cols-4 gap-1.5" aria-label="Steps">
-      {WIZARD_STEPS.map((s, i) => {
+      {steps.map((s, i) => {
         // You can jump to any step whose earlier steps are all complete.
-        const reachable = WIZARD_STEPS.slice(0, i).every((p) => done[p]);
+        const reachable = steps.slice(0, i).every((p) => done[p]);
         const active = i === current;
         // A tick only for steps you've been through (not ones that are merely valid by default).
         const ticked = i < current && done[s];
@@ -40,7 +47,7 @@ export function StepBar({
               <span className={`h-1 w-full rounded-full ${i <= current ? 'bg-accent' : 'bg-ink-200 dark:bg-ink-800'}`} />
               <span className={`flex items-center gap-1 text-xs ${active ? 'font-semibold' : 'text-ink-500 dark:text-ink-400'}`}>
                 {ticked && <Check size={12} />}
-                {i + 1} {STEP_LABEL[s]}
+                {i + 1} {labels[s]}
               </span>
             </button>
           </li>

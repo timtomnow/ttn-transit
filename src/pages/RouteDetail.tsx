@@ -185,9 +185,20 @@ export function RouteDetail() {
         )}
       </div>
 
-      <Link to={`/trips/new?routes=${encodeURIComponent(route.id)}&step=stops`} className="btn-secondary w-full">
-        <Plus size={16} /> Create trip on route {route.short}
-      </Link>
+      <div className="space-y-1">
+        <Link to={`/trips/new/location?via=${encodeURIComponent(route.id)}`} className="btn-secondary w-full">
+          <Plus size={16} /> New trip on route {route.short}
+        </Link>
+        <p className="text-center text-xs text-ink-500 dark:text-ink-400">
+          Or{' '}
+          <Link
+            to={`/trips/new/route?routes=${encodeURIComponent(route.id)}&step=stops`}
+            className="font-medium text-accent underline-offset-2 hover:underline"
+          >
+            pick its stops yourself
+          </Link>
+        </p>
+      </div>
 
       <section>
         <h2 className="label mb-2">Stops</h2>

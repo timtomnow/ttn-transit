@@ -37,4 +37,4 @@ scheduled time.
 - [See all buses on a map](/help/see-all-buses-on-a-map)
 - [Check the next buses at a stop](/help/check-the-next-buses-at-a-stop)
 - [Star favourite routes](/help/star-favourite-routes)
-- [Create a trip](/help/create-a-trip)
+- [Create a trip by bus route](/help/create-a-trip)

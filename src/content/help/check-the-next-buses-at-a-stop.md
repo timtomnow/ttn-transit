@@ -22,9 +22,10 @@ coming buses with their times. Today's buses are marked **Live** or
 **Scheduled**, or **No bus assigned** when a bus should be on its way but none
 is reporting on that trip; other days show scheduled times only.
 
-To save this stop as a trip, tap **Create trip from this stop** at the bottom.
+To make a trip that starts or ends here, tap **Trip from here** or **Trip to
+here** at the bottom.
 
 ## Related guides
 
 - [See a route's live buses](/help/see-a-routes-live-buses)
-- [Create a trip](/help/create-a-trip)
+- [Create a trip by location](/help/create-a-trip-by-location)

@@ -1,4 +1,5 @@
-// Create / edit trip wizard (Phase 7): /trips/new and /trips/:id/edit.
+// Trip by bus route: create / edit wizard (Phase 7): /trips/new/route and
+// /trips/:id/edit (/trips/new with these params redirects here).
 // Routes → Stops → When → Preview. The draft lives in the URL, so a refresh or
 // the phone's Back button never loses progress (each step is a history entry).
 
@@ -160,7 +161,7 @@ export function TripWizard() {
       ? go(draft, WIZARD_STEPS[index - 1])
       : draft.prev.length
         ? go(removeLeg(draft), 'stops')
-        : navigate(editing ? `/trips/${id}` : '/trips');
+        : navigate(editing ? `/trips/${id}` : '/trips/new');
 
   const save = async () => {
     if (!check.canSave || saving) return;
@@ -191,7 +192,7 @@ export function TripWizard() {
 
   return (
     <div>
-      <PageHeader title={editing ? 'Edit trip' : 'Create trip'} />
+      <PageHeader title={editing ? 'Edit trip' : 'Trip by bus route'} />
       <StepBar step={step} done={done} onGo={(s) => go(s === 'routes' ? draft : pruneStops(draft, files), s)} />
 
       {draft.prev.length > 0 && (step === 'routes' || step === 'stops') && (

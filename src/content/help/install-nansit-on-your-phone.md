@@ -37,4 +37,4 @@ without the browser's address bar. When there's an update, a message says
 ## Related guides
 
 - [Guest or account?](/help/guest-or-account)
-- [Create a trip](/help/create-a-trip)
+- [Create a trip by bus route](/help/create-a-trip)

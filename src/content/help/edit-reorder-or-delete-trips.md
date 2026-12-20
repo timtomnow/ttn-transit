@@ -27,5 +27,5 @@ your other devices.
 
 ## Related guides
 
-- [Create a trip](/help/create-a-trip)
+- [Create a trip by bus route](/help/create-a-trip)
 - [Change when a trip leaves](/help/change-when-a-trip-leaves)

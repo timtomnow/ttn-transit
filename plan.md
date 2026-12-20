@@ -34,6 +34,7 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 | 12 | Multi-step trips (transfers) | ✅ |
 | 13 | On-time performance tracking | ✅ |
 | 14 | Find stops near you or a place (on-device place search) | ✅ |
+| 15 | Trip by location (on-device route suggestions) | ✅ |
 
 ---
 
@@ -69,7 +70,8 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 3. **Home** shows the next bus for your last trip, then a 2×2 grid of
    same-size actions (centred icon + title; a bottom ⓘ row expands a
    description; rearranged 2026-12-20): **Live bus map** (`/explore/map`),
-   **Routes & stops** (`/explore`), **New trip** (the wizard) and **My trips**
+   **Routes & stops** (`/explore`), **New trip** (chooser: **Trip by
+   location** or **Trip by bus route**, Phase 15) and **My trips**
    (`/trips`).
    - **Explore bus routes and stops** → route list → route detail (map + stop list + live
      buses + alerts) → stop detail (upcoming arrivals across routes).
@@ -1522,6 +1524,52 @@ curated list of landmarks and streets. Both run on the device.
 - Help: new guide **Find stops near you or a place**; Create a trip updated.
 - No new dependencies (Overpass is plain `fetch`, owner tooling only).
 
+### Phase 15 — Trip by location (on-device route suggestions) ✅
+Decided 2026-12-20 (§8 #20 revised again). "New trip" now offers two ways:
+**Trip by location** ("I know where I'm going, not which bus") and **Trip by
+bus route** (the Phase 7/12 wizard, unchanged).
+
+**As built:**
+- **Routes:** `/trips/new` = chooser (`NewTrip`); old links with wizard
+  params redirect to `/trips/new/route?…` (`TripWizard`, title "Trip by bus
+  route"); `/trips/new/location` = `LocationTripWizard`. Editing a trip still
+  uses the route wizard.
+- **Steps:** Where (From / To: a stop, a place or street, or "Me"; **Swap**)
+  → When (Now or a set time + days, the same `StepWhen`) → Buses
+  (suggestions) → Preview (the same `StepPreview`) → save as an ordinary
+  trip. URL: `from`/`to` = `me` | `stop:<id>` | `place:<id>` (never
+  coordinates), `when/time/days`, `trip=<routes:board:alight|…>`, `name`,
+  `via`. Changing the ends or the time clears the chosen buses.
+- **Suggestions** (`lib/suggest/suggest.ts`, pure, tested):
+  - Stops within **2 km** (straight line) of each end can start/end the trip;
+    walking 1 min per 100 m; changes as in Phase 12 (same stop or ≤ 1 km walk,
+    +2 min); up to 3 buses.
+  - **Real departures** from the chosen time ("Now" = when you reach the step;
+    a set time = its next matching day, `departureAnchor`): a round-based
+    timetable search (RAPTOR) run at +0/15/30/45/60 min and again with each
+    of the best journey's routes left out, plus every direct route found
+    exhaustively. Horizon 4 h.
+  - Journeys on the same stops merge their routes ("20 or 20A"); the chosen
+    suggestion lists every route that makes each ride (`connectingRoutes`)
+    to tick together.
+  - Ranking cost = door-to-door minutes + walking minutes again + 5 min per
+    change. Dropped: more buses without a lower cost; the same route set
+    from other stops; anything costing > best + 45 min; anything walking
+    further than the straight line from A to B. At most 6. A "only N min
+    walk" note shows when A–B ≤ 2 km.
+  - ~15–60 ms per search on the sample feed (all route files loaded).
+- **Saving:** stops and routes only (no schema change); the automatic name
+  uses the places ("40 · VIU → Woodgrove Centre"; "me" → the stop's short
+  name).
+- **Shortcuts:** Stop page and Stops near … → **Trip from here** / **Trip to
+  here** (`TripHereButtons`); Route page → **New trip on route N** (Trip by
+  location with `via`, those trips first) + "pick its stops yourself" (route
+  wizard).
+- Help: new **Create a trip by location**; **Create a trip** renamed **Create
+  a trip by bus route**; stop/near/transfer guides updated.
+- No new dependencies, no new usage events (the location wizard reuses
+  `wizard_started` / `wizard_completed` / `trip_created`).
+
 ### Parking lot (not scheduled)
 - Push notifications ("bus is 5 min away" / "your trip has an alert") — needs a
   Worker cron + Web Push (VAPID); iOS supports it for installed PWAs.
@@ -1653,8 +1701,11 @@ Defaults in **bold**. These don't block Phases 1–10. Answer before 10B / 13.
 20. **Scope: a tracker, not a journey planner** (decided 2026-12-17,
     narrowed 2026-12-20). Nansit is for riders who already know their route
     (often from a Google Maps search) and want to track that bus clearly and
-    quickly on set schedules. No "plan a journey from A to B" and no live
-    geocoding service. **Allowed since 2026-12-20 (Phase 14):** finding
-    *stops* near you or near a place/street, using a curated place list that
-    ships with the app and is searched on the device, so no search leaves the
-    phone and no third-party service is involved at runtime.
+    quickly on set schedules. No live geocoding or routing service.
+    **Allowed since 2026-12-20:** finding *stops* near you or near a
+    place/street (Phase 14), and **suggesting buses from A to B when making
+    a trip** (Phase 15, "Trip by location"). Both run on the device over the
+    shipped timetable and place list: no search, location or query leaves
+    the phone and no third-party service is involved at runtime. Nansit is
+    still a tracker first: suggestions exist to set up a saved trip, not as a
+    general journey planner.

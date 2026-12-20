@@ -105,7 +105,7 @@ src/
     admin/          ✓ charts (Tile, ChartCard, ColumnChart, BarList: hand-rolled, accent colour),
                     OnTimePanel (/admin?tab=ontime: watch list, on-time %, trip outcomes, stops, hours,
                     worst trips, most often missed trips)
-  places/         ✓ PlaceStopSearch (shared stops + places box; stopAsPlace), StopFinder (wizard step 1:
+  places/         ✓ TripHereButtons (Trip from here / to here), PlaceStopSearch (shared stops + places box; stopAsPlace), StopFinder (wizard step 1:
                     search + Near me), NearbyStopList (+ OriginBanner,
                     nearbyNote), NearbyMap, PlaceHits, NearMeButton + GeoMessage
   account/        ✓ AccountSection (Settings → Account: guest card or email, sync status, opt-in,
@@ -115,7 +115,8 @@ src/
                     layers.ts (overlay sources/layers), icons.ts (canvas marker images),
                     types.ts (props), map.css (themes MapLibre's controls)
     linear/         ✓ LinearTripView (draws only; placement from lib/realtime/linear)
-    wizard/         ✓ StepRoutes, StepStops, StepWhen, StepPreview, parts (StepBar, stop rows, folded list)
+    wizard/         ✓ StepRoutes, StepStops, StepWhen, StepPreview, parts (StepBar (any steps), stop rows, folded
+                    list), LocationField (From/To), SuggestionCard (a suggestion + either/or ticks)
     trip/           ✓ TripSummary (routes per bus · when · from → to), NextBusCard (hero), DepartureSheet
                     (quick When edit), HomeNextBus (Home card), JourneySteps/JourneyLine (multi-bus:
                     each bus, walk, wait, arrival)
@@ -166,6 +167,8 @@ src/
                     2 min buffer, walkMinutes, nearbyStops, tripWalks); trip.test.ts, transfer.test.ts
     places/         ✓ normalize (tokens: Road→rd…), search (makePlaceIndex, searchPlaces), nearby (Origin,
                     stopsNear (1 km, else closest 3), nearestByDirection, routesAt); places.test.ts
+    suggest/        ✓ suggest (buildNetwork, suggestTrips: RAPTOR over the timetable, 2 km ends, ≤3 buses,
+                    cost ranking), location (LocSpec from/to URL form, legsTo/FromParam); suggest.test.ts
     search.ts       ✓ searchRoutes (number first, then name), searchStops (name words / sign number)
     geo/            ✓ polyline.ts (encode/decode, Douglas–Peucker, haversine), project.ts
                     (point → distance along shape, loop-aware via a hint; pointAtDistance, bearingDeg)
@@ -177,7 +180,7 @@ src/
                     serviceDayStartMs (GTFS noon−12h), gtfsTimeToMs, YMD helpers
     id.ts           ✓ newId()
     accent.ts       ✓ accent presets + applyAccent() (mirrored in index.html bootstrap)
-  content/help/     ✓ 16 ttn-docs guides (Markdown + frontmatter: title, category, order, summary)
+  content/help/     ✓ 17 ttn-docs guides (Markdown + frontmatter: title, category, order, summary)
   pages/            ✓ Help (/help, /help/all, /help/section/:section, /help/:slug; lazy), Login (/login, ?tab=signup), Legal (Terms /terms, Privacy /privacy),
                     Welcome, Home, Settings (account, theme/accent/poll interval, Privacy: usage switch +
                     admin link, About: app card, Help link, Data & credits card = BC Transit attribution +
@@ -189,7 +192,9 @@ src/
                     ExploreMap search (?at=place:<id> | stop:<id> zooms + pins);
                     DevRealtime (/dev/realtime check page, not in nav);
                     DevMap (/dev/map?route=5-NAN check page, not in nav);
-                    TripWizard (/trips/new, /trips/:id/edit; draft in the URL),
+                    NewTrip (/trips/new chooser; old ?params → /trips/new/route), TripWizard (Trip by bus
+                    route: /trips/new/route, /trips/:id/edit; draft in the URL), LocationTripWizard
+                    (/trips/new/location: Where → When → Buses → Preview),
                     Trips (live cards, ⋯ reorder/edit/delete + undo), TripDetail (hero, then, alerts,
                     ride map ↔ linear view (defaultView), switcher, quick When edit)
   test/             ✓ sampleData.ts (sample feed in memory, local() helper),
@@ -402,8 +407,14 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   "no bus assigned" only if no bus was seen on it all day and it wasn't
   cancelled (cancelled wins). New RPC arguments get defaults so an older
   Worker or scorer keeps working until redeployed.
-- **Finding stops (Phase 14).** Nansit finds *stops* near you or a place;
-  it is still not a journey planner (plan.md §8 #20).
+- **Finding stops and trips (Phases 14–15).** Nansit finds stops near you or
+  a place, and suggests buses from A to B when making a trip ("Trip by
+  location"). Both run on the device only (plan.md §8 #20). Suggestion rules
+  (2 km ends, 1 km changes, ≤ 3 buses, ranking) live only in
+  `lib/suggest/suggest.ts`; the wizard saves an ordinary trip (stops +
+  routes). Never put coordinates in a URL: an end is `me`, `stop:<id>` or
+  `place:<id>`. New links into trip creation go to `/trips/new/location`
+  (`TripHereButtons`) or `/trips/new/route`, not `/trips/new?…`.
   - The place list is `places/` in the repo, searched on the device. Never
     add a runtime geocoding/search service or send a query anywhere. Only
     the owner's `places:import` contacts Overpass.

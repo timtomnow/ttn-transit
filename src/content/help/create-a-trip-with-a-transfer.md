@@ -6,6 +6,8 @@ summary: Save a trip that takes two or three buses, with the walk and wait at ea
 ---
 
 Some rides need more than one bus, like the 15 to Downtown and then the 40.
+([Trip by location](/help/create-a-trip-by-location) suggests these for you;
+this guide builds one bus by bus.)
 A trip can have up to **3 buses**. Nansit finds the connecting bus you can
 still make, and shows how far you walk and how long you wait at each change.
 
@@ -20,7 +22,7 @@ still make, and shows how far you walk and how long you wait at each change.
 
 ## Steps
 
-1. Start a trip as usual: **Trips → Create trip**, pick the first bus's routes,
+1. Start a trip by bus route: **New trip → Trip by bus route**, pick the first bus's routes,
    then **Where do you get on?** and **Where do you get off?**
 2. Tap **Add another bus**.
 3. **Which route next?** The routes under **Within 1 km of …** stop near where
@@ -51,5 +53,5 @@ between them.
 
 ## Related guides
 
-- [Create a trip](/help/create-a-trip)
+- [Create a trip by bus route](/help/create-a-trip)
 - [Read your trip's next bus](/help/read-your-trips-next-bus)
