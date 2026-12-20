@@ -32,7 +32,9 @@ export function LocationField({
   const Icon = resolved?.kind === 'me' ? LocateFixed : resolved?.kind === 'street' ? Signpost : MapPin;
   return (
     <section className="card space-y-2 p-4" aria-label={label}>
-      <h3 className="label">{label}</h3>
+      <h3 className="label">
+        {label} · {label === 'From' ? 'A' : 'B'} on the map
+      </h3>
       {value ? (
         <>
           <div className="flex items-center gap-3">

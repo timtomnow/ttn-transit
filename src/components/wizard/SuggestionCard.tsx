@@ -2,16 +2,14 @@ import { useMemo, useState } from 'react';
 import { Check, Footprints, Info, Pencil } from 'lucide-react';
 import type { LatLon } from '@/data/placeTypes';
 import type { RouteFile, RouteInfo, StopInfo } from '@/data/types';
-import { TransitMap } from '@/components/map';
+import { RideMap } from '@/components/trip/RideMap';
 import { RouteChip } from '@/components/ui/RouteChip';
-import { boundsOf, legSegments, tripPins } from '@/lib/map';
 import { shortHeadsign } from '@/lib/realtime';
 import { formatClock } from '@/lib/format';
 import { alightChoices, boardChoices, legFiles, type Picked, type Suggestion } from '@/lib/suggest';
 import { connectingRoutes, formatDistance, walkMinutes } from '@/lib/trip';
 
 const minutes = (ms: number) => Math.round(ms / 60_000);
-const stopRef = (stopId: string) => ({ kind: 'stop' as const, stopId });
 type Leg = Picked['legs'][number];
 
 /**
@@ -161,43 +159,6 @@ export function SuggestionCard({
         </div>
       )}
     </div>
-  );
-}
-
-/** The ride on a map: each bus's part of its route, with lettered stops (A/B, C/D…). */
-function RideMap({
-  legs,
-  files,
-  routeById,
-  stopById,
-}: {
-  legs: readonly Leg[];
-  files: readonly RouteFile[];
-  routeById: ReadonlyMap<string, RouteInfo>;
-  stopById: ReadonlyMap<string, StopInfo>;
-}) {
-  const key = legs.map((l) => `${l.routeIds.join(',')}:${l.board}:${l.alight}`).join('|');
-  const tripLegs = useMemo(
-    () => legs.map((l) => ({ routeIds: l.routeIds, board: stopRef(l.board), alight: stopRef(l.alight) })),
-    // legs by value (rebuilt from the URL every render)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key],
-  );
-  const lines = useMemo(
-    () => ({ type: 'FeatureCollection' as const, features: tripLegs.flatMap((l) => legSegments(files, l, routeById).features) }),
-    [tripLegs, files, routeById],
-  );
-  const pins = useMemo(() => tripPins(tripLegs, stopById), [tripLegs, stopById]);
-  const bounds = useMemo(() => boundsOf(lines, pins), [lines, pins]);
-  return (
-    <TransitMap
-      className="h-48 w-full overflow-hidden rounded-xl md:h-64"
-      label="Map of this ride"
-      lines={lines}
-      pins={pins}
-      fitBounds={bounds}
-      cooperativeGestures
-    />
   );
 }
 

@@ -322,3 +322,24 @@ export function latLonPoints(points: readonly [number, number][]): FeatureCollec
     features: points.map(([lat, lon]) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: {} })),
   };
 }
+
+/**
+ * Pins for the two ends of a "Trip by location": A (start, drawn like a
+ * get-on pin) and B (end, like a get-off pin) at each end's middle point
+ * (a street: its middle). Not stops (stopId ''), so taps ignore them.
+ */
+export function endPins(
+  from?: { name: string; points: readonly [number, number][] },
+  to?: { name: string; points: readonly [number, number][] },
+): FeatureCollection<PointGeometry, PinProps> {
+  const features: Feature<PointGeometry, PinProps>[] = [];
+  const add = (end: typeof from, kind: 'board' | 'alight', label: string) => {
+    const p = end?.points[Math.floor(end.points.length / 2)];
+    if (end && p) {
+      features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p[1], p[0]] }, properties: { kind, stopId: '', name: end.name, label } });
+    }
+  };
+  add(from, 'board', 'A');
+  add(to, 'alight', 'B');
+  return { type: 'FeatureCollection', features };
+}

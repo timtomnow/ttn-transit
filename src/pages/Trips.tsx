@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Bookmark, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bookmark, ChevronDown, Map as MapIcon, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { SavedTrip } from '@/types';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -11,6 +11,9 @@ import { UndoToast } from '@/components/ui/UndoToast';
 import { DataAge } from '@/components/realtime/DataAge';
 import { TripSummary } from '@/components/trip/TripSummary';
 import { NextBusCard } from '@/components/trip/NextBusCard';
+import { RideMap, type RideLeg } from '@/components/trip/RideMap';
+import type { RouteFile, RouteInfo, StopInfo } from '@/data/types';
+import type { StopChoice } from '@/types';
 import { useRoutes, useStops } from '@/data/hooks';
 import { deleteSavedTrip, moveSavedTrip, restoreSavedTrip, useSavedTrips } from '@/db/repo';
 import { track } from '@/lib/analytics';
@@ -24,7 +27,8 @@ export function Trips() {
   const { data: stops } = useStops();
   const routeById = useMemo(() => new Map(routes?.map((r) => [r.id, r])), [routes]);
   const stopById = useMemo(() => new Map(stops?.map((s) => [s.id, s])), [stops]);
-  const { boards, rt, now } = useTripBoards(trips);
+  const { boards, rt, now, ctx } = useTripBoards(trips);
+  const files = useMemo(() => (ctx ? [...ctx.routes.values()] : undefined), [ctx]);
   const mock = !!(rt.data?.meta.vehicles && 'mock' in rt.data.meta.vehicles && rt.data.meta.vehicles.mock);
 
   // A trip deleted here, or on its detail page (passed in navigation state).
@@ -96,6 +100,7 @@ export function Trips() {
                       )}
                     </div>
                   </Link>
+                  <RouteMapToggle trip={t} files={files} routeById={routeById} stopById={stopById} />
                   <TripMenu
                     trip={t}
                     first={i === 0}
@@ -118,6 +123,50 @@ export function Trips() {
           }}
           onDismiss={dismiss}
         />
+      )}
+    </div>
+  );
+}
+
+const stopOf = (c: StopChoice) => (c.kind === 'stop' ? c.stopId : c.fromStopId);
+
+/**
+ * "Show route map" under a trip card: the path each bus takes between your
+ * stops (A/B, C/D…), no live buses. Folded by default so cards stay small.
+ */
+function RouteMapToggle({
+  trip,
+  files,
+  routeById,
+  stopById,
+}: {
+  trip: SavedTrip;
+  files?: readonly RouteFile[];
+  routeById: ReadonlyMap<string, RouteInfo>;
+  stopById: ReadonlyMap<string, StopInfo>;
+}) {
+  const [open, setOpen] = useState(false);
+  const legs: RideLeg[] = trip.legs.map((l) => ({ routeIds: l.routeIds, board: stopOf(l.board), alight: stopOf(l.alight) }));
+  return (
+    <div className="border-t border-ink-100 dark:border-ink-800">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-ink-600 hover:bg-ink-50 dark:text-ink-300 dark:hover:bg-ink-800/50"
+      >
+        <MapIcon size={16} aria-hidden />
+        <span className="flex-1 text-left">{open ? 'Hide route map' : 'Show route map'}</span>
+        <ChevronDown size={16} className={`transition ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      {open && (
+        <div className="px-4 pb-4">
+          {files ? (
+            <RideMap legs={legs} files={files} routeById={routeById} stopById={stopById} label={`Map of ${trip.name}`} />
+          ) : (
+            <p className="text-sm text-ink-500">Loading…</p>
+          )}
+        </div>
       )}
     </div>
   );

@@ -19,6 +19,7 @@ import { StepBar } from '@/components/wizard/parts';
 import { StepWhen } from '@/components/wizard/StepWhen';
 import { StepPreview } from '@/components/wizard/StepPreview';
 import { LocationField, type ResolvedLoc } from '@/components/wizard/LocationField';
+import { EndsMap } from '@/components/wizard/EndsMap';
 import { SuggestionCard } from '@/components/wizard/SuggestionCard';
 import { usePlaces, useRoutes, useSchedule, useStops } from '@/data/hooks';
 import type { LatLon } from '@/data/placeTypes';
@@ -332,6 +333,10 @@ export function LocationTripWizard() {
             routeById={routeById}
             onChange={(v) => setEnds(from, v)}
           />
+          <EndsMap
+            from={A.shown && A.points ? { name: A.shown.name, points: A.points } : undefined}
+            to={B.shown && B.points ? { name: B.shown.name, points: B.points } : undefined}
+          />
           {via && routeById.get(via) && (
             <p className="flex items-center gap-2 pt-1 text-xs text-ink-500 dark:text-ink-400">
               <Info size={14} aria-hidden /> Trips on route <RouteChip route={routeById.get(via)!} size="sm" /> will be
@@ -444,7 +449,7 @@ export function LocationTripWizard() {
         ))}
 
       {/* Back / Next, kept in reach above the phone's tab bar. */}
-      <div className="sticky bottom-[calc(72px+var(--safe-bottom))] z-20 -mx-4 mt-6 border-t border-ink-200 bg-ink-50/95 px-4 py-3 backdrop-blur dark:border-ink-800 dark:bg-ink-950/95 md:bottom-0 md:mx-0 md:rounded-2xl md:border">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-ink-200 bg-ink-50/95 px-4 py-3 backdrop-blur dark:border-ink-800 dark:bg-ink-950/95 md:mx-0 md:rounded-2xl md:border">
         <div className="flex items-center gap-2">
           <button
             type="button"

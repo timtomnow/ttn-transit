@@ -284,7 +284,7 @@ export function TripWizard() {
       )}
 
       {/* Back / Next, kept in reach above the phone's tab bar. */}
-      <div className="sticky bottom-[calc(72px+var(--safe-bottom))] z-20 -mx-4 mt-6 border-t border-ink-200 bg-ink-50/95 px-4 py-3 backdrop-blur dark:border-ink-800 dark:bg-ink-950/95 md:bottom-0 md:mx-0 md:rounded-2xl md:border">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-ink-200 bg-ink-50/95 px-4 py-3 backdrop-blur dark:border-ink-800 dark:bg-ink-950/95 md:mx-0 md:rounded-2xl md:border">
         <div className="flex items-center gap-2">
           <button type="button" className="btn-secondary" onClick={back}>
             <ChevronLeft size={16} /> {index > 0 || draft.prev.length > 0 ? 'Back' : 'Cancel'}

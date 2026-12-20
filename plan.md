@@ -1592,6 +1592,9 @@ bus route** (the Phase 7/12 wizard, unchanged).
   (`lib/suggest/edit.ts`: `boardChoices`, `alightChoices`, `refitLeg`). URL:
   `sel=<key~routes:board:alight|…~name;…>` (`pickedTo/FromParam`). The
   preview shows each trip with its own name.
+- **Where step map** (added 2026-12-20): under From / To, a map with an
+  **A** pin (start) and **B** pin (end) at each choice (a street: its middle
+  point), nothing joining them (`EndsMap`, `endPins`).
 - **Saving:** stops and routes only (no schema change); the automatic name
   uses the places ("40 · VIU → Woodgrove Centre"; "me" → the stop's short
   name).

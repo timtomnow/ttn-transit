@@ -260,7 +260,11 @@ docs/               data-sources.md (GTFS primer, feed URLs, terms), supabase-se
   extrapolate. Keep both attributions visible (the control is never compact).
   Third-party control styling goes in `components/map/map.css`.
 - **Scrolling:** `<main>` in `AppShell` is the scroll container (not the
-  window), and `AppShell` handles top-on-new-screen / restore-on-Back. Keep
+  window), and `AppShell` handles top-on-new-screen / restore-on-Back. A bar
+  that sticks to the bottom (the wizards' Back / Next) uses plain `sticky
+  bottom-0`: `<main>` already reserves 72 px + safe area for the phone's
+  BottomNav (which is exactly 72 px tall), so adding the nav's height again
+  floats the bar above it. Keep
   per-screen UI state that should survive Back (search, direction tab) in the
   URL's search params.
 - **Wizard draft lives in the URL** (`lib/trip/draft.ts`), never in Dexie
