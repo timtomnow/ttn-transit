@@ -66,10 +66,11 @@ Status legend: ⬜ not started · 🟡 in progress · ✅ done
 
 1. Visit `https://<user>.github.io/ttn-transit/` → "Add to Home Screen".
 2. First launch → **Welcome**: `Continue as guest` (default) or `Log in`.
-3. **Home** shows the next bus for your last trip, then four compact actions
-   (icon + title, ⓘ expands a description; rearranged 2026-12-20): **Live bus
-   map** (`/explore/map`), **Explore bus routes and stops**, **New trip** (the
-   wizard) and **My trips** (`/trips`).
+3. **Home** shows the next bus for your last trip, then a 2×2 grid of
+   same-size actions (centred icon + title; a bottom ⓘ row expands a
+   description; rearranged 2026-12-20): **Live bus map** (`/explore/map`),
+   **Routes & stops** (`/explore`), **New trip** (the wizard) and **My trips**
+   (`/trips`).
    - **Explore bus routes and stops** → route list → route detail (map + stop list + live
      buses + alerts) → stop detail (upcoming arrivals across routes).
    - **Create trip** → wizard:

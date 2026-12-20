@@ -15,7 +15,7 @@ const ACTIONS: Action[] = [
   },
   {
     to: '/explore',
-    title: 'Explore bus routes and stops',
+    title: 'Routes & stops',
     description:
       'Find a route, stop or place (or the stops near you), then open it for live buses, next arrivals and alerts.',
     icon: Search,
@@ -35,6 +35,11 @@ const ACTIONS: Action[] = [
 ];
 
 export function Home() {
+  // Which card's description is showing (one at a time), as a full-width
+  // strip under that card's row, so the cards themselves never change size.
+  const [openTo, setOpenTo] = useState<string>();
+  const openIndex = ACTIONS.findIndex((a) => a.to === openTo);
+  const open = openIndex >= 0 ? ACTIONS[openIndex] : undefined;
   return (
     <div>
       <header className="mb-8 md:hidden">
@@ -43,10 +48,28 @@ export function Home() {
       <h1 className="sr-only">Home</h1>
       <HomeNextBus />
 
-      <ul className="grid grid-cols-2 items-start gap-3">
-        {ACTIONS.map((a) => (
-          <ActionCard key={a.to} action={a} />
-        ))}
+      <ul className="grid grid-cols-2 gap-3">
+        {ACTIONS.flatMap((a, i) => {
+          const card = (
+            <ActionCard
+              key={a.to}
+              action={a}
+              open={openTo === a.to}
+              onToggle={() => setOpenTo((t) => (t === a.to ? undefined : a.to))}
+            />
+          );
+          // After each row of two, the open card's description (if it's in this row).
+          const rowEnd = i % 2 === 1 || i === ACTIONS.length - 1;
+          return rowEnd && open && Math.floor(openIndex / 2) === Math.floor(i / 2)
+            ? [
+                card,
+                <li key="desc" id={descId(open.to)} className="col-span-2 rounded-2xl bg-accent/5 px-4 py-3 text-sm">
+                  <span className="font-semibold">{open.title}:</span>{' '}
+                  <span className="text-ink-600 dark:text-ink-300">{open.description}</span>
+                </li>,
+              ]
+            : [card];
+        })}
       </ul>
       <Link
         to="/help"
@@ -58,33 +81,45 @@ export function Home() {
   );
 }
 
-/** A compact Home action: icon + title open it; ⓘ shows or hides what it does. */
-function ActionCard({ action: { to, title, description, icon: Icon } }: { action: Action }) {
-  const [open, setOpen] = useState(false);
-  const descId = `home-action-${to.replace(/\W+/g, '-')}`;
+const descId = (to: string) => `home-action-${to.replace(/\W+/g, '-')}`;
+
+/**
+ * A Home action: a centred icon + title that open it, and a bottom row with
+ * ⓘ to show or hide what it does (shown under the row by Home). Every card
+ * is the same size.
+ */
+function ActionCard({
+  action: { to, title, icon: Icon },
+  open,
+  onToggle,
+}: {
+  action: Action;
+  open: boolean;
+  onToggle: () => void;
+}) {
   return (
-    <li className="card relative transition hover:border-accent">
-      <Link to={to} className="flex min-h-[7.5rem] flex-col gap-3 p-4 pr-10 active:scale-[0.99]">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
-          <Icon size={22} aria-hidden />
+    <li className={`card flex flex-col overflow-hidden transition hover:border-accent ${open ? 'border-accent' : ''}`}>
+      <Link
+        to={to}
+        className="flex flex-1 flex-col items-center justify-center gap-2.5 px-3 pb-3 pt-5 text-center active:scale-[0.99]"
+      >
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent">
+          <Icon size={24} aria-hidden />
         </span>
         <span className="font-semibold leading-snug">{title}</span>
       </Link>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={onToggle}
         aria-expanded={open}
-        aria-controls={descId}
+        aria-controls={open ? descId(to) : undefined}
         aria-label={`${open ? 'Hide' : 'Show'} what ${title} does`}
-        className="absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-lg text-ink-400 hover:bg-ink-100 hover:text-ink-600 dark:hover:bg-ink-800 dark:hover:text-ink-300"
+        className={`flex h-10 w-full items-center justify-center border-t border-ink-100 hover:bg-ink-50 hover:text-ink-600 dark:border-ink-800 dark:hover:bg-ink-800/50 dark:hover:text-ink-300 ${
+          open ? 'text-accent' : 'text-ink-400'
+        }`}
       >
         <Info size={16} aria-hidden />
       </button>
-      {open && (
-        <p id={descId} className="-mt-1 px-4 pb-4 text-sm text-ink-500 dark:text-ink-400">
-          {description}
-        </p>
-      )}
     </li>
   );
 }
